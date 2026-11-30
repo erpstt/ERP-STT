@@ -26,4 +26,26 @@ Las solicitudes de creación y respuesta utilizan un UUID persistente durante lo
 
 Ejecutar `npm run test:support`. Las pruebas cubren permisos en SQL, subsidiarias, identidad, país, catálogos, adjuntos privados, reintentos, estados y reapertura, concurrencia, cola de correo, transporte SMTP simulado y flujo completo de interfaz en escritorio y móvil. No crean casos reales ni envían correos reales.
 
-Para una siguiente etapa: definir responsables por categoría, tiempos de atención por prioridad, recordatorios de casos pendientes e indicadores de atención. Antes de abrir otros roles, mantener las comprobaciones de sesión y autoría y ajustar las operaciones para que cada solicitante vea sus propios casos mientras los responsables atienden los asignados.
+## Horarios, responsables y recordatorios
+
+La pestaña **Tiempos y avisos** permite editar el responsable general, zona horaria, días laborales, inicio y fin de jornada, días no laborables y reglas por prioridad. La configuración inicial aprobada es lunes a viernes, 08:00 a 17:00, hora de Costa Rica:
+
+| Prioridad | Primera respuesta | Resolución |
+| --- | --- | --- |
+| Alta | 4 horas laborales | 24 horas laborales |
+| Media | 8 horas laborales | 48 horas laborales |
+| Baja | 24 horas laborales | 120 horas laborales |
+
+Los feriados se agregan manualmente en Días no laborables. Los plazos y el calendario se copian al crear el caso: cambiar la configuración se aplica a nuevos casos, conservando los compromisos de los existentes. El primer mensaje del responsable o de otro administrador distinto del solicitante registra la primera respuesta. Los mensajes del solicitante no la acreditan, salvo cuando el solicitante es también el responsable del caso.
+
+**Esperando al solicitante** pausa el plazo de resolución. Al retomar la atención, el vencimiento se desplaza por las horas laborales transcurridas en pausa. Al reabrir un caso resuelto comienza un nuevo plazo de resolución con las reglas originales del caso; se conserva la fecha de su primera respuesta.
+
+En **Áreas y categorías**, cada categoría puede tener un responsable activo que tenga asignado el rol Administrador durante el piloto. Sin responsable específico se usa el general. Si el responsable de una categoría deja de estar disponible, los nuevos casos usan el general. La asignación de una categoría se aplica a nuevos casos. El detalle permite reasignar uno existente, conserva sus plazos, registra quién hizo el cambio y avisa al solicitante y al nuevo responsable. La bandeja permite filtrar por responsable y muestra los plazos y casos vencidos.
+
+Los recordatorios iniciales avisan al responsable una hora laboral antes del vencimiento y repiten el seguimiento de un caso vencido cada ocho horas laborales. Ambos valores y la activación son editables por prioridad. Si Seguimiento está activo, un caso vencido asignado a otra persona también notifica al responsable general. No se duplica el aviso cuando ambos son la misma persona. Estos recordatorios no se envían al solicitante.
+
+La programación se revisa cada minuto y solo encola o envía recordatorios dentro del horario laboral. Se deduplican por caso, etapa, ciclo y período. Un aviso pendiente se omite si el caso se resuelve, se pausa, se reasigna, cambia su vencimiento o ya recibió la primera respuesta; un aviso vencido reciente reemplaza pendientes anteriores. Los avisos de creación y respuestas conservan su entrega habitual, aunque se registren fuera del horario laboral.
+
+La migración `20261130233605_support_service_levels_and_routing.sql` incorpora estas reglas sin abrir acceso a otros roles. Las pruebas adicionales comprueban fines de semana, feriados, cómputo de horas, asignación, plazos conservados, pausa, reapertura, deduplicación y edición visual. No generan correos reales.
+
+Antes de abrir otros roles, mantener las comprobaciones de sesión y autoría y ajustar las operaciones para que cada solicitante vea sus propios casos mientras los responsables atienden los asignados. Como ampliación posterior quedan los indicadores de atención.

@@ -748,7 +748,7 @@ const server = createServer((request, response) => {
     if(request.method==='GET'&&request.url==='/api/purchasing/workflow/options')return json(response,200,await purchaseWorkflowOptions(request.headers.authorization!));
     if(request.method==='POST'&&request.url==='/api/purchasing/workflow/report')return json(response,200,await purchaseDocuments(request.headers.authorization!,await body(request)as Record<string,unknown>));
     if(request.method==='POST'&&request.url==='/api/purchasing/workflow')return json(response,201,await savePurchaseDocument(request.headers.authorization!,await body(request)as Record<string,unknown>));
-    const supportRoute=accessUrl.pathname.match(/^\/api\/support\/(options|list|get|create|reply|catalog-save)$/);
+    const supportRoute=accessUrl.pathname.match(/^\/api\/support\/(options|list|get|create|reply|catalog-save|settings-save|reassign)$/);
     if(supportRoute&&request.method==='POST'){
       response.setHeader('Cache-Control','private, no-store');
       return json(response,200,await supportAction(request.headers.authorization!,supportRoute[1],await body(request,['create','reply'].includes(supportRoute[1])?23*1024*1024:undefined) as Record<string,unknown>));
