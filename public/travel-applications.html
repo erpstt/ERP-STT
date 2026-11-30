@@ -4,6 +4,7 @@
 <p id="message" role="status"></p>
 <form id="filters"><section class="panel"><h2>1. Buscar facturas</h2><div class="grid">
 <label>Tipo de factura<select id="invoiceType"><option value="">Todos los tipos</option></select></label>
+<label class="wide">Cuentas por Pagar Comerciales<select id="payableAccount"><option value="">Todas las cuentas</option></select></label>
 <label>Moneda *<select id="currency" required></select></label>
 <label>Departamento<select id="department"></select></label>
 <label>Centro de costos<select id="costCenter" disabled></select></label></div>
@@ -17,4 +18,4 @@
 <div class="table-scroll"><table><thead><tr><th>Aplicar</th><th>Proveedor</th><th>Factura</th><th>Fecha</th><th>Vencimiento</th><th class="num">Saldo pendiente</th><th class="num">Importe a aplicar</th></tr></thead><tbody id="rows"><tr><td colspan="7">Seleccione una moneda y consulte las facturas.</td></tr></tbody></table></div>
 <footer><div><strong id="count">0 facturas seleccionadas</strong><p>Total a aplicar: <b id="total">0,00</b></p></div><button type="submit" id="save" disabled>Revisar aplicación</button></footer></section></form>
 <dialog id="review"><h2>Confirmar aplicación de viáticos</h2><p id="reviewText"></p><p>La aplicación reduce los saldos pendientes y genera su asiento contable.</p><div class="actions"><button id="cancel" type="button">Volver</button><button id="confirm" type="button">Aplicar facturas</button></div></dialog>
-<script type="module" src="/travel-applications.js?v=20261201-1"></script></main></body></html>
+<script type="module" src="/travel-applications.js?v=20261201-payable-account"></script></main></body></html>

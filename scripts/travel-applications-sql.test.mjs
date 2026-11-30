@@ -9,9 +9,9 @@ create table currencies(currency_id bigint primary key,currency_code text);inser
 create table departments(department_id bigint primary key,name text,subsidiary_id bigint,is_inactive boolean);insert into departments values(1,'ADMINISTRATIVO',1,false),(2,'OPERACIONES',1,false),(3,'Otro',2,false);
 create table department_subsidiaries(department_id bigint,subsidiary_id bigint);
 create table cost_centers(cost_center_id bigint primary key,name text,department_id bigint,subsidiary_id bigint,is_inactive boolean);insert into cost_centers values(1,'Centro A',2,1,false),(2,'Centro B',3,2,false);
-create table account_group(group_id bigint primary key,group_code text,parent_id bigint);insert into account_group values(1,'110',null),(2,'115',1),(3,'130',null);
-create table chart_accounts(account_id bigint primary key,account_number text,account_name text,account_group_id bigint,category text,level int,accepts_entries boolean,is_inactive boolean);insert into chart_accounts values(1,'115001','Anticipos',2,'Activo',4,true,false),(2,'211001','CxP',null,'Pasivo',4,true,false),(3,'130001','Fijo',3,'Activo',4,true,false),(4,'214003','Retencion',null,'Pasivo',4,true,false);
-create table account_subsidiaries(account_id bigint,subsidiary_id bigint,is_active boolean);insert into account_subsidiaries values(1,1,true),(2,1,true),(3,1,true),(4,1,true);
+create table account_group(group_id bigint primary key,group_code text,parent_id bigint);insert into account_group values(1,'110',null),(2,'115',1),(3,'130',null),(4,'211',null);
+create table chart_accounts(account_id bigint primary key,account_number text,account_name text,account_group_id bigint,category text,level int,accepts_entries boolean,is_inactive boolean);insert into chart_accounts values(1,'115001','Anticipos',2,'Activo',4,true,false),(2,'211001','CxP',4,'Pasivo',4,true,false),(3,'130001','Fijo',3,'Activo',4,true,false),(4,'214003','Retencion',null,'Pasivo',4,true,false),(5,'211002','Intercompany',4,'Pasivo',4,true,false),(6,'211003','Otra empresa',4,'Pasivo',4,true,false);
+create table account_subsidiaries(account_id bigint,subsidiary_id bigint,is_active boolean);insert into account_subsidiaries values(1,1,true),(2,1,true),(3,1,true),(4,1,true),(5,1,true),(6,2,true);
 create table suppliers(supplier_id bigint primary key,company_name text);insert into suppliers values(1,'Proveedor A'),(2,'Proveedor B');
 create table fiscal_periods(fiscal_period_id bigint primary key,subsidiary_id bigint,start_date date,end_date date,is_closed boolean);insert into fiscal_periods values(1,1,'2026-01-01','2026-12-31',false);
 create table transaction_types(transaction_type_id bigint primary key,abbreviation text);insert into transaction_types values(1,'PAG_PRO');create table status(status_id bigint primary key,code text);insert into status values(1,'APROBADO');
@@ -20,6 +20,7 @@ create table journal(journal_id bigint generated always as identity primary key,
 insert into journal(journal_id,status)overriding system value values(100,'CONTABILIZADO'),(101,'CONTABILIZADO');
 create table supplier_invoice(invoice_id bigint primary key,supplier_id bigint,subsidiary_id bigint,invoice_type text,currency_id bigint,invoice_date date,due_date date,journal_id bigint,transaction_id bigint,total_amount numeric,payable_amount numeric);
 insert into supplier_invoice values(1,1,1,'Viaticos',1,'2026-01-01','2026-02-01',100,null,100,100),(2,2,2,'Viaticos',1,'2026-01-01','2026-02-01',101,null,100,100),(3,2,1,'Servicios',1,'2026-01-01','2026-02-01',101,null,80,80);
+alter table supplier_invoice add column payable_account_id bigint;update supplier_invoice set payable_account_id=case when invoice_id=3 then 5 else 2 end;
 alter table supplier_invoice add column invoice_number text;update supplier_invoice set invoice_number=invoice_id::text;
 create table supplier_invoice_line(invoice_id bigint,department_id bigint,cost_center_id bigint);insert into supplier_invoice_line values(1,2,1),(3,1,null);
 create table supplier_payment(payment_id bigint generated always as identity primary key,payment_number text,transaction_id bigint,supplier_id bigint,bank_account_id bigint not null,payment_date date,amount_paid numeric,memo text,journal_id bigint,currency_id bigint,exchange_rate numeric,fiscal_period_id bigint,status text,created_by bigint);
@@ -45,8 +46,12 @@ create function sync_journal_gl_impacts(id bigint)returns void language sql as $
 test('aplicaciones parciales, filtros, dimensiones, retenciones y protección de saldos',{timeout:120000},async()=>{
  const db=new PGlite();try{
  await db.exec(setup);await db.exec(await readFile('supabase/migrations/20261201010000_travel_applications.sql','utf8'));
+ await db.exec(await readFile('supabase/migrations/20261201020000_travel_payable_account_filter.sql','utf8'));
  const call=async(name,p)=>(await db.query(`select ${name}($1::jsonb) result`,[JSON.stringify(p)])).rows[0].result;
- const payload={request_id:'00000000-0000-4000-8000-000000000001',currency_id:1,date:'2026-11-30',account_id:1,invoice_type:'Viaticos',department_id:2,cost_center_id:1,applications:[{invoice_id:1,amount:40}]};
+ const payload={request_id:'00000000-0000-4000-8000-000000000001',currency_id:1,date:'2026-11-30',account_id:1,payable_account_id:2,invoice_type:'Viaticos',department_id:2,cost_center_id:1,applications:[{invoice_id:1,amount:40}]};
+ const opts=(await db.query('select travel_application_options() result')).rows[0].result;assert.deepEqual(opts.payableAccounts.map(x=>x.id),[2,5]);
+ const allFilters={currency_id:1};assert.equal((await call('travel_application_invoices',allFilters)).length,2);assert.deepEqual((await call('travel_application_invoices',{...allFilters,payable_account_id:5})).map(x=>x.id),[3]);assert.deepEqual((await call('travel_application_invoices',{...allFilters,payable_account_id:2})).map(x=>x.id),[1]);
+ await assert.rejects(call('save_travel_application',{...payload,payable_account_id:5}),/cuenta por pagar/);
  assert.equal((await call('travel_application_invoices',payload)).length,1);
  assert.equal((await call('travel_application_invoices',{...payload,invoice_type:'Servicios'})).length,0);
  const result=await call('save_travel_application',payload);assert.equal(result.departmentId,2);assert.equal(result.costCenterId,1);
