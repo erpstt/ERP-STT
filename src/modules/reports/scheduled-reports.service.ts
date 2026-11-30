@@ -1,3 +1,4 @@
+import {scheduledReportExcel} from './scheduled-report-excel.js';
 import {csvCell} from '../../core/export/csv-cell.js';
 import nodemailer from 'nodemailer';
 import {rpc,smtpStatus} from '../notifications/email-notification.service.js';
@@ -36,7 +37,7 @@ export function scheduledReportHtml(report:ScheduledReport){
 export async function scheduledReportFiles(report:ScheduledReport,format:string){
  const name=`${report.kind==='AR'?'cxc':report.kind==='AP'?'cxp':report.kind.replace(/[^a-z0-9-]/gi,'_')}_${report.cutoff}`,files:{fileName:string;mimeType:string;base64:string}[]=[];
  if(format==='PDF'||format==='BOTH')files.push(await renderBankReconciliationPdf({html:scheduledReportHtml(report),fileName:name+'.pdf'}));
- if(format==='CSV'||format==='BOTH')files.push({fileName:name+'.csv',mimeType:'text/csv',base64:Buffer.from(scheduledReportCsv(report)).toString('base64')});
+ if(format==='CSV'||format==='BOTH')files.push({fileName:name+'.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',base64:(await scheduledReportExcel(report)).toString('base64')});
  if(!files.length)throw Error('Formato de reporte inválido.');return files;
 }
 export async function scheduledReportsAction(authorization:string,action:string,payload:Record<string,unknown>={}){

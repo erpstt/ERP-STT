@@ -13,5 +13,5 @@ statuses=[];await deliverScheduledReport(job,prepare,async()=>{throw{responseCod
 statuses=[];await deliverScheduledReport(job,prepare,async()=>{sends++;},async()=>false,finish,files);assert.deepEqual(statuses,[]);assert.equal(sends,1);
 statuses=[];await deliverScheduledReport(job,async()=>{throw Error('Generation failed');},async()=>{sends++;},begin,finish,files);assert.deepEqual(statuses,['ERROR']);assert.equal(sends,1);
 await assert.rejects(deliverScheduledReport(job,prepare,async()=>({accepted:[job.recipient]}),begin,async()=>{throw Error('Persist failed');},files),/Persist failed/);
-const attachments=await scheduledReportFiles(report,'BOTH');assert.equal(attachments.length,2);assert.equal(Buffer.from(attachments[0].base64,'base64').subarray(0,4).toString(),'%PDF');assert.equal(attachments[1].mimeType,'text/csv');
+const attachments=await scheduledReportFiles(report,'BOTH');assert.equal(attachments.length,2);assert.equal(Buffer.from(attachments[0].base64,'base64').subarray(0,4).toString(),'%PDF');assert.equal(attachments[1].mimeType,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
 console.log(JSON.stringify({pdf:true,csv:true,escapedContent:true,oneRecipientPerMessage:true,smtpAccepted:true,rejection:true,unknownNotRetried:true,cancelBeforeSend:true,preparationFailure:true,noRealEmails:true}));
