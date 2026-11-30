@@ -3171,7 +3171,7 @@ export function render(_ctx, _cache) {
                                 }, "Cancelar"),
                                 _createElementVNode("button", {
                                   class: "button-danger",
-                                  disabled: _ctx.dialogSaving,
+                                  disabled: _ctx.dialogSaving || (_ctx.activeCatalog.slug==='supplier-invoices' && !_ctx.recordDialog.values.deleteRevision),
                                   onClick: _cache[92] || (_cache[92] = (...args) => (_ctx.confirmDelete && _ctx.confirmDelete(...args)))
                                 }, _toDisplayString(_ctx.activeCatalog.connectionCatalog ? (_ctx.dialogSaving ? 'Revocando…' : 'Sí, revocar') : (_ctx.dialogSaving ? 'Eliminando…' : 'Sí, eliminar')), 9 /* TEXT, PROPS */, _hoisted_344)
                               ])

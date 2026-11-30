@@ -80,6 +80,8 @@ jobs:
             scripts/scheduled-report-excel-ui.test.mjs \
             scripts/travel-applications-sql.test.mjs \
             scripts/travel-applications-ui.test.mjs \
+            scripts/supplier-invoice-delete-sql.test.mjs \
+            scripts/supplier-invoice-delete-access.test.mjs \
             scripts/public-app-url.test.mjs \
             scripts/security-turnstile.test.mjs \
             scripts/password-recovery.test.mjs \
