@@ -12,8 +12,8 @@ for(const kind of ['AR','AP'])test(`${kind}: archivo Excel real, números, filtr
  const sheet=book.worksheets[0];
  assert.equal(sheet.getCell('A3').value,report.company);
  assert.equal(sheet.getCell('A8').value,'=1+1');assert.equal(sheet.getCell('B8').value,'00123');
- assert.equal(sheet.getCell('H8').value,1034.56);assert.equal(sheet.getCell('F5').value,1000);
- assert.equal(sheet.getCell('H8').numFmt,'#,##0.00;[Red](#,##0.00);"—"');
+ assert.equal(sheet.getCell('K8').value,1034.56);assert.equal(sheet.getCell('F5').value,1000);
+ assert.equal(sheet.getCell('K8').numFmt,'#,##0.00;[Red](#,##0.00);"—"');
  assert.equal(sheet.views[0].ySplit,7);assert.ok(sheet.autoFilter);
  sheet.eachRow(row=>row.eachCell(cell=>assert.notEqual(cell.type,ExcelJS.ValueType.Formula)));
 });
@@ -28,4 +28,13 @@ test('reporte vacío conserva encabezados y resumen',async()=>{
 });
 test('catálogo general conserva secciones en Excel',async()=>{
  const [file]=await scheduledReportFiles({kind:'journal',title:'Diario',company:'Prueba',currency:'USD',cutoff:report.cutoff,data:{rows:[{reference:'001',debit:20,credit:20}]}},'CSV');const book=new ExcelJS.Workbook();await book.xlsx.load(Buffer.from(file.base64,'base64'));assert.ok(book.worksheets.length>0);
+});
+
+test('antigüedad respeta límites, agrupa clientes y concilia totales',async()=>{
+ const days=[-1,0,1,30,31,60,61,90,91,120];
+ const rows=days.map((d,i)=>({...report.rows[0],entity_name:i%2?'Cliente B':'Cliente A',document_number:String(i),overdue_days:d,pending:10}));
+ const [file]=await scheduledReportFiles({...report,rows},'CSV');const book=new ExcelJS.Workbook();await book.xlsx.load(Buffer.from(file.base64,'base64'));const sheet=book.worksheets[0];
+ const grand=sheet.getRow(sheet.rowCount);assert.equal(grand.getCell(1).value,'TOTAL GENERAL');
+ for(let column=6;column<=10;column++)assert.equal(grand.getCell(column).value,20);assert.equal(grand.getCell(11).value,100);
+ const totals=[];sheet.eachRow(row=>{if(String(row.getCell(1).value).startsWith('Total Cliente'))totals.push(row.getCell(11).value);});assert.deepEqual(totals,[50,50]);
 });
