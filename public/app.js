@@ -179,6 +179,7 @@ for(const catalog of entityCatalogs.filter(item=>['suppliers','employees','other
  catalog.fields.push(...entityBankFields.map(field=>({...field,showInTable:previous.has(field.key)?previous.get(field.key).showInTable:false,...(catalog.slug==='suppliers'&&field.key==='payment_iban'?{label:'IBAN (CR)'}:{}),...(catalog.slug==='suppliers'&&field.key==='payment_beneficiary_name'?{wide:false}:{})})));
 }
 const supplierCatalog=entityCatalogs.find(c=>c.slug==='suppliers');
+supplierCatalog.fields.push({key:'payment_account_type',label:'Tipo de cuenta',type:'text',options:['Ahorros','Corriente'],showInTable:false},{key:'secondary_payment_account_type',label:'Tipo de cuenta',type:'text',options:['Ahorros','Corriente'],showInTable:false});
 const supplierBankColumnLabels={payment_bank_id:'Banco principal',payment_currency_id:'Moneda principal',payment_iban:'IBAN principal (CR)',payment_account_number:'Número de cuenta principal',secondary_payment_bank_id:'Banco secundario',secondary_payment_currency_id:'Moneda secundaria',secondary_payment_iban:'IBAN secundario',secondary_payment_account_number:'Número de cuenta secundaria'};
 const supplierBankColumns=Object.entries(supplierBankColumnLabels).map(([key,label])=>({...supplierCatalog.fields.find(field=>field.key===key),key,label,showInTable:true}));
 supplierCatalog.fields=supplierCatalog.fields.filter(field=>!Object.hasOwn(supplierBankColumnLabels,field.key));
@@ -851,7 +852,7 @@ const app = createApp({render,
       }).catch(cause=>{this.dialogError=cause instanceof Error?cause.message:'No fue posible cargar las opciones.';});
     },
     isEntitySectioned(){return ['suppliers','employees','other-names'].includes(this.activeCatalog?.slug);},
-    isEntityBankAccountField(key){return /^(?:secondary_)?payment_(?:bank_id|currency_id|iban|account_number)$/.test(key);},
+    isEntityBankAccountField(key){return /^(?:secondary_)?payment_(?:bank_id|currency_id|iban|account_number|account_type)$/.test(key);},
     entityTabs(){
       const slug=this.activeCatalog?.slug;
       const titles={suppliers:'Información del proveedor',employees:'Información del empleado','other-names':'Información del tercero'};
@@ -867,7 +868,7 @@ const app = createApp({render,
     entityTabKeydown(event,index){const tabs=this.entityTabs();let next=index;if(event.key==='ArrowRight')next=(index+1)%tabs.length;else if(event.key==='ArrowLeft')next=(index+tabs.length-1)%tabs.length;else if(event.key==='Home')next=0;else if(event.key==='End')next=tabs.length-1;else return;event.preventDefault();this.selectEntityTab(tabs[next].id);void this.$nextTick(()=>document.getElementById('entity-tab-'+tabs[next].id)?.focus());},
     entityBankReferenceLabel(field,option){if(field.reference==='core/currencies'){const code=String(option.currency_code??option.code??'').trim(),name=String(option.name??option.currency_name??'').trim();return code&&name?code+' · '+name:code||name||this.referenceChoiceLabel(field,option);}return this.referenceChoiceLabel(field,option);},
     entityBankAccounts(){return[{id:'primary',step:'01',label:'Cuenta principal',caption:'Cuenta habitual del beneficiario'},{id:'secondary',step:'02',label:'Cuenta secundaria',caption:'Cuenta adicional para pagos',optional:true}];},
-    entityBankAccountFields(slot){const prefix=slot==='secondary'?'secondary_payment_':'payment_',keys=['bank_id','currency_id','iban','account_number'].map(key=>prefix+key);return keys.map(key=>this.activeCatalog.fields.find(field=>field.key===key)).filter(Boolean);},
+    entityBankAccountFields(slot){const prefix=slot==='secondary'?'secondary_payment_':'payment_',keys=['bank_id','currency_id','account_type','account_number','iban'].map(key=>prefix+key);return keys.map(key=>this.activeCatalog.fields.find(field=>field.key===key)).filter(Boolean);},
     entityFormFailure(key,message){this.entityFormTab=this.entityFieldTab(key);void this.$nextTick(()=>document.querySelector('[data-field-key="'+key+'"] input, [data-field-key="'+key+'"] select, [data-field-key="'+key+'"] textarea')?.focus());throw Error(message);},
     entityIbanValid(value){if(!/^[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}$/.test(value))return false;let remainder=0;for(const symbol of value.slice(4)+value.slice(0,4)){const code=symbol.charCodeAt(0);remainder=code>=48&&code<=57?(remainder*10+code-48)%97:(remainder*100+code-55)%97;}return remainder===1;},
     normalizeEntityBankPayload(payload){if(!this.isEntitySectioned())return;for(const field of entityBankFields){const value=payload[field.key];if(value===undefined||value===null||(typeof value==='string'&&!value.trim())){payload[field.key]=null;continue;}if(field.key.endsWith('_iban'))payload[field.key]=String(value).replace(/\s/g,'').toUpperCase();else if(field.type==='text')payload[field.key]=String(value).trim();}},
