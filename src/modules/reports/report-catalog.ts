@@ -2,6 +2,7 @@
 // New entries start without grants; access must be assigned explicitly.
 export interface ReportDefinition {key:string;title:string;group:string;description:string;url?:string;path?:string}
 export const reportCatalog:ReportDefinition[] = [
+ {key:'withholdings',title:'Reporte de retenciones',group:'fiscal',description:'Retenciones de proveedores y clientes por tipo y código de impuesto.',url:'/withholding-report.html',path:'/api/reports/withholdings'},
   {
     "group": "financial",
     "key": "balance-sheet",

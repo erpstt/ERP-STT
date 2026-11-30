@@ -1,3 +1,4 @@
+import {withholdingReportOptions,runWithholdingReport,exportWithholdingExcel} from './modules/reports/withholding-report.service.js';
 import {supplierInvoiceDelete} from './modules/purchasing-catalogs/supplier-invoice-delete.service.js';
 import {supplierPaymentRpc} from './modules/purchasing-catalogs/supplier-payment-security.service.js';
 import {runCustomerFeesReport} from './modules/reports/customer-fees-report.service.js';
@@ -409,6 +410,9 @@ const server = createServer((request, response) => {
     if(request.method==='GET'&&request.url==='/api/auth/language-preference'){return json(response,200,await getLanguagePreference(request.headers.authorization!));}
     if(request.method==='PATCH'&&request.url==='/api/auth/language-preference'){const input=await body(request)as{locale?:unknown};return json(response,200,await setLanguagePreference(request.headers.authorization!,input.locale));}
     if(request.method==='POST'&&request.url==='/api/auth/change-password'){const authorization=request.headers.authorization!;return json(response,200,await changePassword(authorization,await body(request)as{currentPassword?:string;newPassword?:string;confirmation?:string}));}
+    if(request.method==='GET'&&request.url==='/api/reports/withholdings/options')return json(response,200,await withholdingReportOptions(request.headers.authorization!));
+    if(request.method==='POST'&&request.url==='/api/reports/withholdings/run')return json(response,200,await runWithholdingReport(request.headers.authorization!,await body(request)as Record<string,unknown>));
+    if(request.method==='POST'&&request.url==='/api/reports/withholdings/excel')return download(response,await exportWithholdingExcel(request.headers.authorization!,await body(request)as Record<string,unknown>));
     if(request.method==='GET'&&request.url==='/api/reports/catalog')return json(response,200,await availableReports(request.headers.authorization||''));
     const reportPermission=reportForRoute(request.url??'');
     if(reportPermission&&reportPermission!=='fx-revaluation')await requireReportAccess(request.headers.authorization||'',reportPermission);
