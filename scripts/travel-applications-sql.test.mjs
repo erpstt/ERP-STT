@@ -47,6 +47,13 @@ test('aplicaciones parciales, filtros, dimensiones, retenciones y protección de
  const db=new PGlite();try{
  await db.exec(setup);await db.exec(await readFile('supabase/migrations/20261201010000_travel_applications.sql','utf8'));
  await db.exec(await readFile('supabase/migrations/20261201020000_travel_payable_account_filter.sql','utf8'));
+ await db.exec(`create table roles(role_id bigint primary key,role_name text);insert into roles values(12,'Contador de Subsidiaria'),(2,'Contador Regional');
+ create table role_access_matrix(role_id bigint,resource_key text,can_view boolean,can_create boolean,can_edit boolean,can_delete boolean,updated_at timestamptz,primary key(role_id,resource_key));
+ insert into role_access_matrix values(12,'purchasing:supplier-payments',false,false,false,false,now()),(2,'purchasing:supplier-payments',true,true,true,true,now());
+ create function asset_posting_private.access(resource text,action text)returns bigint language plpgsql as $$begin if not exists(select 1 from role_access_matrix where role_id=12 and resource_key=resource and can_view and(case when action='create'then can_create else true end))then raise exception using errcode='42501',message='Denied';end if;if current_setting('test.allowed',true)='no'then raise exception using errcode='42501',message='Denied';end if;return 1;end$$;`);
+ await db.exec(await readFile('supabase/migrations/20261201030000_travel_application_role_access.sql','utf8'));
+ assert.deepEqual((await db.query("select can_view,can_create,can_edit,can_delete from role_access_matrix where role_id=12 and resource_key='purchasing:travel-applications'")).rows[0],{can_view:true,can_create:true,can_edit:false,can_delete:false});
+ assert.equal((await db.query("select can_view from role_access_matrix where role_id=12 and resource_key='purchasing:supplier-payments'")).rows[0].can_view,false);
  const call=async(name,p)=>(await db.query(`select ${name}($1::jsonb) result`,[JSON.stringify(p)])).rows[0].result;
  const payload={request_id:'00000000-0000-4000-8000-000000000001',currency_id:1,date:'2026-11-30',account_id:1,payable_account_id:2,invoice_type:'Viaticos',department_id:2,cost_center_id:1,applications:[{invoice_id:1,amount:40}]};
  const opts=(await db.query('select travel_application_options() result')).rows[0].result;assert.deepEqual(opts.payableAccounts.map(x=>x.id),[2,5]);

@@ -69,7 +69,7 @@ export const roleAccessModules:AccessModule[] = [
   {key:'inventory',name:'Inventario',resources:catalogs('inventory','Inventario',inventoryCatalogs)},
   {key:'sales',name:'Ventas',resources:catalogs('sales','Ventas',salesCatalogs)},
   {key:'transaction-engine',name:'Motor Transacciones',resources:catalogs('transaction-engine','Motor Transacciones',transactionEngineCatalogs)},
-  {key:'purchasing',name:'Compras',resources:catalogs('purchasing','Compras',purchasingCatalogs)},
+  {key:'purchasing',name:'Compras',resources:[...catalogs('purchasing','Compras',purchasingCatalogs),custom('purchasing','Compras','Aplicaci\u00f3n de vi\u00e1ticos','travel-applications',['view','create'])]},
   {key:'expenses',name:'Gastos',resources:catalogs('expenses','Gastos',expenseCatalogs)},
   {key:'tax',name:'Fiscal',resources:[
     custom('tax','Fiscal','Obligaciones tributarias','tax-obligations',['view','create','edit','delete']),

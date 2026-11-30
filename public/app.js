@@ -1,7 +1,7 @@
 import {emptyInvoiceFilters,invoiceFilterError,filterInvoiceRows,invoiceEntityOptions,invoiceExportRows} from './invoice-catalog-tools.js?v=20261124-1';
 import {paginationWindow} from './pagination-window.js?v=20261110-list-pagination';
 import {bankContext} from './bank-ui.js?v=20261105-banking-functional';
-import {render} from '/generated/index-render.js?v=20261201-travel-applications';
+import {render} from '/generated/index-render.js?v=20261201-travel-role-access';
 import {safeNavigationUrl,safeImageUrl,configureImage} from './html-safety.js?v=20261102-a03-media';
 import {csvCell as protectedCsvCell} from '/spreadsheet-safety.js?v=20261102-a03-spreadsheet';
 import { createApp } from "/assets/vue.js?v=20261102-a03-csp";
@@ -640,7 +640,7 @@ const app = createApp({render,
     },
     async selectRole(role,reload=true){this.isSelectingRole=true;try{this.activeRole=await this.api('/api/auth/select-role',{method:'POST',body:JSON.stringify({roleId:role.roleId})});localStorage.setItem('nexo_role',String(role.roleId));window.dispatchEvent(new CustomEvent('nexo:approval-context-changed'));await this.loadRoleAccess();this.rows=[];this.referenceOptions={};if(reload&&this.activeCompany)await this.loadCatalog();}finally{this.isSelectingRole=false;}},
     async loadRoleAccess(){try{const data=await this.api('/api/security/my-role-access'),grants=Object.fromEntries((data.grants||[]).map(item=>[item.resourceKey,item]));this.roleAccess={loaded:true,isAdmin:Boolean(data.isAdmin),legacy:false,grants,modules:data.modules||[]};}catch{this.roleAccess={loaded:true,isAdmin:false,legacy:false,grants:{},modules:[]};}},
-    sectionCapability(moduleName,optionName){if(moduleName==='Compras'&&optionName==='Aplicaci\u00f3n de vi\u00e1ticos')optionName='Pagos a proveedores';if(this.roleAccess.isAdmin)return{canView:true,canCreate:true,canEdit:true,canDelete:true};const module=this.roleAccess.modules.find(item=>item.name===moduleName),resource=module?.resources?.find(item=>item.optionName===optionName);return resource?this.roleAccess.grants[resource.key]||{canView:false,canCreate:false,canEdit:false,canDelete:false}:null;},
+    sectionCapability(moduleName,optionName){if(this.roleAccess.isAdmin)return{canView:true,canCreate:true,canEdit:true,canDelete:true};const module=this.roleAccess.modules.find(item=>item.name===moduleName),resource=module?.resources?.find(item=>item.optionName===optionName);return resource?this.roleAccess.grants[resource.key]||{canView:false,canCreate:false,canEdit:false,canDelete:false}:null;},
     hasSectionAccess(moduleName,optionName){const capability=this.sectionCapability(moduleName,optionName);return capability===null||Boolean(capability.canView);},
     canOpenAuditReport(){return this.roleAccess.loaded&&(this.roleAccess.isAdmin||this.roleAccess.grants['audit:change-report']?.canView===true);},
     canCurrentAction(action){if(this.activeCatalog?.auditRawRestricted)return false;if(this.activeCatalog?.purchaseLegacyReadOnly&&action!=='view')return false;if(this.activeCatalog?.transactionEngineReadOnly&&action!=='view')return false;if(this.activeCatalog?.connectionCatalog&&action==='delete')return this.activeCatalog.allowDelete===true;if(!this.roleAccess.loaded)return false;const capability=this.activeCapability;if(capability===null)return true;return Boolean(capability?.[{create:'canCreate',edit:'canEdit',delete:'canDelete',view:'canView'}[action]]);},
