@@ -30,6 +30,7 @@ import { expenseApprovalTemplateSettings, startExpenseApprovalNotifications } fr
 import { paymentRequestApprovedTemplateSettings, startPaymentRequestApprovedNotifications } from './modules/notifications/payment-request-approved-email.js';
 import { paymentRequestApprovalReminderTemplateSettings, startPaymentRequestApprovalReminderNotifications } from './modules/notifications/payment-request-approval-reminder-email.js';
 import { userInvitationTemplateSettings, userPasswordRecoveryTemplateSettings } from './modules/notifications/user-invitation-email.js';
+import {supportAction,supportFile,startSupportNotifications} from './modules/support/support.service.js';
 import { startTaxCalendarNotifications, taxCalendarAction, taxCalendarDocument } from './modules/tax-calendar/tax-calendar.service.js';
 import { taxObligationCatalogAction } from './modules/tax-calendar/tax-obligation-catalog.service.js';
 import { recordActorAudit } from './modules/audit-catalogs/record-actor-audit.service.js';
@@ -747,6 +748,13 @@ const server = createServer((request, response) => {
     if(request.method==='GET'&&request.url==='/api/purchasing/workflow/options')return json(response,200,await purchaseWorkflowOptions(request.headers.authorization!));
     if(request.method==='POST'&&request.url==='/api/purchasing/workflow/report')return json(response,200,await purchaseDocuments(request.headers.authorization!,await body(request)as Record<string,unknown>));
     if(request.method==='POST'&&request.url==='/api/purchasing/workflow')return json(response,201,await savePurchaseDocument(request.headers.authorization!,await body(request)as Record<string,unknown>));
+    const supportRoute=accessUrl.pathname.match(/^\/api\/support\/(options|list|get|create|reply|catalog-save)$/);
+    if(supportRoute&&request.method==='POST'){
+      response.setHeader('Cache-Control','private, no-store');
+      return json(response,200,await supportAction(request.headers.authorization!,supportRoute[1],await body(request,['create','reply'].includes(supportRoute[1])?23*1024*1024:undefined) as Record<string,unknown>));
+    }
+    const supportFileRoute=accessUrl.pathname.match(/^\/api\/support\/cases\/([1-9][0-9]*)\/files\/([1-9][0-9]*)$/);
+    if(supportFileRoute&&request.method==='GET')return download(response,await supportFile(request.headers.authorization!,Number(supportFileRoute[1]),Number(supportFileRoute[2])));
     const taxCalendarActionRoute=request.url?.split('?')[0].match(/^\/api\/tax-calendar\/(options|list|get|save|delete|mark-read)$/);
     if(taxCalendarActionRoute&&request.method==='POST')return json(response,200,await taxCalendarAction(request.headers.authorization!,taxCalendarActionRoute[1],await body(request)as Record<string,unknown>));
     const taxObligationCatalogRoute=request.url?.split('?')[0].match(/^\/api\/tax-obligations\/(options|list|save|delete|save-template)$/);
@@ -995,6 +1003,6 @@ const server = createServer((request, response) => {
 server.listen(Number(process.env.PORT ?? 3000), '0.0.0.0', () => {
   console.log(`GENTIA ERP disponible en el puerto ${process.env.PORT ?? 3000}`);
   if(process.env.DISABLE_BACKGROUND_JOBS==='true')return;
-  startEmailNotifications();startExpenseApprovalNotifications();startPaymentRequestApprovedNotifications();startPaymentRequestApprovalReminderNotifications();startStatementNotifications();startScheduledReports();startTaxCalendarNotifications();
+  startEmailNotifications();startExpenseApprovalNotifications();startPaymentRequestApprovedNotifications();startPaymentRequestApprovalReminderNotifications();startStatementNotifications();startScheduledReports();startTaxCalendarNotifications();startSupportNotifications();
   iniciarProgramacionTipoCambioRD();iniciarProgramacionTipoCambioCR();iniciarProgramacionTipoCambioGT();iniciarProgramacionTipoCambioJM();iniciarProgramacionTipoCambioCO();iniciarProgramacionTipoCambioAR();iniciarProgramacionTipoCambioNI();iniciarProgramacionTipoCambioPE();
 });

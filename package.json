@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "test:support": "npm run build && node --test --test-concurrency=1 scripts/support-sql.test.mjs scripts/support-service.test.mjs scripts/support-ui.test.mjs",
     "dev": "tsx watch src/server.ts",
     "build": "node scripts/build-vue-templates.mjs && tsc",
     "start": "node dist/server.js",
