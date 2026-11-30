@@ -1,7 +1,7 @@
 import {emptyInvoiceFilters,invoiceFilterError,filterInvoiceRows,invoiceEntityOptions,invoiceExportRows} from './invoice-catalog-tools.js?v=20261124-1';
 import {paginationWindow} from './pagination-window.js?v=20261110-list-pagination';
 import {bankContext} from './bank-ui.js?v=20261105-banking-functional';
-import {render} from '/generated/index-render.js?v=20261124-supplier-bank-columns';
+import {render} from '/generated/index-render.js?v=20261130-bank-type-select';
 import {safeNavigationUrl,safeImageUrl,configureImage} from './html-safety.js?v=20261102-a03-media';
 import {csvCell as protectedCsvCell} from '/spreadsheet-safety.js?v=20261102-a03-spreadsheet';
 import { createApp } from "/assets/vue.js?v=20261102-a03-csp";

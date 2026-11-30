@@ -586,124 +586,126 @@ const _hoisted_286 = { class: "form-grid entity-bank-fields" }
 const _hoisted_287 = ["data-field-key"]
 const _hoisted_288 = ["onUpdate:modelValue", "disabled", "onChange"]
 const _hoisted_289 = ["value"]
-const _hoisted_290 = ["onUpdate:modelValue", "readonly", "autocomplete", "placeholder"]
-const _hoisted_291 = {
+const _hoisted_290 = ["onUpdate:modelValue"]
+const _hoisted_291 = ["value"]
+const _hoisted_292 = ["onUpdate:modelValue", "readonly", "autocomplete", "placeholder"]
+const _hoisted_293 = {
   key: 6,
   class: "autorent-editor",
   "aria-labelledby": "autorent-title"
 }
-const _hoisted_292 = ["disabled"]
-const _hoisted_293 = {
+const _hoisted_294 = ["disabled"]
+const _hoisted_295 = {
   key: 0,
   class: "autorent-new-help"
 }
-const _hoisted_294 = {
+const _hoisted_296 = {
   key: 1,
   class: "autorent-grid"
 }
-const _hoisted_295 = ["value", "disabled"]
-const _hoisted_296 = {
+const _hoisted_297 = ["value", "disabled"]
+const _hoisted_298 = {
   key: 0,
   class: "autorent-empty"
 }
-const _hoisted_297 = {
-  key: 1,
-  class: "autorent-assignment-note"
-}
-const _hoisted_298 = ["value", "disabled"]
 const _hoisted_299 = {
-  key: 0,
-  class: "autorent-empty"
-}
-const _hoisted_300 = {
   key: 1,
   class: "autorent-assignment-note"
 }
-const _hoisted_301 = { class: "autorent-percentage" }
-const _hoisted_302 = { class: "percentage-control" }
-const _hoisted_303 = {
+const _hoisted_300 = ["value", "disabled"]
+const _hoisted_301 = {
+  key: 0,
+  class: "autorent-empty"
+}
+const _hoisted_302 = {
+  key: 1,
+  class: "autorent-assignment-note"
+}
+const _hoisted_303 = { class: "autorent-percentage" }
+const _hoisted_304 = { class: "percentage-control" }
+const _hoisted_305 = {
   key: 7,
   class: "withholding-rules-editor"
 }
-const _hoisted_304 = { class: "withholding-rules-head" }
-const _hoisted_305 = ["disabled"]
-const _hoisted_306 = {
+const _hoisted_306 = { class: "withholding-rules-head" }
+const _hoisted_307 = ["disabled"]
+const _hoisted_308 = {
   key: 0,
   class: "withholding-empty"
 }
-const _hoisted_307 = {
+const _hoisted_309 = {
   key: 1,
   class: "withholding-empty"
 }
-const _hoisted_308 = {
+const _hoisted_310 = {
   key: 2,
   class: "withholding-rule-list"
 }
-const _hoisted_309 = { class: "withholding-rule-number" }
-const _hoisted_310 = { class: "withholding-select-shell" }
-const _hoisted_311 = ["onUpdate:modelValue", "onChange"]
-const _hoisted_312 = ["value"]
-const _hoisted_313 = { class: "withholding-select-shell" }
-const _hoisted_314 = ["onUpdate:modelValue", "disabled"]
-const _hoisted_315 = {
+const _hoisted_311 = { class: "withholding-rule-number" }
+const _hoisted_312 = { class: "withholding-select-shell" }
+const _hoisted_313 = ["onUpdate:modelValue", "onChange"]
+const _hoisted_314 = ["value"]
+const _hoisted_315 = { class: "withholding-select-shell" }
+const _hoisted_316 = ["onUpdate:modelValue", "disabled"]
+const _hoisted_317 = {
   value: "",
   disabled: ""
 }
-const _hoisted_316 = ["value"]
-const _hoisted_317 = { key: 0 }
-const _hoisted_318 = {
+const _hoisted_318 = ["value"]
+const _hoisted_319 = { key: 0 }
+const _hoisted_320 = {
   key: 1,
   class: "withholding-tax-summary"
 }
-const _hoisted_319 = ["onClick"]
-const _hoisted_320 = {
+const _hoisted_321 = ["onClick"]
+const _hoisted_322 = {
   key: 8,
   class: "dialog-error"
 }
-const _hoisted_321 = { class: "modal-actions" }
-const _hoisted_322 = ["disabled"]
-const _hoisted_323 = ["disabled"]
-const _hoisted_324 = {
+const _hoisted_323 = { class: "modal-actions" }
+const _hoisted_324 = ["disabled"]
+const _hoisted_325 = ["disabled"]
+const _hoisted_326 = {
   key: 2,
   class: "modal-actions",
   style: {"padding":"16px 24px"}
 }
-const _hoisted_325 = {
+const _hoisted_327 = {
   key: 3,
   class: "record-view"
 }
-const _hoisted_326 = {
+const _hoisted_328 = {
   key: 0,
   class: "record-view-grid"
 }
-const _hoisted_327 = { "data-i18n-ignore": "" }
-const _hoisted_328 = ["src"]
-const _hoisted_329 = {
+const _hoisted_329 = { "data-i18n-ignore": "" }
+const _hoisted_330 = ["src"]
+const _hoisted_331 = {
   key: 2,
   class: "customer-cost-centers standalone"
 }
-const _hoisted_330 = { class: "record-section-title" }
-const _hoisted_331 = { "data-i18n-ignore": "" }
-const _hoisted_332 = {
+const _hoisted_332 = { class: "record-section-title" }
+const _hoisted_333 = { "data-i18n-ignore": "" }
+const _hoisted_334 = {
   key: 0,
   class: "cost-center-list"
 }
-const _hoisted_333 = { "data-i18n-ignore": "" }
-const _hoisted_334 = { "data-i18n-ignore": "" }
-const _hoisted_335 = { key: 1 }
-const _hoisted_336 = { class: "modal-actions" }
-const _hoisted_337 = {
+const _hoisted_335 = { "data-i18n-ignore": "" }
+const _hoisted_336 = { "data-i18n-ignore": "" }
+const _hoisted_337 = { key: 1 }
+const _hoisted_338 = { class: "modal-actions" }
+const _hoisted_339 = {
   key: 4,
   class: "delete-confirm"
 }
-const _hoisted_338 = { key: 0 }
-const _hoisted_339 = { key: 1 }
-const _hoisted_340 = {
+const _hoisted_340 = { key: 0 }
+const _hoisted_341 = { key: 1 }
+const _hoisted_342 = {
   key: 2,
   class: "dialog-error"
 }
-const _hoisted_341 = { class: "modal-actions" }
-const _hoisted_342 = ["disabled"]
+const _hoisted_343 = { class: "modal-actions" }
+const _hoisted_344 = ["disabled"]
 
 export function render(_ctx, _cache) {
   return (!_ctx.sessionReady)
@@ -2783,27 +2785,42 @@ export function render(_ctx, _cache) {
                                               ], 40 /* PROPS, NEED_HYDRATION */, _hoisted_288)), [
                                                 [_vModelSelect, _ctx.recordDialog.values[field.key]]
                                               ])
-                                            : _withDirectives((_openBlock(), _createElementBlock("input", {
-                                                key: 1,
-                                                "onUpdate:modelValue": $event => ((_ctx.recordDialog.values[field.key]) = $event),
-                                                type: "text",
-                                                readonly: field.readOnly,
-                                                autocomplete: field.key.endsWith('_account_number') ? 'off' : null,
-                                                placeholder: field.key.endsWith('_iban') ? 'Ej. CR05…' : field.key.endsWith('_account_number') ? 'Número de cuenta completo' : ''
-                                              }, null, 8 /* PROPS */, _hoisted_290)), [
-                                                [_vModelText, _ctx.recordDialog.values[field.key]]
-                                              ])
+                                            : (field.options)
+                                              ? _withDirectives((_openBlock(), _createElementBlock("select", {
+                                                  key: 1,
+                                                  "onUpdate:modelValue": $event => ((_ctx.recordDialog.values[field.key]) = $event)
+                                                }, [
+                                                  _cache[215] || (_cache[215] = _createElementVNode("option", { value: "" }, "Seleccione el tipo de cuenta", -1 /* CACHED */)),
+                                                  (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(field.options, (option) => {
+                                                    return (_openBlock(), _createElementBlock("option", {
+                                                      key: option,
+                                                      value: option
+                                                    }, _toDisplayString(option), 9 /* TEXT, PROPS */, _hoisted_291))
+                                                  }), 128 /* KEYED_FRAGMENT */))
+                                                ], 8 /* PROPS */, _hoisted_290)), [
+                                                  [_vModelSelect, _ctx.recordDialog.values[field.key]]
+                                                ])
+                                              : _withDirectives((_openBlock(), _createElementBlock("input", {
+                                                  key: 2,
+                                                  "onUpdate:modelValue": $event => ((_ctx.recordDialog.values[field.key]) = $event),
+                                                  type: "text",
+                                                  readonly: field.readOnly,
+                                                  autocomplete: field.key.endsWith('_account_number') ? 'off' : null,
+                                                  placeholder: field.key.endsWith('_iban') ? 'Ej. CR05…' : field.key.endsWith('_account_number') ? 'Número de cuenta completo' : ''
+                                                }, null, 8 /* PROPS */, _hoisted_292)), [
+                                                  [_vModelText, _ctx.recordDialog.values[field.key]]
+                                                ])
                                         ], 8 /* PROPS */, _hoisted_287))
                                       }), 128 /* KEYED_FRAGMENT */))
                                     ]),
-                                    _cache[215] || (_cache[215] = _createElementVNode("p", { class: "entity-bank-help" }, "Complete el banco cuando registre un IBAN o número de cuenta.", -1 /* CACHED */))
+                                    _cache[216] || (_cache[216] = _createElementVNode("p", { class: "entity-bank-help" }, "Complete el banco cuando registre un IBAN o número de cuenta.", -1 /* CACHED */))
                                   ], 10 /* CLASS, PROPS */, _hoisted_282))
                                 }), 128 /* KEYED_FRAGMENT */))
                               ]))
                             : _createCommentVNode("v-if", true),
                           (_ctx.activeCatalog.slug==='subsidiaries' && _ctx.subsidiaryFormTab==='tax' && _ctx.isColombiaSelected())
-                            ? (_openBlock(), _createElementBlock("section", _hoisted_291, [
-                                _cache[229] || (_cache[229] = _createElementVNode("div", { class: "autorent-heading" }, [
+                            ? (_openBlock(), _createElementBlock("section", _hoisted_293, [
+                                _cache[230] || (_cache[230] = _createElementVNode("div", { class: "autorent-heading" }, [
                                   _createElementVNode("div", null, [
                                     _createElementVNode("span", null, "CONFIGURACIÓN TRIBUTARIA · COLOMBIA"),
                                     _createElementVNode("h3", { id: "autorent-title" }, "Autorretención a título de renta"),
@@ -2819,29 +2836,29 @@ export function render(_ctx, _cache) {
                                     type: "checkbox",
                                     disabled: !_ctx.recordDialog.id,
                                     onChange: _cache[78] || (_cache[78] = (...args) => (_ctx.handleAutorentToggle && _ctx.handleAutorentToggle(...args)))
-                                  }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_292), [
+                                  }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_294), [
                                     [_vModelCheckbox, _ctx.recordDialog.values.applies_income_autorent]
                                   ]),
-                                  _cache[216] || (_cache[216] = _createElementVNode("span", {
+                                  _cache[217] || (_cache[217] = _createElementVNode("span", {
                                     class: "autorent-switch",
                                     "aria-hidden": "true"
                                   }, null, -1 /* CACHED */)),
-                                  _cache[217] || (_cache[217] = _createElementVNode("span", null, [
+                                  _cache[218] || (_cache[218] = _createElementVNode("span", null, [
                                     _createElementVNode("strong", null, "¿Practica Autorretención de Renta?"),
                                     _createElementVNode("small", null, "Activa el cálculo automático en facturas y notas de venta.")
                                   ], -1 /* CACHED */))
                                 ], 2 /* CLASS */),
                                 (!_ctx.recordDialog.id)
-                                  ? (_openBlock(), _createElementBlock("p", _hoisted_293, "Guarde primero la subsidiaria. Luego podrá editarla y seleccionar cuentas asignadas a su plan contable."))
+                                  ? (_openBlock(), _createElementBlock("p", _hoisted_295, "Guarde primero la subsidiaria. Luego podrá editarla y seleccionar cuentas asignadas a su plan contable."))
                                   : _createCommentVNode("v-if", true),
                                 (_ctx.recordDialog.values.applies_income_autorent)
-                                  ? (_openBlock(), _createElementBlock("div", _hoisted_294, [
+                                  ? (_openBlock(), _createElementBlock("div", _hoisted_296, [
                                       _createElementVNode("label", null, [
-                                        _cache[219] || (_cache[219] = _createElementVNode("span", null, [
+                                        _cache[220] || (_cache[220] = _createElementVNode("span", null, [
                                           _createTextVNode("Cuenta de activo (Anticipo Autorretención) "),
                                           _createElementVNode("b", null, "*")
                                         ], -1 /* CACHED */)),
-                                        _cache[220] || (_cache[220] = _createElementVNode("small", null, "Solo cuentas de Activo, naturaleza deudora y con movimientos.", -1 /* CACHED */)),
+                                        _cache[221] || (_cache[221] = _createElementVNode("small", null, "Solo cuentas de Activo, naturaleza deudora y con movimientos.", -1 /* CACHED */)),
                                         _withDirectives(_createElementVNode("input", {
                                           "onUpdate:modelValue": _cache[79] || (_cache[79] = $event => ((_ctx.autorentAccountSearch.active) = $event)),
                                           type: "search",
@@ -2859,7 +2876,7 @@ export function render(_ctx, _cache) {
                                           "onUpdate:modelValue": _cache[80] || (_cache[80] = $event => ((_ctx.recordDialog.values.autorent_active_account_id) = $event)),
                                           required: ""
                                         }, [
-                                          _cache[218] || (_cache[218] = _createElementVNode("option", {
+                                          _cache[219] || (_cache[219] = _createElementVNode("option", {
                                             value: "",
                                             disabled: ""
                                           }, "Seleccione la cuenta de activo", -1 /* CACHED */)),
@@ -2868,21 +2885,21 @@ export function render(_ctx, _cache) {
                                               key: account.account_id,
                                               value: account.account_id,
                                               disabled: !_ctx.chartAccountAvailable(account)
-                                            }, _toDisplayString(_ctx.autorentAccountLabel(account)) + _toDisplayString(!_ctx.chartAccountAvailable(account) ? ' (No disponible para esta subsidiaria)' : ''), 9 /* TEXT, PROPS */, _hoisted_295))
+                                            }, _toDisplayString(_ctx.autorentAccountLabel(account)) + _toDisplayString(!_ctx.chartAccountAvailable(account) ? ' (No disponible para esta subsidiaria)' : ''), 9 /* TEXT, PROPS */, _hoisted_297))
                                           }), 128 /* KEYED_FRAGMENT */))
                                         ], 512 /* NEED_PATCH */), [
                                           [_vModelSelect, _ctx.recordDialog.values.autorent_active_account_id]
                                         ]),
                                         (!_ctx.autorentAccounts('Activo','active').length)
-                                          ? (_openBlock(), _createElementBlock("small", _hoisted_296, "No existen cuentas de activo compatibles habilitadas para esta subsidiaria."))
-                                          : (_openBlock(), _createElementBlock("small", _hoisted_297, "Solo se muestran cuentas habilitadas para esta subsidiaria."))
+                                          ? (_openBlock(), _createElementBlock("small", _hoisted_298, "No existen cuentas de activo compatibles habilitadas para esta subsidiaria."))
+                                          : (_openBlock(), _createElementBlock("small", _hoisted_299, "Solo se muestran cuentas habilitadas para esta subsidiaria."))
                                       ]),
                                       _createElementVNode("label", null, [
-                                        _cache[222] || (_cache[222] = _createElementVNode("span", null, [
+                                        _cache[223] || (_cache[223] = _createElementVNode("span", null, [
                                           _createTextVNode("Cuenta de pasivo (Autorretención por Pagar) "),
                                           _createElementVNode("b", null, "*")
                                         ], -1 /* CACHED */)),
-                                        _cache[223] || (_cache[223] = _createElementVNode("small", null, "Solo cuentas de Pasivo, naturaleza acreedora y con movimientos.", -1 /* CACHED */)),
+                                        _cache[224] || (_cache[224] = _createElementVNode("small", null, "Solo cuentas de Pasivo, naturaleza acreedora y con movimientos.", -1 /* CACHED */)),
                                         _withDirectives(_createElementVNode("input", {
                                           "onUpdate:modelValue": _cache[81] || (_cache[81] = $event => ((_ctx.autorentAccountSearch.passive) = $event)),
                                           type: "search",
@@ -2900,7 +2917,7 @@ export function render(_ctx, _cache) {
                                           "onUpdate:modelValue": _cache[82] || (_cache[82] = $event => ((_ctx.recordDialog.values.autorent_passive_account_id) = $event)),
                                           required: ""
                                         }, [
-                                          _cache[221] || (_cache[221] = _createElementVNode("option", {
+                                          _cache[222] || (_cache[222] = _createElementVNode("option", {
                                             value: "",
                                             disabled: ""
                                           }, "Seleccione la cuenta de pasivo", -1 /* CACHED */)),
@@ -2909,22 +2926,22 @@ export function render(_ctx, _cache) {
                                               key: account.account_id,
                                               value: account.account_id,
                                               disabled: !_ctx.chartAccountAvailable(account)
-                                            }, _toDisplayString(_ctx.autorentAccountLabel(account)) + _toDisplayString(!_ctx.chartAccountAvailable(account) ? ' (No disponible para esta subsidiaria)' : ''), 9 /* TEXT, PROPS */, _hoisted_298))
+                                            }, _toDisplayString(_ctx.autorentAccountLabel(account)) + _toDisplayString(!_ctx.chartAccountAvailable(account) ? ' (No disponible para esta subsidiaria)' : ''), 9 /* TEXT, PROPS */, _hoisted_300))
                                           }), 128 /* KEYED_FRAGMENT */))
                                         ], 512 /* NEED_PATCH */), [
                                           [_vModelSelect, _ctx.recordDialog.values.autorent_passive_account_id]
                                         ]),
                                         (!_ctx.autorentAccounts('Pasivo','passive').length)
-                                          ? (_openBlock(), _createElementBlock("small", _hoisted_299, "No existen cuentas de pasivo compatibles habilitadas para esta subsidiaria."))
-                                          : (_openBlock(), _createElementBlock("small", _hoisted_300, "Solo se muestran cuentas habilitadas para esta subsidiaria."))
+                                          ? (_openBlock(), _createElementBlock("small", _hoisted_301, "No existen cuentas de pasivo compatibles habilitadas para esta subsidiaria."))
+                                          : (_openBlock(), _createElementBlock("small", _hoisted_302, "Solo se muestran cuentas habilitadas para esta subsidiaria."))
                                       ]),
-                                      _createElementVNode("label", _hoisted_301, [
-                                        _cache[225] || (_cache[225] = _createElementVNode("span", null, [
+                                      _createElementVNode("label", _hoisted_303, [
+                                        _cache[226] || (_cache[226] = _createElementVNode("span", null, [
                                           _createTextVNode("Porcentaje de Autorretención "),
                                           _createElementVNode("b", null, "*")
                                         ], -1 /* CACHED */)),
-                                        _cache[226] || (_cache[226] = _createElementVNode("small", null, "Ingrese la tarifa como porcentaje; por ejemplo, 1,10.", -1 /* CACHED */)),
-                                        _createElementVNode("span", _hoisted_302, [
+                                        _cache[227] || (_cache[227] = _createElementVNode("small", null, "Ingrese la tarifa como porcentaje; por ejemplo, 1,10.", -1 /* CACHED */)),
+                                        _createElementVNode("span", _hoisted_304, [
                                           _withDirectives(_createElementVNode("input", {
                                             "onUpdate:modelValue": _cache[83] || (_cache[83] = $event => ((_ctx.autorentPercentInput) = $event)),
                                             type: "text",
@@ -2940,11 +2957,11 @@ export function render(_ctx, _cache) {
                                               { trim: true }
                                             ]
                                           ]),
-                                          _cache[224] || (_cache[224] = _createElementVNode("strong", null, "%", -1 /* CACHED */))
+                                          _cache[225] || (_cache[225] = _createElementVNode("strong", null, "%", -1 /* CACHED */))
                                         ]),
-                                        _cache[227] || (_cache[227] = _createElementVNode("small", null, "El sistema conservará 1,10 % como factor contable 0,0110.", -1 /* CACHED */))
+                                        _cache[228] || (_cache[228] = _createElementVNode("small", null, "El sistema conservará 1,10 % como factor contable 0,0110.", -1 /* CACHED */))
                                       ]),
-                                      _cache[228] || (_cache[228] = _createElementVNode("aside", null, [
+                                      _cache[229] || (_cache[229] = _createElementVNode("aside", null, [
                                         _createElementVNode("strong", null, "Movimiento interno de balance"),
                                         _createElementVNode("span", null, "Débito al anticipo de impuestos"),
                                         _createElementVNode("span", null, "Crédito a autorretenciones por pagar"),
@@ -2955,9 +2972,9 @@ export function render(_ctx, _cache) {
                               ]))
                             : _createCommentVNode("v-if", true),
                           (['customers','suppliers'].includes(_ctx.activeCatalog.slug) && _ctx.recordDialog.values.applies_withholding && (!_ctx.isEntitySectioned() || _ctx.entityFormTab==='operation'))
-                            ? (_openBlock(), _createElementBlock("section", _hoisted_303, [
-                                _createElementVNode("div", _hoisted_304, [
-                                  _cache[230] || (_cache[230] = _createElementVNode("div", null, [
+                            ? (_openBlock(), _createElementBlock("section", _hoisted_305, [
+                                _createElementVNode("div", _hoisted_306, [
+                                  _cache[231] || (_cache[231] = _createElementVNode("div", null, [
                                     _createElementVNode("span", null, "CONFIGURACIÓN TRIBUTARIA"),
                                     _createElementVNode("h3", null, "Retenciones por subsidiaria"),
                                     _createElementVNode("p", null, "Asigne una o varias retenciones según el país y la subsidiaria donde opera la entidad.")
@@ -2967,30 +2984,30 @@ export function render(_ctx, _cache) {
                                     class: "button-secondary",
                                     disabled: !_ctx.withholdingSubsidiaries().length,
                                     onClick: _cache[84] || (_cache[84] = (...args) => (_ctx.addWithholdingRule && _ctx.addWithholdingRule(...args)))
-                                  }, "+ Agregar retención", 8 /* PROPS */, _hoisted_305)
+                                  }, "+ Agregar retención", 8 /* PROPS */, _hoisted_307)
                                 ]),
                                 (!_ctx.withholdingSubsidiaries().length)
-                                  ? (_openBlock(), _createElementBlock("p", _hoisted_306, "Seleccione primero las subsidiarias de la entidad."))
+                                  ? (_openBlock(), _createElementBlock("p", _hoisted_308, "Seleccione primero las subsidiarias de la entidad."))
                                   : (!_ctx.recordDialog.values.withholding_rules?.length)
-                                    ? (_openBlock(), _createElementBlock("p", _hoisted_307, "Agregue al menos una configuración de retención."))
-                                    : (_openBlock(), _createElementBlock("div", _hoisted_308, [
+                                    ? (_openBlock(), _createElementBlock("p", _hoisted_309, "Agregue al menos una configuración de retención."))
+                                    : (_openBlock(), _createElementBlock("div", _hoisted_310, [
                                         (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.recordDialog.values.withholding_rules, (rule, index) => {
                                           return (_openBlock(), _createElementBlock("div", {
                                             key: index,
                                             class: "withholding-rule-row"
                                           }, [
-                                            _createElementVNode("div", _hoisted_309, [
+                                            _createElementVNode("div", _hoisted_311, [
                                               _createElementVNode("span", null, _toDisplayString(index + 1), 1 /* TEXT */)
                                             ]),
                                             _createElementVNode("label", null, [
-                                              _cache[232] || (_cache[232] = _createElementVNode("span", null, "Subsidiaria y país *", -1 /* CACHED */)),
-                                              _createElementVNode("div", _hoisted_310, [
+                                              _cache[233] || (_cache[233] = _createElementVNode("span", null, "Subsidiaria y país *", -1 /* CACHED */)),
+                                              _createElementVNode("div", _hoisted_312, [
                                                 _withDirectives(_createElementVNode("select", {
                                                   "onUpdate:modelValue": $event => ((rule.subsidiary_id) = $event),
                                                   required: "",
                                                   onChange: $event => (rule.tax_code_id='')
                                                 }, [
-                                                  _cache[231] || (_cache[231] = _createElementVNode("option", {
+                                                  _cache[232] || (_cache[232] = _createElementVNode("option", {
                                                     value: "",
                                                     disabled: ""
                                                   }, "Seleccione una subsidiaria", -1 /* CACHED */)),
@@ -2998,37 +3015,37 @@ export function render(_ctx, _cache) {
                                                     return (_openBlock(), _createElementBlock("option", {
                                                       key: subsidiary.subsidiary_id,
                                                       value: String(subsidiary.subsidiary_id)
-                                                    }, _toDisplayString(_ctx.subsidiaryCountryLabel(subsidiary)), 9 /* TEXT, PROPS */, _hoisted_312))
+                                                    }, _toDisplayString(_ctx.subsidiaryCountryLabel(subsidiary)), 9 /* TEXT, PROPS */, _hoisted_314))
                                                   }), 128 /* KEYED_FRAGMENT */))
-                                                ], 40 /* PROPS, NEED_HYDRATION */, _hoisted_311), [
+                                                ], 40 /* PROPS, NEED_HYDRATION */, _hoisted_313), [
                                                   [_vModelSelect, rule.subsidiary_id]
                                                 ])
                                               ])
                                             ]),
                                             _createElementVNode("label", null, [
-                                              _cache[233] || (_cache[233] = _createElementVNode("span", null, "Código de retención *", -1 /* CACHED */)),
-                                              _createElementVNode("div", _hoisted_313, [
+                                              _cache[234] || (_cache[234] = _createElementVNode("span", null, "Código de retención *", -1 /* CACHED */)),
+                                              _createElementVNode("div", _hoisted_315, [
                                                 _withDirectives(_createElementVNode("select", {
                                                   "onUpdate:modelValue": $event => ((rule.tax_code_id) = $event),
                                                   required: "",
                                                   disabled: !rule.subsidiary_id
                                                 }, [
-                                                  _createElementVNode("option", _hoisted_315, _toDisplayString(rule.subsidiary_id ? 'Seleccione una retención' : 'Seleccione primero la subsidiaria'), 1 /* TEXT */),
+                                                  _createElementVNode("option", _hoisted_317, _toDisplayString(rule.subsidiary_id ? 'Seleccione una retención' : 'Seleccione primero la subsidiaria'), 1 /* TEXT */),
                                                   (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.withholdingTaxes(rule), (tax) => {
                                                     return (_openBlock(), _createElementBlock("option", {
                                                       key: tax.tax_code_id,
                                                       value: String(tax.tax_code_id)
-                                                    }, _toDisplayString(_ctx.referenceLabel(tax)) + " · " + _toDisplayString(tax.rate_percentage) + "%", 9 /* TEXT, PROPS */, _hoisted_316))
+                                                    }, _toDisplayString(_ctx.referenceLabel(tax)) + " · " + _toDisplayString(tax.rate_percentage) + "%", 9 /* TEXT, PROPS */, _hoisted_318))
                                                   }), 128 /* KEYED_FRAGMENT */))
-                                                ], 8 /* PROPS */, _hoisted_314), [
+                                                ], 8 /* PROPS */, _hoisted_316), [
                                                   [_vModelSelect, rule.tax_code_id]
                                                 ])
                                               ]),
                                               (rule.subsidiary_id && !_ctx.withholdingTaxes(rule).length)
-                                                ? (_openBlock(), _createElementBlock("small", _hoisted_317, "No hay retenciones compatibles para esta subsidiaria."))
+                                                ? (_openBlock(), _createElementBlock("small", _hoisted_319, "No hay retenciones compatibles para esta subsidiaria."))
                                                 : _createCommentVNode("v-if", true),
                                               (_ctx.selectedWithholdingTax(rule))
-                                                ? (_openBlock(), _createElementBlock("div", _hoisted_318, [
+                                                ? (_openBlock(), _createElementBlock("div", _hoisted_320, [
                                                     _createElementVNode("span", null, _toDisplayString(_ctx.selectedWithholdingTax(rule).tax_type_applies_to), 1 /* TEXT */),
                                                     _createElementVNode("span", null, _toDisplayString(_ctx.selectedWithholdingTax(rule).rate_percentage) + "%", 1 /* TEXT */),
                                                     _createElementVNode("span", null, _toDisplayString(_ctx.selectedWithholdingTax(rule).withholding_application_moment), 1 /* TEXT */)
@@ -3041,16 +3058,16 @@ export function render(_ctx, _cache) {
                                               "aria-label": "Eliminar retención",
                                               title: "Eliminar retención",
                                               onClick: $event => (_ctx.removeWithholdingRule(index))
-                                            }, "×", 8 /* PROPS */, _hoisted_319)
+                                            }, "×", 8 /* PROPS */, _hoisted_321)
                                           ]))
                                         }), 128 /* KEYED_FRAGMENT */))
                                       ]))
                               ]))
                             : _createCommentVNode("v-if", true),
                           (_ctx.dialogError)
-                            ? (_openBlock(), _createElementBlock("p", _hoisted_320, _toDisplayString(_ctx.dialogError), 1 /* TEXT */))
+                            ? (_openBlock(), _createElementBlock("p", _hoisted_322, _toDisplayString(_ctx.dialogError), 1 /* TEXT */))
                             : _createCommentVNode("v-if", true),
-                          _createElementVNode("div", _hoisted_321, [
+                          _createElementVNode("div", _hoisted_323, [
                             _createElementVNode("button", {
                               type: "button",
                               class: "button-secondary",
@@ -3063,16 +3080,16 @@ export function render(_ctx, _cache) {
                                   class: "button-secondary",
                                   disabled: _ctx.dialogSaving,
                                   onClick: _cache[86] || (_cache[86] = (...args) => (_ctx.calculateConsolidatedRates && _ctx.calculateConsolidatedRates(...args)))
-                                }, "Calcular desde tasas diarias", 8 /* PROPS */, _hoisted_322))
+                                }, "Calcular desde tasas diarias", 8 /* PROPS */, _hoisted_324))
                               : _createCommentVNode("v-if", true),
                             _createElementVNode("button", {
                               class: "button-primary",
                               disabled: _ctx.dialogSaving
-                            }, _toDisplayString(_ctx.dialogSaving ? 'Guardando…' : (_ctx.activeCatalog.slug==='user-subsidiaries' ? 'Guardar asignación' : (_ctx.activeCatalog.slug==='bank-statements' ? (_ctx.recordDialog.id ? 'Guardar extracto' : 'Crear extracto') : (_ctx.recordDialog.id ? 'Guardar cambios' : 'Crear registro')))), 9 /* TEXT, PROPS */, _hoisted_323)
+                            }, _toDisplayString(_ctx.dialogSaving ? 'Guardando…' : (_ctx.activeCatalog.slug==='user-subsidiaries' ? 'Guardar asignación' : (_ctx.activeCatalog.slug==='bank-statements' ? (_ctx.recordDialog.id ? 'Guardar extracto' : 'Crear extracto') : (_ctx.recordDialog.id ? 'Guardar cambios' : 'Crear registro')))), 9 /* TEXT, PROPS */, _hoisted_325)
                           ])
                         ], 40 /* PROPS, NEED_HYDRATION */, _hoisted_230))
                       : (_ctx.recordDialog.mode === 'audit')
-                        ? (_openBlock(), _createElementBlock("div", _hoisted_324, [
+                        ? (_openBlock(), _createElementBlock("div", _hoisted_326, [
                             _createElementVNode("button", {
                               type: "button",
                               class: "button-secondary",
@@ -3080,16 +3097,16 @@ export function render(_ctx, _cache) {
                             }, "Cerrar")
                           ]))
                         : (_ctx.recordDialog.mode === 'view')
-                          ? (_openBlock(), _createElementBlock("div", _hoisted_325, [
+                          ? (_openBlock(), _createElementBlock("div", _hoisted_327, [
                               (_ctx.customerViewTab==='details')
-                                ? (_openBlock(), _createElementBlock("div", _hoisted_326, [
+                                ? (_openBlock(), _createElementBlock("div", _hoisted_328, [
                                     (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.formFields, (field) => {
                                       return (_openBlock(), _createElementBlock("div", {
                                         key: field.key,
                                         class: _normalizeClass({'wide':field.wide||field.type==='multi-reference'})
                                       }, [
                                         _createElementVNode("span", null, _toDisplayString(field.label), 1 /* TEXT */),
-                                        _createElementVNode("strong", _hoisted_327, _toDisplayString(_ctx.displayValue(field,_ctx.recordDialog.values[field.key])), 1 /* TEXT */)
+                                        _createElementVNode("strong", _hoisted_329, _toDisplayString(_ctx.displayValue(field,_ctx.recordDialog.values[field.key])), 1 /* TEXT */)
                                       ], 2 /* CLASS */))
                                     }), 128 /* KEYED_FRAGMENT */))
                                   ]))
@@ -3099,29 +3116,29 @@ export function render(_ctx, _cache) {
                                       src: '/customer-statement-notifications.html?id='+_ctx.recordDialog.id,
                                       title: "Historial de Comunicaciones",
                                       style: {"width":"100%","height":"550px","border":"0"}
-                                    }, null, 8 /* PROPS */, _hoisted_328))
-                                  : (_openBlock(), _createElementBlock("section", _hoisted_329, [
-                                      _createElementVNode("div", _hoisted_330, [
-                                        _cache[234] || (_cache[234] = _createElementVNode("div", null, [
+                                    }, null, 8 /* PROPS */, _hoisted_330))
+                                  : (_openBlock(), _createElementBlock("section", _hoisted_331, [
+                                      _createElementVNode("div", _hoisted_332, [
+                                        _cache[235] || (_cache[235] = _createElementVNode("div", null, [
                                           _createElementVNode("span", null, "RELACIÓN ACTIVA"),
                                           _createElementVNode("h3", null, "Centros de costos del cliente")
                                         ], -1 /* CACHED */)),
-                                        _createElementVNode("small", _hoisted_331, _toDisplayString(_ctx.activeCompany?.name), 1 /* TEXT */)
+                                        _createElementVNode("small", _hoisted_333, _toDisplayString(_ctx.activeCompany?.name), 1 /* TEXT */)
                                       ]),
                                       (_ctx.customerCostCenters.length)
-                                        ? (_openBlock(), _createElementBlock("div", _hoisted_332, [
+                                        ? (_openBlock(), _createElementBlock("div", _hoisted_334, [
                                             (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.customerCostCenters, (center) => {
                                               return (_openBlock(), _createElementBlock("div", {
                                                 key: center.cost_center_id
                                               }, [
-                                                _createElementVNode("strong", _hoisted_333, _toDisplayString(center.code), 1 /* TEXT */),
-                                                _createElementVNode("span", _hoisted_334, _toDisplayString(center.name), 1 /* TEXT */)
+                                                _createElementVNode("strong", _hoisted_335, _toDisplayString(center.code), 1 /* TEXT */),
+                                                _createElementVNode("span", _hoisted_336, _toDisplayString(center.name), 1 /* TEXT */)
                                               ]))
                                             }), 128 /* KEYED_FRAGMENT */))
                                           ]))
-                                        : (_openBlock(), _createElementBlock("p", _hoisted_335, "No hay centros de costos vinculados a este cliente en la subsidiaria activa."))
+                                        : (_openBlock(), _createElementBlock("p", _hoisted_337, "No hay centros de costos vinculados a este cliente en la subsidiaria activa."))
                                     ])),
-                              _createElementVNode("div", _hoisted_336, [
+                              _createElementVNode("div", _hoisted_338, [
                                 _createElementVNode("button", {
                                   class: "button-secondary",
                                   onClick: _cache[89] || (_cache[89] = (...args) => (_ctx.closeRecordDialog && _ctx.closeRecordDialog(...args)))
@@ -3132,22 +3149,22 @@ export function render(_ctx, _cache) {
                                 }, "Editar cliente")
                               ])
                             ]))
-                          : (_openBlock(), _createElementBlock("div", _hoisted_337, [
+                          : (_openBlock(), _createElementBlock("div", _hoisted_339, [
                               (_ctx.activeCatalog.connectionCatalog)
-                                ? (_openBlock(), _createElementBlock("p", _hoisted_338, [
-                                    _cache[235] || (_cache[235] = _createTextVNode("¿Deseas revocar ", -1 /* CACHED */)),
+                                ? (_openBlock(), _createElementBlock("p", _hoisted_340, [
+                                    _cache[236] || (_cache[236] = _createTextVNode("¿Deseas revocar ", -1 /* CACHED */)),
                                     _createElementVNode("strong", null, _toDisplayString(_ctx.recordDialog.label), 1 /* TEXT */),
                                     _createTextVNode("? " + _toDisplayString(_ctx.activeCatalog.slug==='devices' ? 'Se bloquearán todas las sesiones vinculadas a este dispositivo.' : 'Esta sesión dejará de tener acceso al ERP.'), 1 /* TEXT */)
                                   ]))
-                                : (_openBlock(), _createElementBlock("p", _hoisted_339, [
-                                    _cache[236] || (_cache[236] = _createTextVNode("¿Deseas eliminar ", -1 /* CACHED */)),
+                                : (_openBlock(), _createElementBlock("p", _hoisted_341, [
+                                    _cache[237] || (_cache[237] = _createTextVNode("¿Deseas eliminar ", -1 /* CACHED */)),
                                     _createElementVNode("strong", null, _toDisplayString(_ctx.recordDialog.label), 1 /* TEXT */),
-                                    _cache[237] || (_cache[237] = _createTextVNode("? Esta acción no se puede deshacer.", -1 /* CACHED */))
+                                    _cache[238] || (_cache[238] = _createTextVNode("? Esta acción no se puede deshacer.", -1 /* CACHED */))
                                   ])),
                               (_ctx.dialogError)
-                                ? (_openBlock(), _createElementBlock("p", _hoisted_340, _toDisplayString(_ctx.dialogError), 1 /* TEXT */))
+                                ? (_openBlock(), _createElementBlock("p", _hoisted_342, _toDisplayString(_ctx.dialogError), 1 /* TEXT */))
                                 : _createCommentVNode("v-if", true),
-                              _createElementVNode("div", _hoisted_341, [
+                              _createElementVNode("div", _hoisted_343, [
                                 _createElementVNode("button", {
                                   class: "button-secondary",
                                   onClick: _cache[91] || (_cache[91] = (...args) => (_ctx.closeRecordDialog && _ctx.closeRecordDialog(...args)))
@@ -3156,7 +3173,7 @@ export function render(_ctx, _cache) {
                                   class: "button-danger",
                                   disabled: _ctx.dialogSaving,
                                   onClick: _cache[92] || (_cache[92] = (...args) => (_ctx.confirmDelete && _ctx.confirmDelete(...args)))
-                                }, _toDisplayString(_ctx.activeCatalog.connectionCatalog ? (_ctx.dialogSaving ? 'Revocando…' : 'Sí, revocar') : (_ctx.dialogSaving ? 'Eliminando…' : 'Sí, eliminar')), 9 /* TEXT, PROPS */, _hoisted_342)
+                                }, _toDisplayString(_ctx.activeCatalog.connectionCatalog ? (_ctx.dialogSaving ? 'Revocando…' : 'Sí, revocar') : (_ctx.dialogSaving ? 'Eliminando…' : 'Sí, eliminar')), 9 /* TEXT, PROPS */, _hoisted_344)
                               ])
                             ]))
                   ], 2 /* CLASS */)
