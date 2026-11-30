@@ -1,3 +1,4 @@
+import {supplierPaymentRpc} from './modules/purchasing-catalogs/supplier-payment-security.service.js';
 import {runCustomerFeesReport} from './modules/reports/customer-fees-report.service.js';
 import {journalViewDetail} from './modules/accounting-catalogs/journal-entry.service.js';
 import {downloadDocumentSnapshot} from './modules/reports/document-snapshot-pdf.service.js';
@@ -802,6 +803,9 @@ const server = createServer((request, response) => {
       }
       return error(response,405,'Método no permitido.');
     }
+    if(request.method==='GET'&&request.url==='/api/purchasing/travel-applications/options')return json(response,200,await supplierPaymentRpc(request.headers.authorization!,'travel_application_options',{},'view'));
+    if(request.method==='POST'&&request.url==='/api/purchasing/travel-applications/invoices')return json(response,200,await supplierPaymentRpc(request.headers.authorization!,'travel_application_invoices',{p:await body(request)},'view'));
+    if(request.method==='POST'&&request.url==='/api/purchasing/travel-applications/save')return json(response,201,await supplierPaymentRpc(request.headers.authorization!,'save_travel_application',{p:await body(request)},'create'));
     if(request.method==='GET'&&request.url==='/api/purchasing/supplier-payments/access')return json(response,200,await supplierPaymentAccess(request.headers.authorization!));
     if(request.method==='GET'&&request.url==='/api/purchasing/supplier-payments/options')return json(response,200,await supplierPaymentOptions(request.headers.authorization!));
     if(request.method==='POST'&&request.url==='/api/purchasing/supplier-payments/report')return json(response,200,await supplierPaymentReport(request.headers.authorization!,await body(request)as Record<string,unknown>));

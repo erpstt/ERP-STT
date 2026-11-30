@@ -78,6 +78,8 @@ jobs:
           node --test --test-concurrency=1 \
             scripts/scheduled-report-excel.test.mjs \
             scripts/scheduled-report-excel-ui.test.mjs \
+            scripts/travel-applications-sql.test.mjs \
+            scripts/travel-applications-ui.test.mjs \
             scripts/public-app-url.test.mjs \
             scripts/security-turnstile.test.mjs \
             scripts/password-recovery.test.mjs \
