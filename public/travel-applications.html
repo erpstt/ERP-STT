@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Aplicación de viáticos</title><link rel="stylesheet" href="/budget.css"><link rel="stylesheet" href="/travel-applications.css"></head><body><main>
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Aplicación de viáticos</title><link rel="stylesheet" href="/budget.css"><link rel="stylesheet" href="/travel-applications.css?v=20261201-department-type-note"></head><body><main>
 <header><div><p class="eyebrow">COMPRAS · CUENTAS POR PAGAR</p><h1>Aplicación de viáticos</h1><p id="company"></p></div></header>
 <p>Seleccione facturas pendientes y aplique sus importes contra una cuenta de activo corriente.</p>
 <p id="message" role="status"></p>
@@ -6,16 +6,18 @@
 <label>Tipo de factura<select id="invoiceType"><option value="">Todos los tipos</option></select></label>
 <label class="wide">Cuentas por Pagar Comerciales<select id="payableAccount"><option value="">Todas las cuentas</option></select></label>
 <label>Moneda *<select id="currency" required></select></label>
+<label>Tipo de departamento<select id="departmentType"><option value="">Todos los tipos</option><option value="Cliente">Cliente</option><option value="Interno">Interno</option></select></label>
 <label>Departamento<select id="department"></select></label>
-<label>Centro de costos<select id="costCenter" disabled></select></label></div>
+<label class="wide">Centro de costos<select id="costCenter" disabled></select></label></div>
 <p class="help">Sin departamento seleccionado, la aplicación se registra en el departamento Administrativo y sin centro de costos.</p>
 <button type="submit" id="search">Consultar facturas</button></section></form>
 <form id="application"><section class="panel"><h2>2. Datos de la aplicación</h2><div class="grid">
 <label>Fecha de aplicación *<input type="date" id="date" required></label>
-<label class="wide">Cuenta de contrapartida · Activo corriente *<select id="account" required></select></label></div>
+<label class="wide">Cuenta de contrapartida · Activo corriente *<select id="account" required></select></label>
+<label>Nota (opcional)<textarea id="note" rows="2" maxlength="2000" placeholder="Detalle de la aplicación"></textarea></label></div>
 </section><section class="panel"><div class="heading"><h2>3. Facturas por aplicar</h2><label class="all"><input type="checkbox" id="all"> Seleccionar todas</label></div>
 <p class="help">Puede aplicar el saldo completo o un importe parcial de cada factura seleccionada.</p>
 <div class="table-scroll"><table><thead><tr><th>Aplicar</th><th>Proveedor</th><th>Factura</th><th>Fecha</th><th>Vencimiento</th><th class="num">Saldo pendiente</th><th class="num">Importe a aplicar</th></tr></thead><tbody id="rows"><tr><td colspan="7">Seleccione una moneda y consulte las facturas.</td></tr></tbody></table></div>
 <footer><div><strong id="count">0 facturas seleccionadas</strong><p>Total a aplicar: <b id="total">0,00</b></p></div><button type="submit" id="save" disabled>Revisar aplicación</button></footer></section></form>
 <dialog id="review"><h2>Confirmar aplicación de viáticos</h2><p id="reviewText"></p><p>La aplicación reduce los saldos pendientes y genera su asiento contable.</p><div class="actions"><button id="cancel" type="button">Volver</button><button id="confirm" type="button">Aplicar facturas</button></div></dialog>
-<script type="module" src="/travel-applications.js?v=20261201-payable-account"></script></main></body></html>
+<script type="module" src="/travel-applications.js?v=20261201-department-type-note"></script></main></body></html>
