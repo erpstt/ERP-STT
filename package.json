@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "test:page-headers": "npm run build && node --test --test-concurrency=1 scripts/page-header-ui.test.mjs scripts/managerial-dashboard-ui.test.mjs scripts/workspace-shell-layout-ui.test.mjs scripts/payment-request-administrative-route-ui.test.mjs scripts/supplier-invoice-view-ui.test.mjs scripts/supplier-invoice-bulk-ui.test.mjs scripts/support-requester-ui.test.mjs",
     "test:support": "npm run build && node --test --test-concurrency=1 scripts/support-sql.test.mjs scripts/support-service.test.mjs scripts/support-ui.test.mjs scripts/support-sla-sql.test.mjs scripts/support-sla-ui.test.mjs scripts/support-dashboard-sql.test.mjs scripts/support-dashboard-ui.test.mjs scripts/support-settings-save.test.mjs scripts/support-email-message.test.mjs scripts/support-requester-access.test.mjs scripts/support-requester-ui.test.mjs scripts/support-holidays-ui.test.mjs",
     "dev": "tsx watch src/server.ts",
     "build": "node scripts/build-vue-templates.mjs && tsc",

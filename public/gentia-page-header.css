@@ -1,0 +1,185 @@
+/* Shared screen heading. Original document typography and print identities are
+   retained; only the decorative logo and separate screen banners hide in print. */
+@media screen {
+  .gentia-page-header.gentia-page-header {
+    box-sizing: border-box;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between;
+    gap: 24px;
+    width: 100%;
+    min-width: 0;
+    min-height: 134px;
+    padding: 24px 28px !important;
+    margin: 0 0 24px;
+    border: 1px solid #042e72 !important;
+    border-radius: 18px !important;
+    background: #042e72 !important;
+    background-image: none !important;
+    color: #fff !important;
+    box-shadow: 0 10px 30px #0b386010;
+    text-align: left !important;
+    font-family: "Segoe UI", Arial, sans-serif;
+  }
+  .gentia-page-header > .gentia-header-logo {
+    display: flex;
+    align-items: center;
+    flex: 0 0 128px;
+    min-height: 64px;
+    margin: 0;
+    padding: 0 23px 0 0;
+    border-right: 1px solid #7c9ac5;
+  }
+  .gentia-header-logo > img {
+    display: block;
+    width: 104px;
+    max-width: 100%;
+    height: 56px;
+    object-fit: contain;
+    object-position: left center;
+  }
+  .gentia-page-header > .gentia-header-copy {
+    flex: 1 1 340px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+  }
+  .gentia-page-header .gentia-header-copy > :is(h1, h2) {
+    margin: 0 0 8px !important;
+    color: #fff !important;
+    font-size: clamp(22px, 2vw, 27px) !important;
+    font-weight: 650;
+    font-family: "Segoe UI", Arial, sans-serif !important;
+    line-height: 1.25;
+    letter-spacing: -.35px;
+    overflow-wrap: anywhere;
+  }
+  .gentia-page-header .gentia-header-copy > :is(p, span, small) {
+    margin: 0;
+    color: #dbeafe !important;
+    font-size: 12px;
+    line-height: 1.65;
+  }
+  .gentia-page-header .gentia-header-copy > :is(.eyebrow, .gentia-header-eyebrow, small:first-child, p:first-child:not(:last-child)) {
+    display: block;
+    margin: 0 0 8px !important;
+    color: #99e8d6 !important;
+    font-size: 9px;
+    font-weight: 750;
+    line-height: 1.5;
+    letter-spacing: 1.6px;
+  }
+  .gentia-page-header .gentia-header-copy > p + p { margin-top: 5px; }
+  .gentia-page-header > .gentia-header-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex: 0 1 auto;
+    flex-wrap: wrap;
+    gap: 10px;
+    min-width: 0;
+    max-width: 48%;
+    margin: 0;
+  }
+  .gentia-page-header :is(button, a, summary) {
+    box-sizing: border-box;
+    max-width: 100%;
+    padding: 10px 14px;
+    border: 1px solid #c5d7ed !important;
+    border-radius: 7px;
+    background: #fff !important;
+    color: #042e72 !important;
+    font-size: 12px;
+    line-height: 1.4;
+    font-weight: 650;
+    font-family: "Segoe UI", Arial, sans-serif !important;
+    text-decoration: none;
+    white-space: normal;
+  }
+  .gentia-page-header :is(.primary, .new-record, .green, .teal) {
+    border-color: #70e3c8 !important;
+    background: #70e3c8 !important;
+    color: #053c39 !important;
+  }
+  .gentia-page-header :is(button, a, summary):hover { filter: brightness(.97); }
+  .gentia-page-header :is(button, a, summary):focus-visible {
+    outline: 3px solid #fff !important;
+    outline-offset: 3px;
+    box-shadow: 0 0 0 6px #067e71;
+  }
+  .gentia-page-header :is(button, a)[disabled] { opacity: .6; }
+  .gentia-page-header > :is(.live-badge, .tag, .status-pill) {
+    flex: 0 0 auto !important;
+    width: max-content;
+    padding: 8px 12px;
+    border: 1px solid #7c9ac5;
+    border-radius: 20px;
+    background: #123e7f !important;
+    color: #e2edff !important;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  .gentia-page-header .gentia-header-actions :is(input, select) {
+    min-width: 0;
+    max-width: 100%;
+    background: #fff !important;
+    color: #19324d !important;
+  }
+  .gentia-module-heading .module-mark { display: none; }
+  .gentia-legacy-nav.gentia-legacy-nav {
+    min-height: 0;
+    padding-block: 8px;
+    background: transparent !important;
+    color: #042e72 !important;
+    border: 0;
+    box-shadow: none;
+  }
+  .gentia-legacy-nav > .brand { display: none; }
+  .gentia-legacy-nav :is(a, b, span) { color: #042e72 !important; }
+  .gentia-document-banner.gentia-document-banner {
+    width: calc(100% - 48px);
+    max-width: 1560px;
+    margin: 24px auto 16px;
+  }
+  body.builder:has(> .gentia-document-banner) {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    min-height: 0;
+  }
+  body.builder > .gentia-document-banner { min-height: 110px; flex-shrink: 0; }
+  body.builder > .builder-bar { flex-shrink: 0; flex-wrap: wrap; height: auto; }
+  body.builder > .builder-grid { flex: 1; min-height: 0; height: auto; }
+  @media (max-width: 1050px) {
+    .gentia-page-header.gentia-page-header { flex-wrap: wrap; }
+    .gentia-page-header > .gentia-header-copy { flex-basis: calc(100% - 152px); }
+    .gentia-page-header > .gentia-header-actions {
+      flex-basis: 100%;
+      max-width: 100%;
+      margin-left: 152px;
+      justify-content: flex-start;
+    }
+  }
+  @media (max-width: 650px) {
+    .gentia-page-header.gentia-page-header {
+      gap: 16px;
+      min-height: 0;
+      padding: 20px !important;
+      border-radius: 14px !important;
+    }
+    .gentia-page-header > .gentia-header-logo {
+      flex-basis: 90px;
+      min-height: 46px;
+      padding-right: 16px;
+    }
+    .gentia-header-logo > img { height: 44px; }
+    .gentia-page-header > .gentia-header-copy { flex-basis: calc(100% - 106px); }
+    .gentia-page-header .gentia-header-copy > :is(h1, h2) { font-size: 22px !important; }
+    .gentia-page-header > .gentia-header-actions { margin-left: 0; }
+    .gentia-document-banner.gentia-document-banner { width: calc(100% - 24px); margin: 12px auto; }
+  }
+}
+@media print {
+  .gentia-header-logo,
+  [data-gentia-screen-header] { display: none !important; }
+}

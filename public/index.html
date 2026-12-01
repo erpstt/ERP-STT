@@ -28,7 +28,7 @@
   <link rel="stylesheet" href="/workspace-shell.css?v=20261110-workspace-layout-focus">
   <link rel="stylesheet" href="/list-pagination.css?v=20261110-list-pagination">
 <link rel="stylesheet" href="/invoice-catalog-filters.css?v=20261124-1">
-</head>
+<link rel="stylesheet" href="/gentia-page-header.css?v=20261201-module-headers-1"></head>
 <body>
 <div id="app">
   <div v-if="!sessionReady" class="session-loading">
@@ -381,17 +381,17 @@
         <iframe ref="workspaceFrame" :src="workspaceUrl" :title="currentSection" @load="workspaceLoaded"></iframe>
       </section>
       <div v-else class="dashboard-content">
-        <section v-if="!activeCatalog" class="module-empty">
+        <section v-if="!activeCatalog" class="module-empty gentia-page-header gentia-module-heading"><div class="gentia-header-logo" aria-hidden="true"><img src="/gentia-logo-reversed.svg" alt="" width="128" height="56"></div>
 <div class="module-mark" v-html="activeModuleIcon">
 </div>
-<p class="eyebrow">MÓDULO</p>
+<div class="gentia-header-copy"><p class="eyebrow">MÓDULO</p>
 <h1>{{ currentModule }}</h1>
-<p class="dashboard-copy">Selecciona una opción del módulo para comenzar a trabajar.</p>
+<p class="dashboard-copy">Selecciona una opción del módulo para comenzar a trabajar.</p></div>
 </section>
 
         <section v-else class="records-view">
-          <div class="records-head">
-<div>
+          <div class="records-head gentia-page-header"><div class="gentia-header-logo" aria-hidden="true"><img src="/gentia-logo-reversed.svg" alt="" width="128" height="56"></div>
+<div class="gentia-header-copy">
 <p class="eyebrow">{{ currentModule.toUpperCase() }} · CATÁLOGOS</p>
 <h1>{{ activeCatalog.title }}</h1>
 <p class="dashboard-copy">{{ activeCatalog.description }}</p>
@@ -399,7 +399,7 @@
 <p v-if="activeCatalog.inventoryMaster" class="dashboard-copy">Mantenimiento de la subsidiaria activa. Los maestros compartidos y sus asignaciones requieren mantenimiento central autorizado.</p>
 <p v-if="activeCatalog.inventoryReadOnly" class="dashboard-copy">Consulta de inventario. Los cambios de cantidades requieren un proceso operativo autorizado.</p>
 </div>
-<div class="records-head-actions">
+<div class="records-head-actions gentia-header-actions">
 <div v-if="organizationCatalogExportEnabled" class="catalog-export-actions" role="group" :aria-label="'Descargar '+activeCatalog.title+' de la subsidiaria activa'">
 <button type="button" class="new-record catalog-export-button" :disabled="tableLoading || Boolean(costCenterExporting)" :title="'Descargar '+activeCatalog.title+' en CSV'" @click="downloadOrganizationCatalog('csv')"><span>↓</span> {{ costCenterExporting==='csv' ? 'Preparando…' : 'CSV' }}</button>
 <button type="button" class="new-record catalog-export-button" :disabled="tableLoading || Boolean(costCenterExporting)" :title="'Descargar '+activeCatalog.title+' en Excel'" @click="downloadOrganizationCatalog('xlsx')"><span>↓</span> {{ costCenterExporting==='xlsx' ? 'Preparando…' : 'Excel' }}</button>
@@ -793,7 +793,7 @@
 </div>
 <script defer src="/gentia-brand.js?v=20260929"></script>
 <script type="module" src="/i18n.js?v=20261107-auto-template-rates"></script>
-<script type="module" src="/app.js?v=20261130-support-all-users-5">
+<script type="module" src="/app.js?v=20261201-module-headers-1">
 </script>
 <script src="/approval-notifications.js?v=20261101-c04-approval-inbox"></script></body>
 </html>

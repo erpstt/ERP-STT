@@ -5,17 +5,17 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Declaración IVA / GCT · GENTIA</title>
   <link rel="stylesheet" href="/vat-declaration-report.css?v=20261003">
-</head>
+<link rel="stylesheet" href="/gentia-page-header.css?v=20261201-module-headers-1"></head>
 <body>
 <main class="vat-page">
   <a class="back-link" href="/informes/contabilidad">← Todos los informes</a>
-  <header class="report-heading">
-    <div>
+  <header class="report-heading gentia-page-header"><div class="gentia-header-logo" aria-hidden="true"><img src="/gentia-logo-reversed.svg" alt="" width="128" height="56"></div>
+    <div class="gentia-header-copy">
       <p class="eyebrow">FISCAL · IMPUESTOS INDIRECTOS</p>
       <h1 id="reportTitle" data-i18n="admin.tax.vatTitle">Declaración de IVA / GCT</h1>
       <p class="lead" data-i18n="admin.tax.vatDescription">Conciliación mensual del impuesto generado en ventas y el crédito fiscal de compras, con trazabilidad hasta cada documento.</p>
     </div>
-    <div class="export-actions" aria-label="Descargar reporte">
+    <div class="export-actions gentia-header-actions" aria-label="Descargar reporte">
       <button id="downloadPdf" class="button secondary" type="button" disabled title="Genere la declaración antes de descargarla."><span aria-hidden="true">↓</span> Descargar PDF</button>
       <button id="downloadExcel" class="button secondary" type="button" disabled title="Genere la declaración antes de descargarla."><span aria-hidden="true">↓</span> Descargar Excel</button>
     </div>

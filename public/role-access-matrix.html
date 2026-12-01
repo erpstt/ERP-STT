@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Permisos por rol · GENTIA</title><link rel="stylesheet" href="/role-access-matrix.css?v=20261012"><link rel="stylesheet" href="/role-access-special.css?v=20261012"></head>
+<title>Permisos por rol · GENTIA</title><link rel="stylesheet" href="/role-access-matrix.css?v=20261012"><link rel="stylesheet" href="/role-access-special.css?v=20261012"><link rel="stylesheet" href="/gentia-page-header.css?v=20261201-module-headers-1"></head>
 <body><main id="matrixApp" class="permission-page" v-cloak data-list-pagination-root>
-  <header class="page-head"><div><p class="eyebrow">SEGURIDAD · CONTROL DE ACCESO</p><h1 data-i18n="admin.security.rolePermissions">Permisos por rol</h1><p data-i18n="admin.security.rolePermissionsDescription">Define el acceso y las acciones disponibles para cada opción del ERP.</p></div>
-    <button class="primary" type="button" :disabled="loading||saving||!selectedRoleId||administratorRole" @click="save">{{saving?'Guardando…':'Guardar permisos'}}</button>
+  <header class="page-head gentia-page-header"><div class="gentia-header-logo" aria-hidden="true"><img src="/gentia-logo-reversed.svg" alt="" width="128" height="56"></div><div class="gentia-header-copy"><p class="eyebrow">SEGURIDAD · CONTROL DE ACCESO</p><h1 data-i18n="admin.security.rolePermissions">Permisos por rol</h1><p data-i18n="admin.security.rolePermissionsDescription">Define el acceso y las acciones disponibles para cada opción del ERP.</p></div>
+    <button class="primary gentia-header-actions" type="button" :disabled="loading||saving||!selectedRoleId||administratorRole" @click="save">{{saving?'Guardando…':'Guardar permisos'}}</button>
   </header>
   <section class="role-panel">
     <label><span>Rol a configurar</span><select v-model.number="selectedRoleId" :disabled="loading||saving" @change="loadRole" data-list-pagination-filter="*"><option v-for="role in roles" :value="role.roleId">{{role.name}}</option></select></label>
@@ -46,4 +46,4 @@
     </article>
   </section>
   <footer class="sticky-save" v-if="dirty&&!administratorRole"><span><b>Cambios sin guardar</b><small>Guarda la matriz para aplicarla al rol.</small></span><button class="primary" type="button" :disabled="saving" @click="save">{{saving?'Guardando…':'Guardar permisos'}}</button></footer>
-</main><script type="module" src="/role-access-matrix.js?v=20261110-list-pagination"></script></body></html>
+</main><script type="module" src="/role-access-matrix.js?v=20261201-module-headers-1"></script></body></html>

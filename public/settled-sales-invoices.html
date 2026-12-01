@@ -6,17 +6,17 @@
   <title>Facturas liquidadas · GENTIA</title>
   <link rel="stylesheet" href="/settled-sales-invoices.css?v=20260930c">
   <link rel="stylesheet" href="/settled-sales-invoices-reconciliation.css?v=20260930c">
-</head>
+<link rel="stylesheet" href="/gentia-page-header.css?v=20261201-module-headers-1"></head>
 <body>
 <main class="settled-page">
   <a class="back-link" href="/informes/contabilidad">← Todos los informes</a>
-  <header class="report-heading">
-    <div>
+  <header class="report-heading gentia-page-header"><div class="gentia-header-logo" aria-hidden="true"><img src="/gentia-logo-reversed.svg" alt="" width="128" height="56"></div>
+    <div class="gentia-header-copy">
       <p class="eyebrow">CUENTAS POR COBRAR · ANÁLISIS</p>
       <h1>Facturas de venta liquidadas</h1>
       <p class="lead">Facturas cuyo saldo llegó a cero en el mes, con trazabilidad de cobros, notas de crédito y vendedor.</p>
     </div>
-    <div class="export-actions" aria-label="Descargar reporte">
+    <div class="export-actions gentia-header-actions" aria-label="Descargar reporte">
       <button id="downloadPdf" class="button secondary" type="button"><span aria-hidden="true">↓</span> Descargar PDF</button>
       <button id="downloadExcel" class="button secondary" type="button"><span aria-hidden="true">↓</span> Descargar Excel</button>
     </div>
