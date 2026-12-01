@@ -1,6 +1,8 @@
-# Soporte de Gentia: piloto de Administrador
+# Soporte de Gentia
 
-El menú **Soporte → Casos de soporte** permite crear un caso, consultar los propios y atender la bandeja compartida. **Soporte → Áreas y categorías** permite agregar, editar o inactivar elementos de los catálogos. El piloto requiere una sesión válida, subsidiaria autorizada y el rol activo Administrador; conceder un permiso de matriz a otro rol no abre el piloto.
+El menú **Soporte → Casos de soporte** está disponible para todos los roles. Cada usuario activo con sesión, rol asignado y subsidiaria autorizada puede crear casos y consultar únicamente los que ha registrado, con su estado, responsable, respuestas y adjuntos. Es un acceso personal incluido en todos los roles, sin necesidad de conceder permisos en la matriz. No concede acceso a módulos financieros ni a casos de otras personas.
+
+El rol activo **Administrador** conserva la bandeja compartida, el dashboard, la atención y reasignación de casos, **Áreas y categorías** y **Tiempos y avisos**. Las reglas de autorización se aplican en la base de datos y el servidor, incluso si se intenta llamar directamente a una operación o cambiar el identificador del caso. Los archivos siguen siendo privados y requieren acceso al caso antes de descargarse.
 
 ## Flujo del usuario
 
@@ -8,7 +10,9 @@ El menú **Soporte → Casos de soporte** permite crear un caso, consultar los p
 2. Seleccione área, categoría y prioridad; complete asunto y descripción. Nombre y correo se obtienen del usuario conectado.
 3. Puede adjuntar hasta tres archivos de 5 MB por envío: PDF, PNG, JPG, DOCX, XLSX, TXT o CSV.
 4. Al guardar se asigna un número `GNT-SOP-0000001`. Se registran dos avisos: confirmación al solicitante y notificación al responsable de soporte, inicialmente `danny.valderrama@grupostt.com`.
-5. Desde el detalle se descargan adjuntos, consultan respuestas y responde indicando **En proceso**, **Esperando al solicitante** o **Resuelto**. Una nueva respuesta con estado En proceso permite reabrir un caso resuelto. Las respuestas notifican al solicitante; si responde otra persona, también se avisa al responsable.
+5. Desde **Mis casos**, abra el detalle para consultar el estado y las respuestas, descargar adjuntos o enviar información al equipo. Al responder un caso **Nuevo** o **En proceso**, conserva ese estado. Al enviar información solicitada en **Esperando al solicitante**, se reanuda la atención; al responder un caso **Resuelto**, se reabre en **En proceso**. Los usuarios no seleccionan el estado ni cambian el responsable. El equipo Administrador sí puede responder indicando **En proceso**, **Esperando al solicitante** o **Resuelto**. Se conservan las notificaciones automáticas existentes.
+
+La migración `20261201005415_open_support_requester_access.sql` habilita el acceso personal. La identidad proviene de la sesión vigente y cada consulta, respuesta y adjunto se limita al solicitante. Cambiar de rol no permite recuperar respuestas administrativas anteriores a casos de otros usuarios. Los datos de configuración, responsables disponibles y registros de entrega de correo quedan reservados a Administrador. Las pruebas cubren todos los roles, aislamiento entre solicitantes, acceso directo a funciones, menús reales de Vue, estados y reapertura, adjuntos e interfaz móvil.
 
 Los correos incluyen un enlace al caso protegido por el inicio de sesión de Gentia. Las respuestas deben registrarse desde el módulo; responder al correo no incorpora un mensaje al historial.
 

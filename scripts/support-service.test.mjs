@@ -20,7 +20,7 @@ test('support service authorizes before decoding or storage and uses scoped user
   if(path.endsWith('/rpc/support_action')){
    assert.equal(new Headers(request.headers).get('apikey'),'test-anon');assert.equal(new Headers(request.headers).get('authorization'),'Bearer user-token');
    if(deny)return Response.json({code:'42501'},{status:403});
-   if(payload.p_action==='options')return Response.json({user:{id:7},subsidiaries:[{id:1}]});
+   if(payload.p_action==='options')return Response.json({permissions:{manage:false,canCreate:true},user:{id:7},subsidiaries:[{id:1}]});
    if(payload.p_action==='lookup')return Response.json(prior);
    if(payload.p_action==='file')return Response.json({object_path:`7/10000000-0000-4000-8000-000000000001/0-${'a'.repeat(64)}.pdf`,name:'prueba.pdf',mime:'application/pdf',size:pdf.length});
    return Response.json({id:9,number:'GNT-SOP-0000009'});
@@ -31,13 +31,13 @@ test('support service authorizes before decoding or storage and uses scoped user
  };
  const input={request_id:'10000000-0000-4000-8000-000000000001',subsidiary_id:1,files:[{...file,data:'invalid'}]};
  await assert.rejects(supportAction('Bearer user-token','create',input),e=>e.status===403);assert.equal(calls.length,1);
- deny=false;await assert.rejects(supportAction('Bearer user-token','create',{...input,subsidiary_id:2}),e=>e.status===403);assert.equal(calls.filter(x=>x.path.includes('/storage/')).length,0);
+ deny=false;const requesterOptions=await supportAction('Bearer user-token','options');assert.equal('transport' in requesterOptions,false);await assert.rejects(supportAction('Bearer user-token','create',{...input,subsidiary_id:2}),e=>e.status===403);assert.equal(calls.filter(x=>x.path.includes('/storage/')).length,0);
  const created=await supportAction('Bearer user-token','create',{...input,files:[file]});assert.equal(created.id,9);
  const upload=calls.find(x=>x.path.includes('/storage/'));assert.match(upload.path,/gentia-support\/7\/10000000/);assert.equal(upload.request.redirect,'error');
  const save=calls.find(x=>x.payload?.p_action==='create').payload.p_payload;assert.equal(save.files[0].name,file.name);assert.equal('data' in save.files[0],false);assert.match(save.files[0].path,/\/0-[0-9a-f]{64}\.pdf$/);
  const before=calls.length;prior=created;assert.deepEqual(await supportAction('Bearer user-token','create',input),created);assert.equal(calls.length-before,2);
  const downloaded=await supportFile('Bearer user-token',9,3);assert.equal(downloaded.buffer.toString(),pdf.toString());
- deny=true;const stored=calls.filter(x=>x.path.includes('/storage/')).length;await assert.rejects(supportFile('Bearer user-token',9,3),e=>e.status===403);assert.equal(calls.filter(x=>x.path.includes('/storage/')).length,stored);
+ deny=true;const stored=calls.filter(x=>x.path.includes('/storage/')).length;await assert.rejects(supportFile('Bearer user-token',9,3),e=>e.status===403);await assert.rejects(supportAction('Bearer user-token','reply',{...input,id:99,body:'Additional information'}),e=>e.status===403);assert.equal(calls.filter(x=>x.path.includes('/storage/')).length,stored);
  await assert.rejects(supportAction('Bearer user-token','dashboard',{}),e=>e.status===403);deny=false;assert.equal((await supportAction('Bearer user-token','dashboard',{area_id:3})).summary.total,110);assert.deepEqual(calls.at(-1).payload,{p_payload:{area_id:3}});
 });
 test('support emails escape case content and distinguish rejection from uncertain SMTP outcomes',async t=>{

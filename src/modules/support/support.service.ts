@@ -23,7 +23,7 @@ async function call(authorization:string,action:string,payload:ObjectData={}){
  const response=await fetchSupabase(new URL(`/rest/v1/rpc/${action==='dashboard'?'support_dashboard':'support_action'}`,config.url),{method:'POST',headers:{apikey:config.anonKey,Authorization:authorization,'Content-Type':'application/json'},body:JSON.stringify(action==='dashboard'?{p_payload:payload}:{p_action:action,p_payload:payload}),redirect:'error'});
  const data=await response.json() as ObjectData;
  if(!response.ok){const code=String(data?.code??'');
-  if(code==='42501'||response.status===401||response.status===403)failure('Soporte está disponible únicamente para Administrador con una sesión activa.',response.status===401?401:403);
+  if(code==='42501'||response.status===401||response.status===403)failure(response.status===401?'Debe iniciar sesión.':'No tiene permiso para realizar esta operación de Soporte o acceder a este caso.',response.status===401?401:403);
   if(code==='40001')failure(action==='settings-save'?'La configuración cambió. Actualice antes de guardar.':action==='catalog-save'?'El catálogo cambió. Actualice antes de guardar.':'El caso cambió. Actualice el detalle antes de continuar.',409);
   if(code==='P0002')failure('El caso o adjunto no está disponible.',404);
   if(code==='23505')failure('El código o nombre ya existe. Revise el catálogo.',409);
@@ -81,7 +81,7 @@ export async function supportAction(authorization:string,action:string,input:Obj
   return call(authorization,action,{...input,request_id:rid,files:metadata});
  }
  const result=await call(authorization,action,input);
- return action==='options'?{...result,transport:smtpStatus()}:result;
+ return action==='options'&&(result.permissions as ObjectData|undefined)?.manage===true?{...result,transport:smtpStatus()}:result;
 }
 export async function supportFile(authorization:string,caseId:number,fileId:number){
  const file=await call(authorization,'file',{id:caseId,file_id:fileId}),path=String(file.object_path??'');
