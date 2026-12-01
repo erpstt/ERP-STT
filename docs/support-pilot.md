@@ -6,8 +6,8 @@ El rol activo **Administrador** conserva la bandeja compartida, el dashboard, la
 
 ## Flujo del usuario
 
-1. Seleccione la subsidiaria. El país se completa desde esa subsidiaria.
-2. Seleccione área, categoría y prioridad; complete asunto y descripción. Nombre y correo se obtienen del usuario conectado.
+1. Seleccione la subsidiaria. La lista se actualiza cada vez que abre un caso nuevo y muestra únicamente las empresas activas asignadas a su usuario, incluido Administrador. El país se completa desde esa subsidiaria; el servidor también comprueba el acceso al enviar el caso.
+2. Seleccione área, categoría y prioridad; complete asunto y descripción. Las prioridades se presentan como **Baja, Media y Alta**, con Media seleccionada inicialmente. Nombre y correo se obtienen del usuario conectado.
 3. Puede adjuntar hasta tres archivos de 5 MB por envío: PDF, PNG, JPG, DOCX, XLSX, TXT o CSV. Use **Seleccionar archivos**, agregue más archivos en otra selección o arrástrelos al área de adjuntos. La lista muestra nombre y tamaño; puede quitar archivos antes de enviar. Los archivos vacíos, formatos no permitidos y selecciones que superen los límites se rechazan conservando los archivos válidos que ya seleccionó. El mismo control se utiliza al responder un caso.
 4. Al guardar se asigna un número `GNT-SOP-0000001`. Se registran dos avisos: confirmación al solicitante y notificación al responsable de soporte, inicialmente `danny.valderrama@grupostt.com`.
 5. Desde **Mis casos**, abra el detalle para consultar el estado y las respuestas, descargar adjuntos o enviar información al equipo. Al responder un caso **Nuevo** o **En proceso**, conserva ese estado. Al enviar información solicitada en **Esperando al solicitante**, se reanuda la atención; al responder un caso **Resuelto**, se reabre en **En proceso**. Los usuarios no seleccionan el estado ni cambian el responsable. El equipo Administrador sí puede responder indicando **En proceso**, **Esperando al solicitante** o **Resuelto**. Se conservan las notificaciones automáticas existentes.

@@ -5,8 +5,12 @@ test('all roles: own-case creation, state, conversation and attachments; no othe
  const action=async(a,p={})=>(await db.query('select public.support_action($1,$2::jsonb) d',[a,JSON.stringify(p)])).rows[0].d;
  const adminOptions=await action('options'),area=adminOptions.catalogs.find(c=>c.kind==='area'),cat=adminOptions.catalogs.find(c=>c.kind==='category');
  const input={request_id:'60000000-0000-4000-8000-000000000001',subsidiary_id:1,area_id:area.id,category_id:cat.id,subject:'Consulta sobre un reporte',description:'Necesito comprender el reporte de retenciones.',priority:'MEDIA',requester_id:3,requester_email:'spoof@example.com',country_name:'Falso',files:[]};
+ // Administrator can manage cases, but creating a case still uses assigned active companies.
+ await db.exec("insert into subsidiaries values(3,'Empresa inactiva',1,false);insert into user_subsidiaries values(1,3);");
+ assert.deepEqual((await action('options')).subsidiaries.map(s=>s.id),[1]);
+ for(const subsidiary_id of[2,3])await assert.rejects(action('create',{...input,request_id:`60000000-0000-4000-8000-00000000000${subsidiary_id+6}`,subsidiary_id}),e=>e.code==='42501');
  await db.exec("set test.uid='1';set test.role='2';set test.admin='no';set role authenticated;");
- for(let role=2;role<=14;role++){await db.query(`set test.role='${role}'`);assert.equal((await action('options')).permissions.canCreate,true);}
+ for(let role=2;role<=14;role++){await db.query(`set test.role='${role}'`);const roleOptions=await action('options');assert.equal(roleOptions.permissions.canCreate,true);assert.deepEqual(roleOptions.subsidiaries.map(s=>s.id),[1]);}
  await db.exec("set test.role='2';");const options=await action('options');assert.equal(options.permissions.manage,false);assert.equal('settings' in options,false);assert.equal('serviceLevels' in options,false);assert.equal('assignees' in options,false);assert.equal('assignee_id' in options.catalogs[0],false);
  const file={path:`1/${input.request_id}/0-${'a'.repeat(64)}.pdf`,name:'consulta.pdf',mime:'application/pdf',size:20};
  const own=await action('create',{...input,files:[file]});assert.deepEqual(await action('create',input),own);

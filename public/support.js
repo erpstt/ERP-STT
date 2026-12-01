@@ -8,6 +8,7 @@ const badge=value=>`<span class="badge ${escape(value)}">${escape(labels[value]|
 const initialView=new URLSearchParams(location.search).get('view');
 const state={options:null,manage:false,tab:['catalogs','settings','dashboard'].includes(initialView)?initialView:'inbox',offset:0,detail:null,catalogId:null,catalogUpdated:null,createId:null,replyId:null,busy:false,holidays:[],holidayReasons:{}};
 const attachmentPickers={};
+let createOptions=null;
 function syncDialogLayer(){try{window.frameElement?.toggleAttribute('data-gentia-dialog-open',!!document.querySelector('dialog[open]'));}catch{}}
 const dialogObserver=new MutationObserver(syncDialogLayer);
 document.querySelectorAll('dialog').forEach(dialog=>dialogObserver.observe(dialog,{attributes:true,attributeFilter:['open']}));
@@ -35,11 +36,12 @@ async function loadCases(){
 }
 async function changeTab(tab){if(!state.manage)tab='mine';state.tab=tab;state.offset=0;document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));$('casesView').hidden=!['mine','inbox'].includes(tab);$('catalogsView').hidden=tab!=='catalogs';$('settingsView').hidden=tab!=='settings';$('dashboardView').hidden=tab!=='dashboard';$('listTitle').textContent=tab==='mine'?'Mis casos':'Bandeja de soporte';$('listDescription').textContent=tab==='mine'?'Consulte el estado, las respuestas y los adjuntos de los casos que ha registrado.':'Casos de todas las sociedades, con su prioridad y estado actual.';if(tab==='dashboard')await dashboard.load();else if(['catalogs','settings'].includes(tab))await loadOptions();else await loadCases();}
 function renderCatalogs(){if(!state.options)return;for(const[kind,id]of[['area','areas'],['category','categories']])$(id).innerHTML=state.options.catalogs.filter(c=>c.kind===kind).map(c=>`<div class="catalog-row"><div>${escape(c.name)}<small>${escape(c.code)} · ${c.active?'Activo':'Inactivo'}</small>${kind==='category'?`<small>Responsable: ${escape(c.assignee_id?(assignees().find(a=>String(a.id)===String(c.assignee_id))?.name||'No disponible; se usará el general'):'General · '+state.options.owner)}</small>`:''}</div><button class="outline" data-edit-catalog="${escape(c.id)}">Editar</button></div>`).join('');}
-function startCreate(){
+async function startCreate(){
+ createOptions=await api('options');
  $('createForm').reset();attachmentPickers.create.reset();state.createId=crypto.randomUUID();$('createError').textContent='';
- options($('company'),state.options.subsidiaries,'Seleccione una sociedad');
- options($('area'),state.options.catalogs.filter(c=>c.kind==='area'&&c.active));options($('category'),state.options.catalogs.filter(c=>c.kind==='category'&&c.active));
- $('requester').value=state.options.user.name;$('requesterEmail').value=state.options.user.email;$('country').value='';
+ options($('company'),createOptions.subsidiaries,'Seleccione una sociedad');
+ options($('area'),createOptions.catalogs.filter(c=>c.kind==='area'&&c.active));options($('category'),createOptions.catalogs.filter(c=>c.kind==='category'&&c.active));
+ $('requester').value=createOptions.user.name;$('requesterEmail').value=createOptions.user.email;$('country').value='';
  $('createDialog').showModal();
 }
 const mime={pdf:'application/pdf',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',txt:'text/plain',csv:'text/csv'};
@@ -90,8 +92,8 @@ const dashboard=new SupportDashboard({api,run:fn=>run(fn,'dashboardError'),onOpe
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{if(!state.busy)b.closest('dialog').close();});
 document.querySelectorAll('dialog').forEach(d=>d.addEventListener('cancel',e=>{if(state.busy)e.preventDefault();}));
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>run(()=>changeTab(b.dataset.tab)));
-$('newCase').onclick=startCreate;
-$('company').onchange=()=>{$('country').value=state.options.subsidiaries.find(c=>String(c.id)===$('company').value)?.country||'';};
+$('newCase').onclick=()=>run(startCreate);
+$('company').onchange=()=>{$('country').value=createOptions?.subsidiaries.find(c=>String(c.id)===$('company').value)?.country||'';};
 $('filters').onsubmit=e=>{e.preventDefault();state.offset=0;void run(loadCases);};
 $('refresh').onclick=()=>run(loadCases);$('prev').onclick=()=>run(async()=>{state.offset=Math.max(0,state.offset-50);await loadCases();});$('next').onclick=()=>run(async()=>{state.offset+=50;await loadCases();});
 $('rows').onclick=e=>{const b=e.target.closest('[data-case]');if(b)void run(()=>openCase(b.dataset.case));};

@@ -1,6 +1,7 @@
 /* Support request and attachment controls. Scoped to the two support dialogs. */
 #createDialog {
-  width: min(1040px, calc(100vw - 32px));
+  width: min(1800px, calc(100vw - 48px));
+  max-width: calc(100vw - 48px);
   max-height: calc(100dvh - 32px);
   border: 1px solid #dce7f1;
   border-radius: 17px;
@@ -44,7 +45,7 @@
 #createDialog .support-form-card :is(input,select,textarea):focus { outline: 2px solid #82cdbb !important; outline-offset: 1px; border-color: #8fcdbd !important; box-shadow: 0 0 0 3px #e9f8f2 !important; }
 .support-company-grid { display: grid; grid-template-columns: minmax(0,1.7fr) minmax(0,1fr); gap: 13px; }
 #createDialog .support-form-card .grid { gap: 13px; }
-#createDialog #description { min-height: 160px; }
+#createDialog #description { min-height: 220px; }
 .support-auto-note { display: flex; align-items: center; gap: 7px; margin: 0 0 14px; padding: 9px 10px; border: 1px solid #dceee7; border-radius: 7px; background: #f1faf6; color: #317a65; font-size: 10px; }
 .support-auto-note span { font-size: 13px; }
 .support-privacy-note { margin: 14px 1px 0; color: #7e8fa1; font-size: 11px; line-height: 1.5; }
@@ -83,7 +84,7 @@
 .support-attachments-card .attachment-prompt { min-width: 0; }
 .support-attachments-card .attachment-choose { grid-column: 1 / -1; width: 100%; }
 @media(max-width:760px) {
- #createDialog { width: calc(100vw - 20px); max-height: calc(100dvh - 20px); border-radius: 13px; }
+ #createDialog { width: calc(100vw - 20px); max-width: calc(100vw - 20px); max-height: calc(100dvh - 20px); border-radius: 13px; }
  #createForm { max-height: calc(100dvh - 20px); }
  #createDialog .support-create-head { padding: 18px; gap: 12px; }
  .support-create-heading { gap: 12px; }
