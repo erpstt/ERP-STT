@@ -9,7 +9,7 @@ import {pollMilliseconds,startAdaptivePoller} from '../../core/runtime/adaptive-
 
 type ObjectData=Record<string,unknown>;
 type Upload={name:string;mime:string;size:number;bytes:Buffer;extension:string};
-const actions=new Set(['options','list','get','create','reply','catalog-save','settings-save','reassign','dashboard']);
+const actions=new Set(['options','list','get','create','reply','catalog-save','catalog-delete','settings-save','reassign','dashboard']);
 const types=new Map([
  ['pdf','application/pdf'],['png','image/png'],['jpg','image/jpeg'],['jpeg','image/jpeg'],
  ['docx','application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
@@ -24,8 +24,9 @@ async function call(authorization:string,action:string,payload:ObjectData={}){
  const data=await response.json() as ObjectData;
  if(!response.ok){const code=String(data?.code??'');
   if(code==='42501'||response.status===401||response.status===403)failure(response.status===401?'Debe iniciar sesión.':'No tiene permiso para realizar esta operación de Soporte o acceder a este caso.',response.status===401?401:403);
-  if(code==='40001')failure(action==='settings-save'?'La configuración cambió. Actualice antes de guardar.':action==='catalog-save'?'El catálogo cambió. Actualice antes de guardar.':'El caso cambió. Actualice el detalle antes de continuar.',409);
-  if(code==='P0002')failure('El caso o adjunto no está disponible.',404);
+  if(code==='40001')failure(action==='settings-save'?'La configuración cambió. Actualice antes de guardar.':action==='catalog-delete'?'El elemento cambió. Actualice el catálogo antes de eliminarlo.':action==='catalog-save'?'El catálogo cambió. Actualice antes de guardar.':'El caso cambió. Actualice el detalle antes de continuar.',409);
+  if(code==='P0002')failure(action==='catalog-delete'?'El área o la categoría ya no está disponible.':'El caso o adjunto no está disponible.',404);
+  if(code==='23503'&&action==='catalog-delete')failure('No se puede eliminar porque tiene casos asociados. Puede inactivarlo.',409);
   if(code==='23505')failure('El código o nombre ya existe. Revise el catálogo.',409);
   if(code==='P0001')failure(String(data.message||'Revise los datos del caso.'));
   if(action==='settings-save'){
@@ -33,7 +34,7 @@ async function call(authorization:string,action:string,payload:ObjectData={}){
    const message=({service_levels_check:'El plazo de resolución debe ser igual o mayor al de primera respuesta.',service_levels_check1:'El aviso anticipado debe ser menor al plazo de primera respuesta.',service_levels_response_minutes_check:'El plazo de primera respuesta debe ser de al menos 15 minutos.',service_levels_reminder_repeat_minutes_check:'La repetición de avisos debe ser de al menos una hora laboral.'} as Record<string,string>)[constraint];
    failure(message||'No fue posible guardar la configuración de Tiempos y avisos. Intente nuevamente.');
   }
-  failure('No fue posible procesar el caso. Revise los campos e intente nuevamente.',400);
+  failure(action==='catalog-delete'?'No fue posible eliminar el elemento. Actualice el catálogo e intente nuevamente.':'No fue posible procesar el caso. Revise los campos e intente nuevamente.',400);
  }
  return data;
 }

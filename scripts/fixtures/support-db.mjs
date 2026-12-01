@@ -10,6 +10,6 @@ export async function supportDb(){
  create table countries(country_id bigint primary key,name text);insert into countries values(1,'Ecuador'),(2,'Costa Rica');create table subsidiaries(subsidiary_id bigint primary key,name text,country_id bigint,is_active boolean);insert into subsidiaries values(1,'Empresa Ecuador',1,true),(2,'Empresa Costa Rica',2,true);
  create table user_subsidiaries(user_id bigint,subsidiary_id bigint);insert into user_subsidiaries values(1,1),(2,1),(3,1);
  create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);`);
- for(const file of['20261130223842_gentia_support_pilot.sql','20261130233605_support_service_levels_and_routing.sql','20261130235238_support_dashboard.sql','20261201000901_fix_support_settings_save.sql','20261201003512_clarify_support_email_messages.sql','20261201005415_open_support_requester_access.sql','20261201010959_support_holiday_reasons_cr_2027.sql'])await db.exec(await readFile('supabase/migrations/'+file,'utf8'));
+ for(const file of['20261130223842_gentia_support_pilot.sql','20261130233605_support_service_levels_and_routing.sql','20261130235238_support_dashboard.sql','20261201000901_fix_support_settings_save.sql','20261201003512_clarify_support_email_messages.sql','20261201005415_open_support_requester_access.sql','20261201010959_support_holiday_reasons_cr_2027.sql','20261201213251_support_unused_catalog_deletion.sql'])await db.exec(await readFile('supabase/migrations/'+file,'utf8'));
  return db;
 }

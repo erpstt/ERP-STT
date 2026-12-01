@@ -1,0 +1,16 @@
+.catalog-row .catalog-copy{flex:1;min-width:0;overflow-wrap:anywhere}
+.catalog-actions{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+.catalog-actions button{font-size:11px;padding:8px 12px}
+.catalog-usage{margin-top:6px;color:#617a90;font-size:10px}
+#catalogsView .catalog-delete-button{color:#ad3b36!important;border-color:#edccc8!important;background:#fffafa!important}
+#catalogsView .catalog-delete-button:disabled{opacity:.4;cursor:not-allowed}
+#catalogDeleteDialog{width:min(480px,calc(100vw - 32px));font-family:"Segoe UI",Arial,sans-serif}
+#catalogDeleteDialog h2{font:650 19px "Segoe UI",Arial,sans-serif;color:#193e65}
+#catalogDeleteDialog .dialog-body{font-size:13px;line-height:1.7}
+.catalog-delete-identity{padding:16px;border:1px solid #e0e8f1;background:#f6f9fd;border-radius:9px;margin:14px 0}
+.catalog-delete-identity strong{display:block;color:#183f65;font-weight:650;overflow-wrap:anywhere}
+.catalog-delete-identity small{display:block;color:#72869b;margin-top:4px}
+#catalogDeleteDialog .dialog-footer{gap:9px}
+#catalogDeleteDialog .danger{background:#b83f39!important;border-color:#b83f39!important;color:#fff!important}
+#catalogDeleteDialog .danger:hover{background:#9f332e!important}
+@media(max-width:760px){.catalog-row{align-items:flex-start;flex-direction:column;gap:12px}.catalog-actions{width:100%;justify-content:flex-end}.catalog-actions button{min-width:85px}.catalog-delete-identity{padding:13px}}

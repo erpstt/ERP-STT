@@ -9,6 +9,7 @@ const initialView=new URLSearchParams(location.search).get('view');
 const state={options:null,manage:false,tab:['catalogs','settings','dashboard'].includes(initialView)?initialView:'inbox',offset:0,detail:null,catalogId:null,catalogUpdated:null,createId:null,replyId:null,busy:false,holidays:[],holidayReasons:{}};
 const attachmentPickers={};
 let createOptions=null;
+let deletingCatalog=null;
 function syncDialogLayer(){try{window.frameElement?.toggleAttribute('data-gentia-dialog-open',!!document.querySelector('dialog[open]'));}catch{}}
 const dialogObserver=new MutationObserver(syncDialogLayer);
 document.querySelectorAll('dialog').forEach(dialog=>dialogObserver.observe(dialog,{attributes:true,attributeFilter:['open']}));
@@ -35,7 +36,18 @@ async function loadCases(){
  $('pageLabel').textContent=data.cases.length?`${state.offset+1}–${state.offset+data.cases.length} · Hasta 50 casos por página`:'Sin casos';updatePagination();if(state.tab==='dashboard')await dashboard.load();
 }
 async function changeTab(tab){if(!state.manage)tab='mine';state.tab=tab;state.offset=0;document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));$('casesView').hidden=!['mine','inbox'].includes(tab);$('catalogsView').hidden=tab!=='catalogs';$('settingsView').hidden=tab!=='settings';$('dashboardView').hidden=tab!=='dashboard';$('listTitle').textContent=tab==='mine'?'Mis casos':'Bandeja de soporte';$('listDescription').textContent=tab==='mine'?'Consulte el estado, las respuestas y los adjuntos de los casos que ha registrado.':'Casos de todas las sociedades, con su prioridad y estado actual.';if(tab==='dashboard')await dashboard.load();else if(['catalogs','settings'].includes(tab))await loadOptions();else await loadCases();}
-function renderCatalogs(){if(!state.options)return;for(const[kind,id]of[['area','areas'],['category','categories']])$(id).innerHTML=state.options.catalogs.filter(c=>c.kind===kind).map(c=>`<div class="catalog-row"><div>${escape(c.name)}<small>${escape(c.code)} · ${c.active?'Activo':'Inactivo'}</small>${kind==='category'?`<small>Responsable: ${escape(c.assignee_id?(assignees().find(a=>String(a.id)===String(c.assignee_id))?.name||'No disponible; se usará el general'):'General · '+state.options.owner)}</small>`:''}</div><button class="outline" data-edit-catalog="${escape(c.id)}">Editar</button></div>`).join('');}
+function renderCatalogs(){
+ if(!state.options)return;
+ for(const[kind,id]of[['area','areas'],['category','categories']])$(id).innerHTML=state.options.catalogs.filter(c=>c.kind===kind).map(c=>{
+  const canDelete=state.manage&&c.can_delete===true&&c.case_count===0,known=Number.isSafeInteger(c.case_count);
+  const title=canDelete?'Eliminar este elemento sin casos asociados':known&&c.case_count>0?'Tiene casos asociados. Puede inactivarlo desde Editar.':'Actualice el catálogo para comprobar si se puede eliminar.';
+  return`<div class="catalog-row" data-catalog-row="${escape(c.id)}"><div class="catalog-copy">${escape(c.name)}<small>${escape(c.code)} · ${c.active?'Activo':'Inactivo'}</small>${kind==='category'?`<small>Responsable: ${escape(c.assignee_id?(assignees().find(a=>String(a.id)===String(c.assignee_id))?.name||'No disponible; se usará el general'):'General · '+state.options.owner)}</small>`:''}${known?`<small class="catalog-usage">${c.case_count===0?'Sin casos asociados':`${c.case_count} ${c.case_count===1?'caso asociado':'casos asociados'}`}</small>`:''}</div><div class="catalog-actions"><button type="button" class="outline" data-edit-catalog="${escape(c.id)}">Editar</button><button type="button" class="outline catalog-delete-button" data-delete-catalog="${escape(c.id)}" ${canDelete?'':'disabled'} title="${escape(title)}">Eliminar</button></div></div>`;
+ }).join('');
+}
+function openCatalogDelete(id){
+ const c=state.options.catalogs.find(c=>String(c.id)===String(id));if(!state.manage||c?.can_delete!==true||c.case_count!==0)return;
+ deletingCatalog={id:c.id,kind:c.kind,updated_at:c.updated_at,name:c.name};$('catalogDeleteTitle').textContent=c.kind==='area'?'Eliminar área':'Eliminar categoría';$('catalogDeleteName').textContent=c.name;$('catalogDeleteCode').textContent=c.code;$('catalogDeleteError').textContent='';$('catalogDeleteDialog').showModal();
+}
 async function startCreate(){
  createOptions=await api('options');
  $('createForm').reset();attachmentPickers.create.reset();state.createId=crypto.randomUUID();$('createError').textContent='';
@@ -103,7 +115,8 @@ $('replyForm').onsubmit=e=>{e.preventDefault();void run(async()=>{const c=state.
 $('refreshDetail').onclick=()=>run(()=>openCase(state.detail.case.id),'replyError');
 $('detailDialog').addEventListener('click',e=>{const b=e.target.closest('[data-file]');if(b)void run(async()=>{const response=await fetch(`/api/support/cases/${state.detail.case.id}/files/${b.dataset.file}`,{headers:headers()});if(!response.ok)throw Error('No fue posible descargar el adjunto.');const file=state.detail.attachments.find(x=>String(x.id)===b.dataset.file),url=URL.createObjectURL(await response.blob()),a=document.createElement('a');a.href=url;a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);},'replyError');});
 $('addCatalog').onclick=()=>editCatalog(null);
-$('catalogsView').onclick=e=>{const b=e.target.closest('[data-edit-catalog]');if(b)editCatalog(b.dataset.editCatalog);};
+$('catalogsView').onclick=e=>{const edit=e.target.closest('[data-edit-catalog]'),remove=e.target.closest('[data-delete-catalog]');if(edit)editCatalog(edit.dataset.editCatalog);else if(remove&&!remove.disabled)openCatalogDelete(remove.dataset.deleteCatalog);};
+$('catalogDeleteForm').onsubmit=e=>{e.preventDefault();if(!state.manage||!deletingCatalog)return;void run(async()=>{const item=deletingCatalog;await api('catalog-delete',{id:item.id,kind:item.kind,updated_at:item.updated_at});await loadOptions();$('catalogDeleteDialog').close();deletingCatalog=null;message(`${item.kind==='area'?'Área eliminada':'Categoría eliminada'}: ${item.name}.`);},'catalogDeleteError');};
 $('catalogCode').oninput=()=>{$('catalogCode').value=$('catalogCode').value.toUpperCase();};
 $('catalogKind').onchange=()=>{$('categoryAssigneeGroup').hidden=$('catalogKind').value!=='category';};
 $('catalogForm').onsubmit=e=>{e.preventDefault();void run(async()=>{const kind=$('catalogKind').value;await api('catalog-save',{id:state.catalogId,kind,code:$('catalogCode').value,name:$('catalogName').value,active:$('catalogActive').checked,...(kind==='category'?{assignee_id:$('categoryAssignee').value||null,updated_at:state.catalogUpdated}:{})});await loadOptions();$('catalogDialog').close();message('Catálogo actualizado.');},'catalogError');};

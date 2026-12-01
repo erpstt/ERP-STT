@@ -4,6 +4,8 @@ El menú **Soporte → Casos de soporte** está disponible para todos los roles.
 
 El rol activo **Administrador** conserva la bandeja compartida, el dashboard, la atención y reasignación de casos, **Áreas y categorías** y **Tiempos y avisos**. Las reglas de autorización se aplican en la base de datos y el servidor, incluso si se intenta llamar directamente a una operación o cambiar el identificador del caso. Los archivos siguen siendo privados y requieren acceso al caso antes de descargarse.
 
+En **Áreas y categorías**, cada elemento muestra su cantidad de casos asociados. **Eliminar** está disponible únicamente para Administrador y para elementos sin casos, activos o inactivos, con confirmación antes del envío. Un caso resuelto también cuenta como uso: esos elementos se pueden editar o inactivar, pero no eliminar. El servidor vuelve a comprobar las referencias y la revisión del elemento al confirmar; las claves foráneas y el bloqueo de fila evitan borrar un elemento mientras se le asocia un caso. La eliminación no borra casos, mensajes ni su historial. La migración `20261201213251_support_unused_catalog_deletion.sql` añade esta operación; no elimina registros existentes al desplegarse.
+
 ## Flujo del usuario
 
 1. Seleccione la subsidiaria. La lista se actualiza cada vez que abre un caso nuevo y muestra únicamente las empresas activas asignadas a su usuario, incluido Administrador. El país se completa desde esa subsidiaria; el servidor también comprueba el acceso al enviar el caso.

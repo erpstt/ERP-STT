@@ -61,3 +61,11 @@ test('support settings errors identify the field without exposing database detai
   await assert.rejects(supportAction('Bearer user-token','settings-save',{}),e=>e.status===400&&expected.test(e.message)&&!e.message.includes('service_levels'));
  }
 });
+
+test('catalog delete uses user RPC only and returns safe permission, reference and revision errors',async t=>{
+ const before={fetch:globalThis.fetch,url:process.env.SUPABASE_URL,anon:process.env.SUPABASE_ANON_KEY};t.after(()=>{globalThis.fetch=before.fetch;for(const[key,value]of[['SUPABASE_URL',before.url],['SUPABASE_ANON_KEY',before.anon]]){if(value===undefined)delete process.env[key];else process.env[key]=value;}});process.env.SUPABASE_URL='https://support-test.example';process.env.SUPABASE_ANON_KEY='test-anon';
+ const payload={id:3,kind:'area',updated_at:'2026-12-01T14:00:00Z'};let code=null;
+ globalThis.fetch=async(url,request)=>{assert.equal(new URL(url).pathname,'/rest/v1/rpc/support_action');assert.equal(new Headers(request.headers).get('apikey'),'test-anon');assert.equal(new Headers(request.headers).get('authorization'),'Bearer user-token');assert.deepEqual(JSON.parse(request.body),{p_action:'catalog-delete',p_payload:payload});return code?Response.json({code,message:'internal SQL detail must stay hidden'},{status:400}):Response.json({id:3,deleted:true});};
+ assert.deepEqual(await supportAction('Bearer user-token','catalog-delete',payload),{id:3,deleted:true});
+ for(const[c,status,message]of[['42501',403,/permiso/],['23503',409,/casos asociados/],['40001',409,/antes de eliminarlo/],['P0002',404,/categoría ya no/],['XX000',400,/No fue posible eliminar/]]){code=c;await assert.rejects(supportAction('Bearer user-token','catalog-delete',payload),e=>e.status===status&&message.test(e.message)&&!e.message.includes('internal SQL'));}
+});
