@@ -1,6 +1,11 @@
 /* Embedded ERP screens share the available workspace. Printing keeps each
    document's original paper layout and wide tables keep their own scroll. */
 @media screen {
+  /* The shell already supplies module navigation. Keep local report/list links. */
+  html.inside-erp-workspace [data-gentia-shell-back],
+  html.inside-erp-workspace body > [data-gentia-redundant-nav] {
+    display: none !important;
+  }
   html.inside-erp-workspace body > main {
     min-width: 0;
     min-height: 0 !important;

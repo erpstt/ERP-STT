@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Permisos por rol · GENTIA</title><link rel="stylesheet" href="/role-access-matrix.css?v=20261012"><link rel="stylesheet" href="/role-access-special.css?v=20261012"><link rel="stylesheet" href="/gentia-page-header.css?v=20261201-module-headers-1"></head>
+<title>Permisos por rol · GENTIA</title><link rel="stylesheet" href="/role-access-matrix.css?v=20261012"><link rel="stylesheet" href="/role-access-special.css?v=20261012"><link rel="stylesheet" href="/gentia-page-header.css?v=20261201-integrated-navigation-3"></head>
 <body><main id="matrixApp" class="permission-page" v-cloak data-list-pagination-root>
   <header class="page-head gentia-page-header"><div class="gentia-header-logo" aria-hidden="true"><img src="/gentia-logo-reversed.svg" alt="" width="128" height="56"></div><div class="gentia-header-copy"><p class="eyebrow">SEGURIDAD · CONTROL DE ACCESO</p><h1 data-i18n="admin.security.rolePermissions">Permisos por rol</h1><p data-i18n="admin.security.rolePermissionsDescription">Define el acceso y las acciones disponibles para cada opción del ERP.</p></div>
     <button class="primary gentia-header-actions" type="button" :disabled="loading||saving||!selectedRoleId||administratorRole" @click="save">{{saving?'Guardando…':'Guardar permisos'}}</button>
