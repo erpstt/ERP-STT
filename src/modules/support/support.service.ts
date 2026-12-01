@@ -9,7 +9,7 @@ import {pollMilliseconds,startAdaptivePoller} from '../../core/runtime/adaptive-
 
 type ObjectData=Record<string,unknown>;
 type Upload={name:string;mime:string;size:number;bytes:Buffer;extension:string};
-const actions=new Set(['options','list','get','create','reply','catalog-save','settings-save','reassign']);
+const actions=new Set(['options','list','get','create','reply','catalog-save','settings-save','reassign','dashboard']);
 const types=new Map([
  ['pdf','application/pdf'],['png','image/png'],['jpg','image/jpeg'],['jpeg','image/jpeg'],
  ['docx','application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
@@ -20,7 +20,7 @@ function object(value:unknown):ObjectData{if(!value||typeof value!=='object'||Ar
 function requestId(value:unknown){const id=String(value??'').toLowerCase();if(!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(id))failure('Identificador de solicitud inválido.');return id;}
 async function call(authorization:string,action:string,payload:ObjectData={}){
  const config=getSupabaseConfig();if(!config)failure('El servicio de soporte no está disponible.',503);
- const response=await fetchSupabase(new URL('/rest/v1/rpc/support_action',config.url),{method:'POST',headers:{apikey:config.anonKey,Authorization:authorization,'Content-Type':'application/json'},body:JSON.stringify({p_action:action,p_payload:payload}),redirect:'error'});
+ const response=await fetchSupabase(new URL(`/rest/v1/rpc/${action==='dashboard'?'support_dashboard':'support_action'}`,config.url),{method:'POST',headers:{apikey:config.anonKey,Authorization:authorization,'Content-Type':'application/json'},body:JSON.stringify(action==='dashboard'?{p_payload:payload}:{p_action:action,p_payload:payload}),redirect:'error'});
  const data=await response.json() as ObjectData;
  if(!response.ok){const code=String(data?.code??'');
   if(code==='42501'||response.status===401||response.status===403)failure('Soporte está disponible únicamente para Administrador con una sesión activa.',response.status===401?401:403);

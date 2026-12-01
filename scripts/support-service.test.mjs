@@ -13,6 +13,10 @@ test('support service authorizes before decoding or storage and uses scoped user
  const calls=[];let deny=true,prior=null;
  globalThis.fetch=async(url,request={})=>{
   const path=new URL(url).pathname,payload=request.body&&typeof request.body==='string'?JSON.parse(request.body):null;calls.push({path,request,payload});
+  if(path.endsWith('/rpc/support_dashboard')){
+   assert.equal(new Headers(request.headers).get('apikey'),'test-anon');assert.equal(new Headers(request.headers).get('authorization'),'Bearer user-token');assert.equal('p_action' in payload,false);
+   return deny?Response.json({code:'42501'},{status:403}):Response.json({summary:{total:110}});
+  }
   if(path.endsWith('/rpc/support_action')){
    assert.equal(new Headers(request.headers).get('apikey'),'test-anon');assert.equal(new Headers(request.headers).get('authorization'),'Bearer user-token');
    if(deny)return Response.json({code:'42501'},{status:403});
@@ -34,6 +38,7 @@ test('support service authorizes before decoding or storage and uses scoped user
  const before=calls.length;prior=created;assert.deepEqual(await supportAction('Bearer user-token','create',input),created);assert.equal(calls.length-before,2);
  const downloaded=await supportFile('Bearer user-token',9,3);assert.equal(downloaded.buffer.toString(),pdf.toString());
  deny=true;const stored=calls.filter(x=>x.path.includes('/storage/')).length;await assert.rejects(supportFile('Bearer user-token',9,3),e=>e.status===403);assert.equal(calls.filter(x=>x.path.includes('/storage/')).length,stored);
+ await assert.rejects(supportAction('Bearer user-token','dashboard',{}),e=>e.status===403);deny=false;assert.equal((await supportAction('Bearer user-token','dashboard',{area_id:3})).summary.total,110);assert.deepEqual(calls.at(-1).payload,{p_payload:{area_id:3}});
 });
 test('support emails escape case content and distinguish rejection from uncertain SMTP outcomes',async t=>{
  const old=process.env.GENTIA_APP_URL;process.env.GENTIA_APP_URL='https://gentia.example';t.after(()=>{if(old===undefined)delete process.env.GENTIA_APP_URL;else process.env.GENTIA_APP_URL=old;});

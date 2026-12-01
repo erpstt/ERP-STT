@@ -48,4 +48,18 @@ La programación se revisa cada minuto y solo encola o envía recordatorios dent
 
 La migración `20261130233605_support_service_levels_and_routing.sql` incorpora estas reglas sin abrir acceso a otros roles. Las pruebas adicionales comprueban fines de semana, feriados, cómputo de horas, asignación, plazos conservados, pausa, reapertura, deduplicación y edición visual. No generan correos reales.
 
-Antes de abrir otros roles, mantener las comprobaciones de sesión y autoría y ajustar las operaciones para que cada solicitante vea sus propios casos mientras los responsables atienden los asignados. Como ampliación posterior quedan los indicadores de atención.
+## Dashboard de soporte
+
+**Soporte → Dashboard de soporte**, o la pestaña Dashboard, presenta ocho indicadores: casos recibidos, resueltos, pendientes, vencidos, promedio de primera respuesta, promedio de resolución, cumplimiento de primera respuesta y cumplimiento de resolución.
+
+Los filtros seleccionan casos por fecha de creación, sociedad, área, categoría, responsable y prioridad. Los estados reflejan la situación al consultar. “Resueltos” significa casos del grupo seleccionado que actualmente están resueltos; no representa todos los casos que se cerraron dentro de esas fechas. Pendientes incluye nuevos, en proceso y esperando al solicitante. Los vencidos excluyen resueltos y casos en espera.
+
+El cumplimiento de primera respuesta usa como denominador los casos con respuesta registrada; el de resolución, los casos resueltos. Sin observaciones se muestra —. Los promedios se calculan en horas laborales con el calendario de cada caso; el tiempo de resolución descuenta pausas y usa el último ciclo si se reabrió. El tiempo efectivo consumido se obtiene de su presupuesto de horas y la distancia laboral hasta su vencimiento, por lo que no se incluyen los períodos en espera.
+
+Los gráficos muestran ingresos por fecha, distribución por estado, área, categoría, prioridad y antigüedad de pendientes en días calendario. La serie se agrupa por día, semana o mes según el período y muestra como máximo 24 meses, indicando siempre sus fechas. Las tablas permiten consultar la carga actual por responsable y abrir hasta ocho casos pendientes priorizados por vencimiento, prioridad alta y antigüedad.
+
+Seleccionar un área, categoría o responsable en un gráfico o tabla aplica ese filtro al dashboard completo. Las cifras se agregan en la base de datos sobre todos los casos coincidentes, sin limitarse a la página de 50 filas de la bandeja. Los estados vacíos y errores no muestran porcentajes de cumplimiento ficticios ni cifras anteriores como si fueran actuales.
+
+La migración `20261130235238_support_dashboard.sql` añade una consulta protegida por la misma sesión y rol Administrador del piloto. No modifica casos ni genera avisos. Las pruebas verifican agregaciones sobre más de 50 casos, denominadores, filtros, límites de fechas por zona horaria, permisos, gráficos, navegación a detalles, estados vacíos y presentación móvil.
+
+Antes de abrir otros roles, mantener las comprobaciones de sesión y autoría y ajustar las operaciones para que cada solicitante vea sus propios casos mientras los responsables atienden los asignados.
