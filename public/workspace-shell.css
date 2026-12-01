@@ -63,6 +63,11 @@
 
 /* One shared navigation/context bar for catalogs and embedded workspaces. */
 @media screen {
+  /* An iframe's native modal cannot cover a floating control in its parent. */
+  body:has(.embedded-workspace iframe[data-gentia-dialog-open]) .nexo-approval-bell {
+    visibility: hidden;
+    pointer-events: none;
+  }
   .workspace .dashboard-header {
     display: grid;
     grid-template-columns: auto minmax(110px, 1fr) auto;
