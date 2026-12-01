@@ -72,4 +72,10 @@ La migración `20261130235238_support_dashboard.sql` añade una consulta protegi
 
 La migración `20261201000901_fix_support_settings_save.sql` limita explícitamente el guardado de la configuración al registro único `id=true`. Es necesario porque las conexiones de PostgREST aplican la protección `safeupdate`, que rechaza actualizaciones sin condición. Se mantienen la revisión de concurrencia, el rol Administrador y las validaciones. La prueba de regresión utiliza los plazos 4/12, 8/24 y 12/32 horas y el día no laborable 2026-12-01.
 
-Antes de abrir otros roles, mantener las comprobaciones de sesión y autoría y ajustar las operaciones para que cada solicitante vea sus propios casos mientras los responsables atienden los asignados.
+## Días no laborables y motivos
+
+En **Tiempos y avisos**, Administrador puede registrar una fecha y su **Motivo / Conmemoración**, editar el motivo en la lista agrupada por año o quitar la fecha. **Guardar configuración** persiste los cambios con control de revisión. El motivo es opcional y admite hasta 200 caracteres; cada fecha se registra una sola vez. Se conserva la lista de fechas usada por el cálculo laboral y los motivos se guardan como metadatos `calendar.holiday_reasons`.
+
+La migración `20261201010959_support_holiday_reasons_cr_2027.sql` carga los 12 feriados nacionales de Costa Rica para 2027: 1 de enero; 25 y 26 de marzo; 11 de abril; 1 de mayo; 25 de julio; 2, 15 y 31 de agosto; 15 de septiembre; 1 y 25 de diciembre. Fuentes consultadas el 30 de noviembre de 2026: [MTSS, días feriados](https://www.mtss.go.cr/temas-laborales/) y [TEC, calendario de feriados 2027](https://www.tec.ac.cr/vacaciones-dias-asueto-2027). Se registran en sus fechas de celebración, sin asuetos municipales ni vacaciones propias del TEC.
+
+La carga conserva las fechas, los motivos existentes, el responsable, los horarios y los plazos por prioridad. Si ya está registrado el 1 de diciembre de 2026 sin motivo, agrega **Día de la Abolición del Ejército**. Los casos existentes conservan su calendario y vencimientos; los nuevos casos usan los feriados configurados. Las pruebas verifican persistencia, edición, eliminación, compatibilidad con clientes anteriores, validación de motivos, Semana Santa, conservación de los calendarios de casos e interfaz en escritorio y móvil.
