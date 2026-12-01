@@ -62,4 +62,6 @@ Seleccionar un área, categoría o responsable en un gráfico o tabla aplica ese
 
 La migración `20261130235238_support_dashboard.sql` añade una consulta protegida por la misma sesión y rol Administrador del piloto. No modifica casos ni genera avisos. Las pruebas verifican agregaciones sobre más de 50 casos, denominadores, filtros, límites de fechas por zona horaria, permisos, gráficos, navegación a detalles, estados vacíos y presentación móvil.
 
+La migración `20261201000901_fix_support_settings_save.sql` limita explícitamente el guardado de la configuración al registro único `id=true`. Es necesario porque las conexiones de PostgREST aplican la protección `safeupdate`, que rechaza actualizaciones sin condición. Se mantienen la revisión de concurrencia, el rol Administrador y las validaciones. La prueba de regresión utiliza los plazos 4/12, 8/24 y 12/32 horas y el día no laborable 2026-12-01.
+
 Antes de abrir otros roles, mantener las comprobaciones de sesión y autoría y ajustar las operaciones para que cada solicitante vea sus propios casos mientras los responsables atienden los asignados.

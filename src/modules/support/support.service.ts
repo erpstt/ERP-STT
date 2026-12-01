@@ -28,6 +28,11 @@ async function call(authorization:string,action:string,payload:ObjectData={}){
   if(code==='P0002')failure('El caso o adjunto no está disponible.',404);
   if(code==='23505')failure('El código o nombre ya existe. Revise el catálogo.',409);
   if(code==='P0001')failure(String(data.message||'Revise los datos del caso.'));
+  if(action==='settings-save'){
+   const constraint=String(data.constraint??/violates check constraint "([a-z0-9_]+)"/.exec(String(data.message??''))?.[1]??'');
+   const message=({service_levels_check:'El plazo de resolución debe ser igual o mayor al de primera respuesta.',service_levels_check1:'El aviso anticipado debe ser menor al plazo de primera respuesta.',service_levels_response_minutes_check:'El plazo de primera respuesta debe ser de al menos 15 minutos.',service_levels_reminder_repeat_minutes_check:'La repetición de avisos debe ser de al menos una hora laboral.'} as Record<string,string>)[constraint];
+   failure(message||'No fue posible guardar la configuración de Tiempos y avisos. Intente nuevamente.');
+  }
   failure('No fue posible procesar el caso. Revise los campos e intente nuevamente.',400);
  }
  return data;

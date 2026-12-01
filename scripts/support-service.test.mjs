@@ -51,3 +51,13 @@ test('support emails escape case content and distinguish rejection from uncertai
  await deliverSupportJob(job,async()=>{throw Error('socket disconnected after DATA');},async(...args)=>finished.push(args));assert.equal(finished.pop()[0],'INCIERTO');
  await assert.rejects(deliverSupportJob(job,async()=>({accepted:[job.recipient]}),async()=>{throw Error('persistence lost');}),/persistence lost/);
 });
+
+test('support settings errors identify the field without exposing database details',async t=>{
+ const originalFetch=globalThis.fetch,oldUrl=process.env.SUPABASE_URL,oldAnon=process.env.SUPABASE_ANON_KEY;
+ t.after(()=>{globalThis.fetch=originalFetch;if(oldUrl===undefined)delete process.env.SUPABASE_URL;else process.env.SUPABASE_URL=oldUrl;if(oldAnon===undefined)delete process.env.SUPABASE_ANON_KEY;else process.env.SUPABASE_ANON_KEY=oldAnon;});
+ process.env.SUPABASE_URL='https://support-test.example';process.env.SUPABASE_ANON_KEY='test-anon';
+ for(const[constraint,expected]of[['service_levels_check',/resolución/],['service_levels_check1',/aviso anticipado/],['service_levels_reminder_repeat_minutes_check',/al menos una hora/]]){
+  globalThis.fetch=async()=>Response.json({code:'23514',message:`new row for relation "service_levels" violates check constraint "${constraint}"`},{status:400});
+  await assert.rejects(supportAction('Bearer user-token','settings-save',{}),e=>e.status===400&&expected.test(e.message)&&!e.message.includes('service_levels'));
+ }
+});
