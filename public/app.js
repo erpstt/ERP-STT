@@ -1,7 +1,7 @@
 import {emptyInvoiceFilters,invoiceFilterError,filterInvoiceRows,invoiceEntityOptions,invoiceExportRows} from './invoice-catalog-tools.js?v=20261124-1';
 import {paginationWindow} from './pagination-window.js?v=20261110-list-pagination';
 import {bankContext} from './bank-ui.js?v=20261105-banking-functional';
-import {render} from '/generated/index-render.js?v=20261201-module-headers-1';
+import {render} from '/generated/index-render.js?v=20261201-shell-navigation-2';
 import {safeNavigationUrl,safeImageUrl,configureImage} from './html-safety.js?v=20261102-a03-media';
 import {csvCell as protectedCsvCell} from '/spreadsheet-safety.js?v=20261102-a03-spreadsheet';
 import { createApp } from "/assets/vue.js?v=20261102-a03-csp";
@@ -495,6 +495,8 @@ const app = createApp({render,
     deviceToken() { let token=localStorage.getItem('nexo_device_token');if(!token){token=crypto.randomUUID?.()??`${Date.now()}-${crypto.getRandomValues(new Uint32Array(4)).join('-')}`;localStorage.setItem('nexo_device_token',token);}return token; },
     openWorkspace(url){const requested=String(url)==='/customer-payments.html'?'/customer-payments.html?v=20261026-auto-exchange-rate-v2':url,safe=safeNavigationUrl(requested);if(!safe)return;const target=new URL(safe);if(target.origin!==location.origin){window.open(target.href,'_blank','noopener,noreferrer');return;}this.workspaceUrl=target.pathname+target.search+target.hash;this.sidebarOpen=false;},
     closeWorkspace(clearPending=true){this.workspaceUrl='';if(clearPending)clearPendingWorkspace();},
+    goToCurrentModule(){this.closeWorkspace();this.currentSection=this.currentModule;this.search='';this.sidebarOpen=false;},
+    refreshShellView(){if(this.workspaceUrl)this.reloadWorkspace();else if(this.activeCatalog)void this.loadCatalog();},
     reloadWorkspace(){const frame=this.$refs.workspaceFrame;if(frame)frame.src=this.workspaceUrl;},
     workspaceLoaded(){const frame=this.$refs.workspaceFrame;try{if(frame?.contentWindow?.location.pathname==='/'&&this.workspaceUrl!=='/'){this.closeWorkspace();return;}frame?.contentDocument?.documentElement.classList.add('inside-erp-workspace');}catch{}},
     handleShellNavigation(event){const link=event.target.closest?.('a[href]');if(!link||link.hasAttribute('download')||link.target==='_blank'||link.getAttribute('href')?.startsWith('#'))return;const target=new URL(link.href,location.origin);if(target.origin!==location.origin)return;event.preventDefault();this.openWorkspace(target.href);},

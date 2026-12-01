@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
+import {mkdir} from 'node:fs/promises';
 import {expect} from '@playwright/test';
 import {workspaceShellLayoutFixture} from './lib/workspace-shell-layout-fixture.mjs';
 
@@ -16,13 +17,29 @@ async function assertShellFits(page){
 async function assertFrameFits(page){
   await assertShellFits(page);
   const geometry=await page.locator('.embedded-workspace iframe').evaluate(element=>{
-    const frame=element.getBoundingClientRect(),header=document.querySelector('.dashboard-header').getBoundingClientRect(),toolbar=document.querySelector('.embedded-toolbar').getBoundingClientRect();
-    return{height:innerHeight,frameTop:frame.top,frameBottom:frame.bottom,frameHeight:frame.height,headerBottom:header.bottom,toolbarHeight:toolbar.height};
+    const frame=element.getBoundingClientRect(),header=document.querySelector('.dashboard-header').getBoundingClientRect();
+    return{height:innerHeight,frameTop:frame.top,frameBottom:frame.bottom,frameHeight:frame.height,headerBottom:header.bottom};
   });
   assert.ok(geometry.frameHeight>150,`The document must retain usable height: ${JSON.stringify(geometry)}`);
-  assert.ok(Math.abs(geometry.frameTop-geometry.headerBottom-geometry.toolbarHeight)<=2,`The frame must begin after the actual header and toolbar: ${JSON.stringify(geometry)}`);
+  assert.ok(Math.abs(geometry.frameTop-geometry.headerBottom)<=2,`The frame must begin directly after the shared header: ${JSON.stringify(geometry)}`);
   assert.ok(Math.abs(geometry.height-geometry.frameBottom)<=2,`The frame must fill the remaining viewport: ${JSON.stringify(geometry)}`);
 }
+
+test('una sola barra reúne contexto, regreso al listado, ruta al módulo y actualización sin cambiar empresa ni rol',{timeout:60000},async t=>{
+ const{page,baseURL,calls,openInvoices}=await workspaceShellLayoutFixture(t,{viewport:{width:1700,height:950},headerChoices:12});
+ await page.evaluate(()=>{const app=document.getElementById('app').__vue_app__._container._vnode.component.proxy;app.activeCompany.name='TOTAL TALENT ECUADOR TOTAECUA S.A.';app.companies[0].name=app.activeCompany.name;});
+ let loads=0;await page.route(baseURL+'/sales-invoice-entry.html',route=>{loads++;return route.fulfill({contentType:'text/html',body:'<!doctype html><html><body><main><h1>Factura de venta</h1><label>Descripción<input id="draft" value="Valor inicial"></label></main></body></html>'});});
+ await openInvoices();const savedContext=await page.evaluate(()=>[localStorage.getItem('nexo_company'),localStorage.getItem('nexo_role')]);await expect(page.getByRole('button',{name:'Actualizar listado',exact:true})).toBeVisible();assert.equal(await page.locator('.embedded-toolbar').count(),0);assert.ok(await page.locator('.company-selector summary').evaluate(s=>Math.abs(s.getBoundingClientRect().width-s.parentElement.getBoundingClientRect().width)<1),'Company selector uses the full available card width');
+ await mkdir('.task-tmp/shell-navigation-qa',{recursive:true});await page.locator('.dashboard-header').screenshot({path:'.task-tmp/shell-navigation-qa/desktop.png'});
+ await page.locator('.records-head').getByRole('link',{name:/Crear factura/}).click();const iframe=page.locator('.embedded-workspace iframe');await iframe.waitFor();const frame=await(await iframe.elementHandle()).contentFrame();await frame.locator('#draft').fill('Borrador que debe conservarse');await assertFrameFits(page);await expect(page.getByRole('button',{name:'Volver al listado de Facturas de venta',exact:true})).toBeVisible();
+ await toggle(page).click();await toggle(page).click();assert.equal(await frame.locator('#draft').inputValue(),'Borrador que debe conservarse');assert.equal(loads,1);
+ for(const viewport of[{width:1440,height:900},{width:1401,height:768},{width:1366,height:768},{width:801,height:540},{width:390,height:740}]){await page.setViewportSize(viewport);await assertFrameFits(page);await expect(page.getByRole('button',{name:'Actualizar pantalla',exact:true})).toBeVisible();}
+ await page.locator('.dashboard-header').screenshot({path:'.task-tmp/shell-navigation-qa/mobile.png'});assert.equal(await frame.locator('#draft').inputValue(),'Borrador que debe conservarse');assert.equal(loads,1);
+ await page.getByRole('button',{name:'Actualizar pantalla',exact:true}).click();await expect.poll(()=>loads).toBe(2);await expect(frame.locator('#draft')).toHaveValue('Valor inicial');
+ await page.getByRole('button',{name:'Volver al listado de Facturas de venta',exact:true}).click();await expect(iframe).toHaveCount(0);await expect(page.locator('.table-card tbody')).toContainText('FAC-SINTETICA');
+ const reads=calls.filter(c=>c.path==='/api/sales/invoices').length;await page.getByRole('button',{name:'Actualizar listado',exact:true}).click();await expect.poll(()=>calls.filter(c=>c.path==='/api/sales/invoices').length).toBe(reads+1);
+ await page.getByRole('button',{name:'Ir al módulo Ventas',exact:true}).click();await expect(page.locator('.module-empty h1')).toHaveText('Ventas');await expect(page.locator('.shell-breadcrumb [aria-current=page]')).toHaveText('Ventas');assert.deepEqual(await page.evaluate(()=>[localStorage.getItem('nexo_company'),localStorage.getItem('nexo_role')]),savedContext);
+});
 
 test('el menú se puede ocultar y mostrar con control accesible y el catálogo usa el ancho disponible',{timeout:60000},async t=>{
   const {page,openInvoices}=await workspaceShellLayoutFixture(t);
@@ -52,7 +69,7 @@ test('la preferencia persiste al navegar y recargar y queda separada por usuario
   const {page,ready,reloadAs,openWorkflow}=await workspaceShellLayoutFixture(t);
   await toggle(page).click();await sidebarState(page,false);
   await openWorkflow();await sidebarState(page,false);
-  await page.getByRole('button',{name:'‹ Volver al módulo'}).click();await sidebarState(page,false);
+  await page.getByRole('button',{name:'Ir al módulo Workflow',exact:true}).click();await sidebarState(page,false);
   await page.reload();await ready();await sidebarState(page,false);
   await reloadAs(2);await sidebarState(page,true);
   await reloadAs(1);await sidebarState(page,false);
