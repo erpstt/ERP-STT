@@ -12,6 +12,10 @@ El menú **Soporte → Casos de soporte** permite crear un caso, consultar los p
 
 Los correos incluyen un enlace al caso protegido por el inicio de sesión de Gentia. Las respuestas deben registrarse desde el módulo; responder al correo no incorpora un mensaje al historial.
 
+Los correos muestran el nombre completo y el correo de la persona asignada. El solicitante ve el bloque **Le atenderá**, **Primer contacto del equipo** (fecha prevista para recibir la primera respuesta) y **Fecha objetivo de solución** (plazo previsto para resolver la solicitud), con explicaciones y una zona horaria legible. Las fechas se calculan con las reglas laborales existentes. Al esperar información, se explica la pausa sin mostrar un vencimiento de solución desactualizado; al resolver, se muestra el resultado sin fechas futuras de atención. Los avisos internos usan textos dirigidos al equipo de soporte.
+
+La migración `20261201003512_clarify_support_email_messages.sql` incorpora el nombre desde los usuarios del sistema al crear los avisos. Se conserva la identidad asignada al momento del evento; para avisos antiguos pendientes, el proceso completa el nombre disponible al reclamarlos. No reenvía correos ya enviados ni modifica los destinatarios o plazos de los casos.
+
 ## Persistencia y avisos
 
 La migración `20261130223842_gentia_support_pilot.sql` crea las tablas en `support_private`, seis categorías y las 22 áreas proporcionadas. Los casos conservan una copia de sus nombres históricos. No hay borrado de casos ni de respuestas.

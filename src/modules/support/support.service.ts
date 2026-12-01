@@ -1,10 +1,10 @@
+import {renderSupportEmail} from './support-email.js';
+export {renderSupportEmail} from './support-email.js';
 import {createHash} from 'node:crypto';
 import nodemailer from 'nodemailer';
 import {fetchSupabase,getSupabaseConfig,supabaseApiHeaders} from '../../core/database/supabase.client.js';
 import {validateNewJournalSupport} from '../../core/security/support-payload-validation.js';
 import {rpc,smtpStatus} from '../notifications/email-notification.service.js';
-import {escapeHtml} from '../notifications/payment-email.js';
-import {tryPublicAppUrl} from '../../shared/services/public-app-url.js';
 import {pollMilliseconds,startAdaptivePoller} from '../../core/runtime/adaptive-poller.js';
 
 type ObjectData=Record<string,unknown>;
@@ -97,20 +97,6 @@ export async function supportFile(authorization:string,caseId:number,fileId:numb
  return{fileName:String(file.name),mimeType:String(file.mime),buffer:Buffer.concat(chunks)};
 }
 type Job={id:string;lease:string;recipient:string;payload:ObjectData};
-export function renderSupportEmail(payload:ObjectData){
- const subject=`${String(payload.number)} · ${String(payload.heading)}`.replace(/[\r\n]/g,' ').slice(0,200);
- const root=tryPublicAppUrl({rootOnly:true,disallowLocalhost:true}),link=root?new URL(`/support.html?case=${encodeURIComponent(String(payload.id))}`,root).href:'';
- const state=({NUEVO:'Nuevo',EN_PROCESO:'En proceso',ESPERANDO_USUARIO:'Esperando al solicitante',RESUELTO:'Resuelto'} as Record<string,string>)[String(payload.status)]||String(payload.status);
- const rows=[['Caso',payload.number],['Asunto',payload.subject],['Sociedad',payload.company],['Solicitante',payload.requester],['Prioridad',payload.priority],['Estado',state]];
- const timezone=String(payload.timezone||'America/Costa_Rica');
- const formatted=(value:unknown)=>new Intl.DateTimeFormat('es-CR',{dateStyle:'medium',timeStyle:'short',timeZone:timezone}).format(new Date(String(value)));
- if(payload.assignee)rows.push(['Responsable',payload.assignee]);
- if(payload.due_at)rows.push([payload.milestone==='RESPONSE'?'Límite de primera respuesta':'Límite de resolución',`${formatted(payload.due_at)} (${timezone})`]);
- else{if(payload.first_response_due_at)rows.push(['Primera respuesta hasta',`${formatted(payload.first_response_due_at)} (${timezone})`]);if(payload.resolution_due_at)rows.push(['Resolución hasta',`${formatted(payload.resolution_due_at)} (${timezone})`]);}
- const text=`GENTIA · Soporte\n${payload.heading}\n\n${rows.map(([k,v])=>`${k}: ${v}`).join('\n')}\n\n${payload.body}${link?`\n\nVer caso: ${link}`:''}\n\nResponda desde el módulo de Soporte en Gentia.`;
- const html=`<!doctype html><html lang="es"><body style="margin:0;background:#f3f6fb;font-family:Arial,sans-serif;color:#19324d"><table role="presentation" width="100%"><tr><td align="center" style="padding:28px 12px"><table role="presentation" style="max-width:640px;width:100%;background:white;border:1px solid #dce5ef;border-radius:14px;overflow:hidden" cellspacing="0"><tr><td style="background:#082f6c;padding:28px;color:white"><div style="font-size:25px;font-weight:bold;letter-spacing:3px">GENTIA</div><div style="color:#79e2ca;font-size:12px;letter-spacing:2px;margin-top:5px">CENTRO DE SOPORTE</div><h1 style="font-size:22px;margin:24px 0 0">${escapeHtml(payload.heading)}</h1></td></tr><tr><td style="padding:28px"><table role="presentation" width="100%">${rows.map(([k,v])=>`<tr><td style="padding:8px;color:#667d94">${escapeHtml(k)}</td><td style="padding:8px;font-weight:bold">${escapeHtml(v)}</td></tr>`).join('')}</table><div style="white-space:pre-wrap;background:#f4f8fb;border-left:3px solid #04a987;padding:18px;margin-top:20px;line-height:1.6">${escapeHtml(payload.body)}</div>${link?`<p style="margin:26px 0"><a style="background:#082f6c;color:white;text-decoration:none;padding:12px 20px;border-radius:7px" href="${escapeHtml(link)}">Ver caso en Gentia</a></p>`:''}<p style="font-size:12px;color:#667d94">Responda desde el módulo de Soporte para conservar el historial y los adjuntos del caso.</p></td></tr></table></td></tr></table></body></html>`;
- return{subject,text,html};
-}
 export async function deliverSupportJob(job:Job,send:(message:ObjectData)=>Promise<{accepted?:unknown[];messageId?:string}>,finish:(status:string,message:string|null,error:string|null)=>Promise<unknown>){
  if(!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(job.recipient)){await finish('ERROR',null,'Destinatario inválido.');return;}
  let outcome;
