@@ -1,11 +1,10 @@
 import {parseCustomerEmailRecipients} from '../../../public/customer-email-recipients.js';
 import {requireCustomerStatementAccess,requireStatementSettingsAccess,customerStatementCapabilities,statementRpc} from './statement-access.service.js';
 import {buildAccountStatementSnapshot} from '../../../public/account-statement-pdf-snapshot.js';
-import {documentSnapshotHtml} from '../reports/document-snapshot-pdf.service.js';
+import {accountStatementNativePdf} from '../reports/account-statement-native-pdf.js';
 import nodemailer from 'nodemailer';
 import { cleanBody, escapeHtml as esc, validateTemplate } from './payment-email.js';
 import { rpc, smtpStatus } from './email-notification.service.js';
-import { renderBankReconciliationPdf } from '../reports/accounting-reports.service.js';
 import { pollMilliseconds, startAdaptivePoller } from '../../core/runtime/adaptive-poller.js';
 
 export const statementTags=['empresa_nombre','cliente_nombre','fecha_corte','saldo_total','moneda'];
@@ -30,10 +29,11 @@ export function statementPdfSnapshot(s:Statement){
  const amount=(value:number)=>money(value)+' '+s.moneda;
  const buckets:Record<string,string>={CURRENT:'Por vencer','1_30':'1 - 30 días','31_60':'31 - 60 días','61_90':'61 - 90 días','91_120':'91 - 120 días',OVER_120:'Más de 120 días'};
  const totals=new Map<string,number>();for(const row of s.rows)totals.set(row.bucket,(totals.get(row.bucket)??0)+Number(row.pending));
- return buildAccountStatementSnapshot({company:s.empresa_nombre,cutoff:date(s.fecha_corte),currency:'Moneda local ('+s.moneda+')',partyLabel:'Cliente',partyName:s.cliente_nombre,partyCode:'Código: '+s.customerCode,partyContact:s.email,balance:amount(s.saldo_total),documentBalance:amount(s.summary.subledger),aging:Object.entries(buckets).map(([key,label])=>({label,value:amount(totals.get(key)??0)})),documents:s.rows.map(row=>[row.document_number,date(row.issue_date),date(row.due_date),String(row.overdue_days),amount(row.original_amount),amount(row.applied_amount),amount(row.pending)]),summary:[{label:'Saldo de documentos',value:amount(s.summary.subledger)},{label:'Anticipos / sin aplicar',value:amount(s.summary.advances)},{label:'Saldo neto',value:amount(s.saldo_total)}]});
+ return buildAccountStatementSnapshot({company:s.empresa_nombre,companyLogo:s.empresa_logo_url,cutoff:date(s.fecha_corte),currency:'Moneda local ('+s.moneda+')',partyLabel:'Cliente',partyName:s.cliente_nombre,partyCode:'Código: '+s.customerCode,partyContact:s.email,balance:amount(s.saldo_total),documentBalance:amount(s.summary.subledger),aging:Object.entries(buckets).map(([key,label])=>({label,value:amount(totals.get(key)??0)})),documents:s.rows.map(row=>[row.document_number,date(row.issue_date),date(row.due_date),String(row.overdue_days),amount(row.original_amount),amount(row.applied_amount),amount(row.pending)]),summary:[{label:'Saldo de documentos',value:amount(s.summary.subledger)},{label:'Anticipos / sin aplicar',value:amount(s.summary.advances)},{label:'Saldo neto',value:amount(s.saldo_total)}]});
 }
 export async function statementPdf(s:Statement){
- return renderBankReconciliationPdf({html:documentSnapshotHtml(statementPdfSnapshot(s)),fileName:'estado_cuenta_'+s.customerCode+'_'+s.fecha_corte+'.pdf'});
+ const fileName=('estado_cuenta_'+s.customerCode+'_'+s.fecha_corte).replace(/[^a-zA-Z0-9._-]/g,'-').slice(0,115)+'.pdf';
+ return {fileName,mimeType:'application/pdf',base64:(await accountStatementNativePdf(statementPdfSnapshot(s))).toString('base64')};
 }
 export async function statementSettings(authorization:string,action:string,payload:Record<string,unknown>){
  await requireStatementSettingsAccess(authorization,action);
@@ -57,7 +57,8 @@ export async function customerStatement(authorization:string,id:number,action:st
 }
 export async function deliverStatement(job:any,send:(message:any)=>Promise<any>,finish:(status:string,message:string|null,error:string|null)=>Promise<unknown>,pdf=statementPdf){
  let message,attachment,recipients:string[];
- try{recipients=parseCustomerEmailRecipients(job.destinatario);if(!recipients.length)throw Error();message=renderStatementEmail(job.asunto_template,job.cuerpo_template,job.payload);attachment=await pdf(job.payload);}catch{await finish('ERROR',null,'No fue posible preparar el correo o generar el PDF.');return;}
+ try{recipients=parseCustomerEmailRecipients(job.destinatario);if(!recipients.length)throw Error();message=renderStatementEmail(job.asunto_template,job.cuerpo_template,job.payload);}catch{await finish('ERROR',null,'No fue posible preparar el correo. Revise el destinatario y la plantilla del estado de cuenta.');return;}
+ try{attachment=await pdf(job.payload);}catch{await finish('ERROR',null,'No fue posible generar el PDF del estado de cuenta. Intente nuevamente; si el problema continúa, comuníquese con Soporte.');return;}
  let result;
  try{result=await send({from:process.env.SMTP_FROM,to:recipients.length===1?recipients[0]:recipients,...message,attachments:[{filename:attachment.fileName,content:Buffer.from(attachment.base64,'base64'),contentType:'application/pdf'}],disableFileAccess:true,disableUrlAccess:true});}
  catch(cause){const e=cause as {responseCode?:number;command?:string};const rejected=!!e.responseCode||['CONN','AUTH','EHLO','HELO','STARTTLS','MAIL FROM','RCPT TO'].includes(e.command||'');await finish(rejected?'ERROR':'INCIERTO',null,rejected?'El servidor SMTP rechazó el envío.':'Resultado SMTP sin confirmar. Verifique el servidor antes de reenviar.');return;}
