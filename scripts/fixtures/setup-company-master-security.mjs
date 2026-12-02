@@ -1,5 +1,6 @@
 import{readFile}from'node:fs/promises';import{setupFiscalStructureSecurity}from'./setup-fiscal-structure-security.mjs';
 export const migration='20261101173344_secure_companies_branches.sql';
+export const collectionsMigration='20261202212136_subsidiary_collections_contact.sql';
 export async function setupCompanyMasterSecurity(db){await setupFiscalStructureSecurity(db);await db.exec(await readFile(new URL('./company-master-tables.sql',import.meta.url),'utf8'));
  await db.exec(`create table if not exists timezones(timezone_id bigint primary key,name text,is_active boolean);insert into timezones values(1,'UTC',true)on conflict do nothing;
  insert into fiscal_years(fiscal_year_id,year_name,start_date,end_date,is_closed)overriding system value values(9500,'Synthetic base','2026-01-01','2026-12-31',false);
@@ -26,4 +27,4 @@ export async function setupCompanyMasterSecurity(db){await setupFiscalStructureS
  create trigger fixture_company_autorent before insert or update of country_id,applies_income_autorent,autorent_active_account_id,autorent_passive_account_id,autorent_percentage on subsidiaries for each row execute function validate_subsidiary_income_autorent();
  create trigger fixture_company_ensure_autorent before update of applies_income_autorent,autorent_active_account_id,autorent_passive_account_id,autorent_percentage on subsidiaries for each row when(new.applies_income_autorent)execute function ensure_subsidiary_income_autorent_accounts();
  `);for(const k of['subsidiaries','branches']){await db.query('delete from role_access_matrix where role_id in(1,3)and resource_key=$1',['organization:'+k]);await db.query('insert into role_access_matrix values(1,$1,true,true,true,true),(3,$1,true,false,false,false)',['organization:'+k]);}
- await db.exec('begin');await db.exec(await readFile(new URL('../../supabase/migrations/'+migration,import.meta.url),'utf8'));await db.exec(await readFile(new URL('../../supabase/migrations/20261101173651_company_master_utf8_messages.sql',import.meta.url),'utf8'));await db.exec('commit');}
+ await db.exec('begin');await db.exec(await readFile(new URL('../../supabase/migrations/'+migration,import.meta.url),'utf8'));await db.exec(await readFile(new URL('../../supabase/migrations/20261101173651_company_master_utf8_messages.sql',import.meta.url),'utf8'));await db.exec(await readFile(new URL('../../supabase/migrations/'+collectionsMigration,import.meta.url),'utf8'));await db.exec('commit');}

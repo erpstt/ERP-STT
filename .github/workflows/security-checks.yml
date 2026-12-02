@@ -87,6 +87,8 @@ jobs:
             scripts/withholding-report-ui.test.mjs \
             scripts/support-academy-api.test.mjs \
             scripts/support-academy-ui.test.mjs \
+            scripts/subsidiary-collections-contact-sql.test.mjs \
+            scripts/subsidiary-contact-logo-ui.test.mjs \
             scripts/public-app-url.test.mjs \
             scripts/security-turnstile.test.mjs \
             scripts/password-recovery.test.mjs \
