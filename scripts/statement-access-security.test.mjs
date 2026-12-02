@@ -3,6 +3,12 @@ import {test} from 'node:test';
 import {primeRoleAccessCache,invalidateRoleAccessCaches} from '../dist/modules/security-catalogs/role-access-matrix.module.js';
 import {customerStatement,statementSettings} from '../dist/modules/notifications/customer-statement.js';
 import {requireCustomerStatementAccess} from '../dist/modules/notifications/statement-access.service.js';
+import {statementRpc} from '../dist/modules/notifications/statement-access.service.js';
+
+test('statement business errors explain the cause without exposing arbitrary SQL messages',async t=>{
+ const fetchBefore=globalThis.fetch,env={...process.env};Object.assign(process.env,{SUPABASE_URL:'https://synthetic.invalid',SUPABASE_PUBLISHABLE_KEY:'synthetic-public',SUPABASE_ANON_KEY:'synthetic-public'});t.after(()=>{globalThis.fetch=fetchBefore;for(const key of Object.keys(process.env))if(!(key in env))delete process.env[key];Object.assign(process.env,env);});
+ for(const [message,expected]of [['STATEMENT_NO_BALANCE',/no tiene saldo pendiente/],['STATEMENT_AUTOMATIC_DISABLED',/automático está desactivado/],['PRIVATE_SQL_DETAIL',/No se pudo registrar el envío/]]){globalThis.fetch=async()=>Response.json({code:'22023',message},{status:400});await assert.rejects(statementRpc('Bearer synthetic-errors','statement_send',{}),error=>error.status===400&&expected.test(error.message)&&!error.message.includes('PRIVATE_SQL_DETAIL'));}
+});
 
 test('statement services enforce read/send/settings permissions before any data or PDF call',async t=>{
  const original=globalThis.fetch;let calls=0;globalThis.fetch=async()=>{calls++;throw Error('Unexpected network');};t.after(()=>{globalThis.fetch=original;invalidateRoleAccessCaches();});

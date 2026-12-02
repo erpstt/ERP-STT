@@ -38,10 +38,10 @@ export async function statementPdf(s:Statement){
 export async function statementSettings(authorization:string,action:string,payload:Record<string,unknown>){
  await requireStatementSettingsAccess(authorization,action);
  if(action==='save'){const day=Number(payload.day??1),time=String(payload.time??'08:00');if(!Number.isInteger(day)||day<1||day>31||!/^([01]\d|2[0-3]):[0-5]\d$/.test(time))throw Error('Seleccione un día entre 1 y 31 y una hora válida.');const valid=validateTemplate(String(payload.subject||''),String(payload.body||''),statementTags);return statementRpc(authorization,'statement_settings',{p_action:'save',p_payload:{...valid,active:payload.active===true,day,time}});}
- const data=await statementRpc(authorization,'statement_settings',{p_action:'get'});
- if(action==='preview')return renderStatementEmail(String(payload.subject||statementSubject),String(payload.body||statementBody),{empresa_nombre:data.subsidiary.name,empresa_logo_url:data.subsidiary.logo,cobros_nombre:data.subsidiary.cobros_nombre,cobros_correo:data.subsidiary.cobros_correo,cobros_telefono:data.subsidiary.cobros_telefono,cliente_nombre:'Cliente de ejemplo',customerCode:'CLI-EJEMPLO',email:'cliente@example.invalid',fecha_corte:'2026-08-31',saldo_total:1500,moneda:'USD',rows:[],summary:{subledger:1500,advances:0,netBalance:1500}});
+ const data=await statementRpc(authorization,'statement_settings',{p_action:'get'}),defaults=data.defaults||{subject:statementSubject,body:statementBody};
+ if(action==='preview')return renderStatementEmail(String(payload.subject||defaults.subject),String(payload.body||defaults.body),{empresa_nombre:data.subsidiary.name,empresa_logo_url:data.subsidiary.logo,cobros_nombre:data.subsidiary.cobros_nombre,cobros_correo:data.subsidiary.cobros_correo,cobros_telefono:data.subsidiary.cobros_telefono,cliente_nombre:'Cliente de ejemplo',customerCode:'CLI-EJEMPLO',email:'cliente@example.invalid',fecha_corte:'2026-08-31',saldo_total:1500,moneda:'USD',rows:[],summary:{subledger:1500,advances:0,netBalance:1500}});
  if(data.template)data.template.cuerpo_template=cleanBody(data.template.cuerpo_template);
- return {...data,transport:smtpStatus(),defaults:{subject:statementSubject,body:statementBody}};
+ return {...data,transport:smtpStatus(),defaults};
 }
 export async function customerStatement(authorization:string,id:number,action:string,payload:Record<string,unknown>){
  await requireCustomerStatementAccess(authorization,action);

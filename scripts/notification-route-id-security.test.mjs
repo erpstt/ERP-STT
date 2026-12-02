@@ -14,7 +14,7 @@ for(const screen of Object.values(screens)){
 }
 
 class Element{
- constructor(document,id=''){this.document=document;this.id=id;this.value='';this.textContent='';this.disabled=false;this.hidden=false;this.open=false;this.listeners=new Map();this.button=null;}
+ constructor(document,id=''){this.dataset={};this.document=document;this.id=id;this.value='';this.textContent='';this.disabled=false;this.hidden=false;this.open=false;this.listeners=new Map();this.button=null;}
  set innerHTML(value){this.markup=value;this.document.parse(value);}
  get innerHTML(){return this.markup??'';}
  addEventListener(type,callback){const callbacks=this.listeners.get(type)??[];callbacks.push(callback);this.listeners.set(type,callbacks);}
@@ -138,6 +138,6 @@ test('valid payment IDs retain notification history/resend paths and recipient b
 test('both standalone pages reference the guarded notification assets with the new immutable-cache version',()=>{
  for(const definition of Object.values(screens)){
   const references=[...definition.html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"/g)].map(match=>match[1]).filter(src=>src.split('?')[0]==='/'+definition.script);
-  assert.deepEqual(references,['/'+definition.script+'?v=20261103-notification-id-guard']);
+  assert.deepEqual(references,['/'+definition.script+'?v='+(definition.script==='customer-statement-notifications.js'?'20261202-delivery-feedback':'20261103-notification-id-guard')]);
  }
 });
