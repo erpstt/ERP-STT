@@ -165,7 +165,7 @@
     "test:user-subsidiary:bulk-isolated": "npm run build && node --test --test-concurrency=1 scripts/user-subsidiary-bulk.test.mjs",
     "test:bank:public-errors": "npm run build && node --test --test-concurrency=1 scripts/bank-operation-public-errors.test.mjs",
     "test:sales-invoice-native-pdf": "npm run build && node --test scripts/sales-invoice-native-pdf.test.mjs scripts/sales-invoice-api-security.test.mjs && node scripts/test-sales-invoice-pdf-line-unification.mjs && node scripts/test-sales-invoice-email-delivery.mjs",
-    "test:bolivariano-payments": "npm run build && node --test --test-concurrency=1 scripts/bolivariano-payment-file.test.mjs scripts/bolivariano-payment-batches-sql.test.mjs scripts/bolivariano-payment-batches-ui.test.mjs scripts/bolivariano-supplier-identification.test.mjs scripts/payment-batch-api-security.test.mjs scripts/payment-batch-sql-security.test.mjs scripts/payment-batch-ui-security.test.mjs"
+    "test:bolivariano-payments": "npm run build && node --test --test-concurrency=1 scripts/bolivariano-payment-file.test.mjs scripts/bolivariano-payment-batches-sql.test.mjs scripts/bolivariano-payment-batches-ui.test.mjs scripts/bolivariano-supplier-identification.test.mjs scripts/payment-batch-api-security.test.mjs scripts/payment-batch-sql-security.test.mjs scripts/payment-batch-ui-security.test.mjs scripts/payment-batch-approved-requests-ui.test.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.5.13",

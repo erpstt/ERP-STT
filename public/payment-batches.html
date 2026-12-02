@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Pagos masivos a proveedores · GENTIA</title>
   <link rel="stylesheet" href="/fx-revaluation.css">
-  <link rel="stylesheet" href="/payment-batches.css?v=20261003">
+  <link rel="stylesheet" href="/payment-batches.css?v=20261202-approved-requests">
   <link rel="stylesheet" href="/payment-batches-bolivariano.css?v=20261202-sat-1">
 <link rel="stylesheet" href="/gentia-page-header.css?v=20261201-integrated-navigation-3"></head>
 <body>
@@ -56,9 +56,6 @@
           <select id="bankAccount" required><option value="">Seleccione una cuenta</option></select>
           <small id="accountHelp">Elija una cuenta bancaria activa de la subsidiaria.</small>
         </label>
-        <label>Vencimiento de CxP hasta
-          <input id="dueTo" type="date" required>
-        </label>
         <label>Moneda
           <select id="currency" required><option value="">Seleccione una moneda</option></select>
         </label>
@@ -74,7 +71,7 @@
         <div>
           <span class="eyebrow">SOLICITUDES ELEGIBLES</span>
           <h2>Pagos aprobados pendientes de lote</h2>
-          <p id="candidateDescription">Use los filtros para consultar solicitudes listas para pago.</p>
+          <p id="candidateDescription">Consulte solicitudes CxP aprobadas y disponibles, sin límite por vencimiento de factura.</p>
         </div>
         <div class="validation-legend" aria-label="Leyenda de validación">
           <span><i class="legend-dot valid"></i>Datos completos</span>
@@ -259,6 +256,6 @@
 <label class="sat-wide">Submotivo de pago<select id="satPaymentReason"><option value="RPA">RPA · Orden de pago</option><option value="VIA">VIA · Viáticos</option><option value="COM">COM · Comisiones</option><option value="HON">HON · Honorarios</option><option value="DTE">DTE · Décimo tercero</option><option value="DQU">DQU · Décimo quinto</option><option value="AUT">AUT · Anticipo de utilidades</option><option value="ANT">ANT · Anticipo</option><option value="PRE">PRE · Préstamo</option><option value="UTI">UTI · Utilidades</option><option value="REE">REE · Reembolso</option><option value="BON">BON · Bono</option><option value="DCU">DCU · Décimo cuarto</option></select></label>
 <label class="sat-wide sat-check"><input id="satExtendedCodes" type="checkbox" required><span>La empresa tiene habilitado con el banco el formato vigente con códigos ampliados (AMPINSTFIN).</span></label>
 <p class="sat-wide sat-settings-error" id="satSettingsError" role="alert"></p></div><footer class="sat-settings-footer"><button type="button" class="button secondary" data-close="bolivarianoSettingsDialog">Cancelar</button><button id="saveSatSettings" class="button primary">Guardar configuración</button></footer></form></dialog>
-<script type="module" src="/payment-batches.js?v=20261202-bolivariano-sat-1"></script>
+  <script type="module" src="/payment-batches.js?v=20261202-approved-requests"></script>
 </body>
 </html>

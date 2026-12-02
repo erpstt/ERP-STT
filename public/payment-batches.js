@@ -114,8 +114,8 @@ function renderOptions(){
 
 function resetCandidates(){
   state.candidates=[];state.selected.clear();$('candidateTabCount').textContent='0';$('candidateMetrics').hidden=true;
-  $('candidateDescription').textContent='Use los filtros para consultar solicitudes listas para pago.';
-  $('candidateRows').innerHTML='<tr><td colspan="8"><div class="empty-state"><span>⌕</span><b>Consulte las solicitudes aprobadas</b><small>Seleccione una cuenta pagadora y una fecha de vencimiento.</small></div></td></tr>';
+  $('candidateDescription').textContent='Consulte solicitudes CxP aprobadas y disponibles, sin límite por vencimiento de factura.';
+  $('candidateRows').innerHTML='<tr><td colspan="8"><div class="empty-state"><span>⌕</span><b>Consulte las solicitudes aprobadas</b><small>Seleccione una cuenta pagadora y pulse Buscar solicitudes.</small></div></td></tr>';
   updateSelectionSummary();
 }
 function candidateErrors(row){
@@ -138,7 +138,7 @@ function renderCandidates(){
   $('candidateTabCount').textContent=String(state.candidates.length);$('candidateCount').textContent=String(state.candidates.length);$('validCount').textContent=String(valid.length);$('invalidCount').textContent=String(invalid);$('candidateMetrics').hidden=false;
   $('accountBalance').textContent=account?money(account.balance,account.currencyCode||code):'—';
   $('candidateDescription').textContent=state.candidates.length?`${valid.length} solicitud${valid.length===1?'':'es'} puede${valid.length===1?'':'n'} incluirse en el archivo; ${invalid} requiere${invalid===1?'':'n'} corrección.`:'No hay solicitudes aprobadas disponibles con estos filtros.';
-  if(!state.candidates.length){$('candidateRows').innerHTML='<tr><td colspan="8"><div class="empty-state"><span>✓</span><b>No hay solicitudes elegibles</b><small>Amplíe el vencimiento o revise solicitudes aprobadas que aún no pertenezcan a un lote.</small></div></td></tr>';updateSelectionSummary();return}
+  if(!state.candidates.length){$('candidateRows').innerHTML='<tr><td colspan="8"><div class="empty-state"><span>✓</span><b>No hay solicitudes elegibles</b><small>Revise la subsidiaria, moneda y proveedor. Las solicitudes deben estar aprobadas y disponibles para un lote.</small></div></td></tr>';updateSelectionSummary();return}
   $('candidateRows').innerHTML=state.candidates.map(row=>{
     const id=String(row.id),isValid=candidateValid(row),selectable=isValid&&permission('generate'),checked=selectable&&state.selected.has(id),errors=candidateErrors(row),rowCode=currencyCode(row.currency||code);
     return`<tr class="candidate-row ${checked?'selected ':''}${isValid?'':'invalid-row'}" data-candidate-id="${esc(id)}">
@@ -169,11 +169,10 @@ function updateSelectionSummary(){
   $('selectionWarning').textContent=warning;$('selectionWarning').hidden=!warning;$('selectionWarning').classList.toggle('blocking',blocking);
   $('generateBatch').disabled=state.busy||!permission('generate')||!rows.length||!format||!$('executionDate').value||number($('rate').value)<=0||blocking;
 }
-function candidatePayload(){return{dueTo:$('dueTo').value,currencyId:$('currency').value,supplierId:$('supplier').value||null,bankAccountId:$('bankAccount').value}}
+function candidatePayload(){return{currencyId:$('currency').value,supplierId:$('supplier').value||null,bankAccountId:$('bankAccount').value}}
 function validateCandidateFilters(){
   if(!$('bankAccount').value)throw Error('Seleccione la cuenta pagadora.');
   if(!$('currency').value)throw Error('Seleccione la moneda.');
-  if(!$('dueTo').value)throw Error('Indique la fecha máxima de vencimiento de CxP.');
 }
 async function queryCandidates(){
   if(!permission('generate'))throw Error('Sin permiso para generar lotes.');
@@ -347,7 +346,7 @@ function switchView(view,{updateUrl=true,load=true}={}){
 
 $('bankAccount').onchange=()=>{renderAccountContext();resetCandidates()};
 $('currency').onchange=()=>{renderFormats();resetCandidates()};
-$('supplier').onchange=resetCandidates;$('dueTo').onchange=resetCandidates;
+$('supplier').onchange=resetCandidates;
 $('format').onchange=renderFormatContext;$('executionDate').onchange=updateSelectionSummary;$('rate').oninput=updateSelectionSummary;
 $('candidateFilters').onsubmit=event=>{event.preventDefault();void loadCandidates()};
 $('historyFilters').onsubmit=event=>{event.preventDefault();void loadHistory()};
@@ -376,7 +375,7 @@ for(const dialog of document.querySelectorAll('dialog'))dialog.addEventListener(
 window.addEventListener('popstate',()=>switchView(new URL(location.href).searchParams.get('view'),{updateUrl:false}));
 
 function setDates(){
-  const current=today(),firstDay=`${current.slice(0,8)}01`;$('dueTo').value=current;$('executionDate').value=current;$('executionDate').min=current;$('historyFrom').value=firstDay;$('historyTo').value=current;
+  const current=today(),firstDay=`${current.slice(0,8)}01`;$('executionDate').value=current;$('executionDate').min=current;$('historyFrom').value=firstDay;$('historyTo').value=current;
 }
 async function initialize(button){
   try{await withBusy(button,'Cargando…',async()=>{const permissions=await api(`${API}/access`);state.options=await api(`${API}/options`);state.options.permissions=permissions;$('historyViewTab').hidden=!permission('view');$('generatorViewTab').hidden=!permission('generate');state.options.accounts=array(state.options.accounts);state.options.formats=array(state.options.formats);state.options.currencies=array(state.options.currencies);state.options.suppliers=array(state.options.suppliers);renderOptions();renderAccountContext()});return true}catch(error){state.options.permissions={};$('generateBatch').hidden=true;$('historyViewTab').hidden=true;$('generatorViewTab').hidden=true;message(error.message,'error');return false}

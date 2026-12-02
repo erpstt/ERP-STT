@@ -55,7 +55,7 @@ body{background:#f4f6fa;color:var(--batch-ink)}
 .compact-heading .heading-copy{display:flex;align-items:center;gap:12px}
 .compact-heading p,.candidates-heading p,.history-heading p{margin:4px 0 0;font-size:11.5px}
 .step-badge{display:grid;width:31px;height:31px;flex:0 0 auto;place-items:center;border-radius:8px;background:var(--batch-blue-soft);color:var(--batch-blue);font-size:12px;font-weight:900}
-.filter-grid{display:grid;grid-template-columns:minmax(300px,1.6fr) repeat(3,minmax(170px,1fr));gap:15px;padding:18px 20px}
+.filter-grid{display:grid;grid-template-columns:minmax(300px,1.6fr) minmax(170px,.7fr) minmax(220px,1fr);gap:15px;padding:18px 20px}
 .history-filter-grid{display:grid;grid-template-columns:repeat(3,minmax(150px,.65fr)) minmax(280px,1.45fr);gap:15px;padding:18px 20px}
 .payment-batches-page label{color:#42546a;font-size:11.5px;font-weight:800}
 .payment-batches-page label small{min-height:14px;color:#7c8b9d;font-size:10px;font-weight:500;line-height:1.35}

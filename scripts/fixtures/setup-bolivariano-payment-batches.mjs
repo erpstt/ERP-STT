@@ -1,5 +1,6 @@
 import{readFile}from'node:fs/promises';import{setupPaymentBatchSecurity}from'./setup-payment-batch-security.mjs';
 export const bolivarianoMigration='20261202181612_bolivariano_ec_sat_payment_format.sql';
+export const approvedRequestsMigration='20261202190447_approved_payment_requests_without_invoice_due_filter.sql';
 export async function setupBolivarianoPaymentBatches(db,{apply=true}={}){
  await setupPaymentBatchSecurity(db);
  await db.exec(`alter table banks add column country_id bigint default 1,add column bank_code text;
