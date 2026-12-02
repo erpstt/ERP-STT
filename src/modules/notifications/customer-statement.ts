@@ -1,6 +1,7 @@
 import {parseCustomerEmailRecipients} from '../../../public/customer-email-recipients.js';
 import {requireCustomerStatementAccess,requireStatementSettingsAccess,customerStatementCapabilities,statementRpc} from './statement-access.service.js';
-import { readFile } from 'node:fs/promises';
+import {buildAccountStatementSnapshot} from '../../../public/account-statement-pdf-snapshot.js';
+import {documentSnapshotHtml} from '../reports/document-snapshot-pdf.service.js';
 import nodemailer from 'nodemailer';
 import { cleanBody, escapeHtml as esc, validateTemplate } from './payment-email.js';
 import { rpc, smtpStatus } from './email-notification.service.js';
@@ -14,13 +15,6 @@ type Row={document_number:string;issue_date:string;due_date:string;overdue_days:
 export type Statement={empresa_nombre:string;empresa_logo_url?:string;address?:string;cobros_nombre?:string|null;cobros_correo?:string|null;cobros_telefono?:string|null;cliente_nombre:string;customerCode:string;email:string;fecha_corte:string;saldo_total:number;moneda:string;note?:string;rows:Row[];summary:{subledger:number;advances:number;netBalance:number}};
 const money=(v:unknown)=>Number(v||0).toLocaleString('es-CR',{minimumFractionDigits:2,maximumFractionDigits:2});
 const date=(v:string)=>/^\d{4}-\d{2}-\d{2}$/.test(v)?v.split('-').reverse().join('/'):v;
-let statementAssetsPromise:Promise<{template:string;css:string}>|undefined;
-function statementAssets(){
- if(!statementAssetsPromise)statementAssetsPromise=Promise.all([readFile('public/account-statement.html','utf8'),readFile('public/account-statement.css','utf8')])
-  .then(([template,css])=>({template,css}))
-  .catch(cause=>{statementAssetsPromise=undefined;throw cause;});
- return statementAssetsPromise;
-}
 export function renderStatementEmail(subject:string,body:string,s:Statement){
  const valid=validateTemplate(subject,body,statementTags);
  const values:Record<string,string>={empresa_nombre:s.empresa_nombre,cliente_nombre:s.cliente_nombre,fecha_corte:date(s.fecha_corte),saldo_total:money(s.saldo_total),moneda:s.moneda};
@@ -32,24 +26,14 @@ export function renderStatementEmail(subject:string,body:string,s:Statement){
  const html=`<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;background:#f1f5f9;font-family:Arial,sans-serif;color:#334155"><div style="max-width:650px;margin:24px auto;background:white;border:1px solid #e2e8f0;border-radius:8px;overflow:hidden"><div style="background:#0b3270;padding:24px;text-align:center;color:white">${logo}<p>${esc(s.empresa_nombre)}</p></div><div style="padding:30px;line-height:1.6"><h1 style="font-size:24px;color:#0b3270">Estado de cuenta</h1>${cleanBody(merge(valid.body,true))}${contactHtml}<div style="background:#f8fafc;border-left:4px solid #3b82f6;padding:18px;margin:22px 0"><small>Saldo total pendiente al ${esc(date(s.fecha_corte))}</small><p style="font-size:26px;font-weight:bold;margin:6px 0">${money(s.saldo_total)} ${esc(s.moneda)}</p></div>${s.note?`<p style="white-space:pre-wrap">${esc(s.note)}</p>`:''}<p style="font-size:13px;color:#617588">Gracias por su atención y por mantener sus pagos al día.</p></div></div></body></html>`;
  return {subject:merge(valid.subject,false).replace(/[\r\n]/g,' ').slice(0,200),html,text:`${s.empresa_nombre}\nEstado de cuenta al ${date(s.fecha_corte)}\nEstimado/a ${s.cliente_nombre}:\nAdjuntamos su estado de cuenta. Saldo pendiente: ${money(s.saldo_total)} ${s.moneda}.\nLe agradecemos revisar en el PDF adjunto el detalle de sus documentos y los pagos aplicados.\n\n${contactIntro}\n${contact.length?'Departamento de Cobros\n'+contact.map(([label,value])=>label+': '+value).join('\n')+'\n':''}${s.note||''}\nGracias por su atención y por mantener sus pagos al día.`};
 }
+export function statementPdfSnapshot(s:Statement){
+ const amount=(value:number)=>money(value)+' '+s.moneda;
+ const buckets:Record<string,string>={CURRENT:'Por vencer','1_30':'1 - 30 días','31_60':'31 - 60 días','61_90':'61 - 90 días','91_120':'91 - 120 días',OVER_120:'Más de 120 días'};
+ const totals=new Map<string,number>();for(const row of s.rows)totals.set(row.bucket,(totals.get(row.bucket)??0)+Number(row.pending));
+ return buildAccountStatementSnapshot({company:s.empresa_nombre,cutoff:date(s.fecha_corte),currency:'Moneda local ('+s.moneda+')',partyLabel:'Cliente',partyName:s.cliente_nombre,partyCode:'Código: '+s.customerCode,partyContact:s.email,balance:amount(s.saldo_total),documentBalance:amount(s.summary.subledger),aging:Object.entries(buckets).map(([key,label])=>({label,value:amount(totals.get(key)??0)})),documents:s.rows.map(row=>[row.document_number,date(row.issue_date),date(row.due_date),String(row.overdue_days),amount(row.original_amount),amount(row.applied_amount),amount(row.pending)]),summary:[{label:'Saldo de documentos',value:amount(s.summary.subledger)},{label:'Anticipos / sin aplicar',value:amount(s.summary.advances)},{label:'Saldo neto',value:amount(s.saldo_total)}]});
+}
 export async function statementPdf(s:Statement){
- const assets=await statementAssets();
- let html=assets.template;
- const css=assets.css;
- const set=(id:string,value:string)=>{html=html.replace(new RegExp(`(<[^>]+id="${id}"[^>]*>)[\\s\\S]*?(</[^>]+>)`),`$1${value.replace(/\$/g,'$$$$')}$2`);};
- html=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g,'').replace(/<nav>[\s\S]*?<\/nav>/,'').replace(/<link[^>]+>/g,`<style>${css}</style>`).replace('id="statement" hidden','id="statement"');
- // PDF generation never fetches remote assets. Embedded company logos are safe to print offline.
- const embedded=s.empresa_logo_url&&/^data:image\/(png|jpeg|webp);base64,[a-zA-Z0-9+/=]+$/.test(s.empresa_logo_url)&&s.empresa_logo_url.length<2_000_000;
- html=html.replace('<img id="logo" hidden>',embedded?`<img id="logo" src="${s.empresa_logo_url}">`:'');
- const fields:Record<string,string>={company:s.empresa_nombre,companyAddress:s.address||'',footerCompany:s.empresa_nombre,statementType:'CUENTAS POR COBRAR',cutoff:`Fecha de corte: ${date(s.fecha_corte)}`,partyLabel:'Cliente',partyName:s.cliente_nombre,partyCode:`Código: ${s.customerCode}`,partyContact:s.email,partyTax:'',balance:`${money(s.saldo_total)} ${s.moneda}`,currencyLabel:`Moneda local (${s.moneda})`,documentTotal:money(s.summary.subledger),invoiceBalance:money(s.summary.subledger),advances:money(s.summary.advances),netBalance:money(s.saldo_total)};
- for(const [id,value]of Object.entries(fields))set(id,esc(value));
- const buckets:Record<string,string>={CURRENT:'Por vencer','1_30':'1–30 días','31_60':'31–60 días','61_90':'61–90 días','91_120':'91–120 días',OVER_120:'Más de 120 días'};
- const agingTotals=new Map<string,number>();
- for(const row of s.rows)agingTotals.set(row.bucket,(agingTotals.get(row.bucket)??0)+Number(row.pending));
- set('aging',Object.entries(buckets).map(([key,label])=>`<div><small>${label}</small><strong>${money(agingTotals.get(key)??0)}</strong></div>`).join(''));
- set('documents',s.rows.map(r=>`<tr><td>${esc(r.document_number)}</td><td>${esc(date(r.issue_date))}</td><td>${esc(date(r.due_date))}</td><td class="num">${esc(r.overdue_days)}</td><td class="num">${money(r.original_amount)}</td><td class="num">${money(r.applied_amount)}</td><td class="num">${money(r.pending)}</td></tr>`).join(''));
- html=html.replace('</head>','<style>@page{size:A4;margin:14mm}thead{display:table-header-group}tr{break-inside:avoid}body{background:white}</style></head>');
- return renderBankReconciliationPdf({html,fileName:`estado_cuenta_${s.customerCode}_${s.fecha_corte}.pdf`});
+ return renderBankReconciliationPdf({html:documentSnapshotHtml(statementPdfSnapshot(s)),fileName:'estado_cuenta_'+s.customerCode+'_'+s.fecha_corte+'.pdf'});
 }
 export async function statementSettings(authorization:string,action:string,payload:Record<string,unknown>){
  await requireStatementSettingsAccess(authorization,action);

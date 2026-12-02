@@ -120,6 +120,7 @@ jobs:
             scripts/login-rate-limit-security.test.mjs \
             scripts/notification-route-id-security.test.mjs \
             scripts/statement-collections-contact.test.mjs \
+            scripts/account-statement-pdf-layout.test.mjs \
             scripts/view-route-id-security.test.mjs \
             scripts/workflow-banner-id-security.test.mjs \
             scripts/public-request-errors.test.mjs \

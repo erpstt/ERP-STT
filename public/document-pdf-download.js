@@ -1,10 +1,12 @@
 // Text and table cells only. No page HTML, scripts, style sheets or URLs are sent to the renderer.
 import {bankContext} from './bank-ui.js?v=20261105-banking-functional';
+import {buildAccountStatementSnapshot} from './account-statement-pdf-snapshot.js?v=20261202-statement-layout';
 const clean=v=>String(v??'').replace(/\u00a0/g,' ').trim();
 const skip='nav,footer,script,style,button,input,select,textarea,dialog,.toolbar,.exports,.pager,.view-actions,.journal-actions,#printHeader,#paymentNotifications,#workflowStatusBanner,[data-export-ignore]';
 function visible(e){return !e.hidden&&getComputedStyle(e).display!=='none'&&getComputedStyle(e).visibility!=='hidden';}
 function content(e){const clone=e.cloneNode(true);clone.querySelectorAll('script,style,button:not(.ledger-link):not(.account-drill),input,select,textarea,nav,.journal-actions,[hidden]').forEach(n=>n.remove());return clean(clone.textContent);}
 export function documentSnapshot({root,roots,title,scope,reportKey,company='',period='',currency=''}){
+ if(scope==='accounting'&&root?.id==='statement'&&root.querySelector('#aging')){const value=id=>clean(root.querySelector('#'+id)?.textContent);return buildAccountStatementSnapshot({company:company||value('company'),cutoff:value('cutoff'),currency:value('currencyLabel'),partyName:value('partyName'),partyLabel:value('partyLabel'),partyCode:value('partyCode'),partyTax:value('partyTax'),partyContact:value('partyContact'),balance:value('balance'),aging:[...root.querySelectorAll('#aging>div')].map(item=>({label:clean(item.querySelector('small')?.textContent),value:clean(item.querySelector('strong')?.textContent)})),documents:[...root.querySelectorAll('#documents tr')].filter(row=>row.cells.length===7).map(row=>[...row.cells].map(cell=>clean(cell.textContent))),summary:[...root.querySelectorAll('.summary>div')].map(item=>({label:clean(item.querySelector('small')?.textContent),value:clean(item.querySelector('strong')?.textContent)}))});}
  const blocks=[];
  function visit(e){if(!e||e.matches(skip)||!visible(e))return;
   if(e.matches('table')){const rows=[...e.rows].filter(visible).map(r=>({header:r.parentElement.tagName==='THEAD',cells:[...r.cells].map(c=>({text:content(c),span:c.colSpan||1,rowSpan:c.rowSpan||1,numeric:c.matches('.number,.num')||/^-?[\d\s.,]+$/.test(content(c))}))}));if(rows.length)blocks.push({kind:'table',rows});return;}

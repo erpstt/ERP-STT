@@ -1,4 +1,4 @@
-import {downloadPagePdf} from './document-pdf-download.js?v=20261111-export-review';
+import {downloadPagePdf} from './document-pdf-download.js?v=20261202-statement-layout';
 import {escapeHtml as htmlText,configureImage} from './html-safety.js?v=20261102-a03-media';
 const $=id=>document.getElementById(id),state=JSON.parse(sessionStorage.getItem('nexo_account_statement')||'null'),token=localStorage.getItem('nexo_token')||sessionStorage.getItem('nexo_token'),device=localStorage.getItem('nexo_device_token');
 async function api(path,init={}){const response=await fetch(path,{...init,headers:{Authorization:`Bearer ${token}`,'X-Device-Token':device,...(init.body?{'Content-Type':'application/json'}:{})}}),payload=await response.json();if(!response.ok)throw Error(payload.error?.message||'No fue posible generar el estado de cuenta.');return payload}
