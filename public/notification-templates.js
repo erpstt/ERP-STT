@@ -14,8 +14,8 @@ const kinds={
   tags:['empresa_nombre','cliente_nombre','fecha_corte','saldo_total','moneda'],
   active:'Habilitar estados de cuenta automáticos para esta subsidiaria',
   activeHelp:'También requiere que el envío SMTP esté activado en el servidor y que el cliente tenga habilitado el envío automático.',
-  automatic:'El resumen del saldo y el PDF completo se agregan automáticamente.',
-  preview:'Ejemplo de estado de cuenta mensual. Esta vista no envía correos.',
+  automatic:'El nombre, correo y teléfono del encargado de Cobros se toman de la subsidiaria y se agregan automáticamente al mensaje, junto con el resumen del saldo y el PDF completo. Los datos de contacto que no estén registrados se omiten.',
+  preview:'Ejemplo de estado de cuenta con el contacto de Cobros configurado para esta subsidiaria. Esta vista no envía correos.',
   schedule:'Envío mensual: según el día y la hora configurados (Costa Rica), con corte al cierre del mes anterior. Solo clientes habilitados con saldo neto positivo. El PDF se adjunta automáticamente.',
   transport:'SMTP activado. Se aplicará la programación mensual a los clientes habilitados.'
  },

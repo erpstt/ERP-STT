@@ -119,6 +119,7 @@ jobs:
             scripts/auth-public-body-limit.test.mjs \
             scripts/login-rate-limit-security.test.mjs \
             scripts/notification-route-id-security.test.mjs \
+            scripts/statement-collections-contact.test.mjs \
             scripts/view-route-id-security.test.mjs \
             scripts/workflow-banner-id-security.test.mjs \
             scripts/public-request-errors.test.mjs \
