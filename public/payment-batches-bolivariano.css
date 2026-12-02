@@ -1,0 +1,11 @@
+.sat-settings-panel{padding:18px 22px;border:1px solid #bcded4;border-radius:12px;background:#f2fbf8;margin:14px 0 20px;display:flex;align-items:center;justify-content:space-between;gap:18px}
+.sat-settings-panel[hidden]{display:none}.sat-settings-panel h3{margin:0 0 5px;font-size:15px;color:#173e68}.sat-settings-panel p{margin:0;color:#526f80;font-size:12px}
+#bolivarianoSettingsDialog{width:min(720px,calc(100vw - 32px));max-height:90vh;padding:0;border:0;border-radius:14px;color:#173e68}
+#bolivarianoSettingsDialog header{padding:22px 26px;background:#0b3270;color:white}#bolivarianoSettingsDialog h2{margin:0;font-size:21px;color:white}
+#bolivarianoSettingsDialog #satAccountName{color:#d7e9fb}
+.sat-settings-body{padding:24px 26px;display:grid;grid-template-columns:1fr 1fr;gap:18px}.sat-settings-body label{display:flex;flex-direction:column;gap:7px;font-size:12px;font-weight:600}
+.sat-settings-body input,.sat-settings-body select{width:100%;min-width:0;padding:10px;border:1px solid #c7d7e6;border-radius:7px;background:#fff;color:#153e69;font:14px 'Segoe UI',Arial,sans-serif}
+.sat-settings-body small{font-size:11px;font-weight:400;color:#657e91}.sat-settings-body .sat-wide{grid-column:1/-1}.sat-settings-body .sat-check{flex-direction:row;align-items:flex-start;gap:10px;padding:14px;background:#eaf7f2;border-radius:8px}
+.sat-check input{width:auto;margin-top:3px}.sat-settings-footer{display:flex;justify-content:flex-end;gap:10px;padding:16px 26px;border-top:1px solid #dce6ef}.sat-settings-error{color:#a92b35;font-size:12px;margin:0}
+.sat-destination-label{display:block;font-size:10px;color:#687f91}.candidate-account{display:block;margin-top:6px;padding:8px;width:100%;min-width:170px;max-width:300px;font-size:11px;border:1px solid #bdcfe2;border-radius:6px;background:white;color:#17436c}
+@media(max-width:650px){.sat-settings-panel{align-items:flex-start;flex-direction:column}.sat-settings-body{grid-template-columns:1fr;padding:20px}.sat-settings-body .sat-wide{grid-column:auto}.sat-settings-footer{padding:16px 20px}}

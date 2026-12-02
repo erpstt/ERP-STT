@@ -12,7 +12,7 @@ const bankValues = {
 };
 const catalogs = [
   { slug: 'suppliers', title: 'Proveedores', key: 'supplier_id', general: 'company_name', filename: 'supplier', operation: 'operation' },
-  { slug: 'employees', title: 'Empleados', key: 'employee_id', general: 'first_name', filename: 'employee', operation: 'organization' },
+  { slug: 'employees', title: 'Empleados Staff', key: 'employee_id', general: 'first_name', filename: 'employee', operation: 'organization' },
   { slug: 'other-names', title: 'Otros Nombres', key: 'other_name_id', general: 'name', filename: 'other-names' },
 ];
 

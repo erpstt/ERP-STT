@@ -6,6 +6,7 @@
   <title>Pagos masivos a proveedores · GENTIA</title>
   <link rel="stylesheet" href="/fx-revaluation.css">
   <link rel="stylesheet" href="/payment-batches.css?v=20261003">
+  <link rel="stylesheet" href="/payment-batches-bolivariano.css?v=20261202-sat-1">
 <link rel="stylesheet" href="/gentia-page-header.css?v=20261201-integrated-navigation-3"></head>
 <body>
 <main class="payment-batches-page">
@@ -67,6 +68,7 @@
       </div>
     </form>
 
+    <section id="bolivarianoSettingsPanel" class="sat-settings-panel" hidden><div><h3>Banco Bolivariano · Configuración SAT</h3><p id="bolivarianoSettingsStatus"></p></div><button id="configureBolivariano" type="button" class="button secondary">Configurar datos SAT</button></section>
     <section class="card candidates-card">
       <div class="section-heading candidates-heading">
         <div>
@@ -218,6 +220,7 @@
       <button id="responseModeTab" type="button" data-mode="response" role="tab" aria-selected="true">Archivo de respuesta</button>
       <button id="referenceModeTab" type="button" data-mode="reference" role="tab" aria-selected="false">Referencia global</button>
     </div>
+    <p id="satSettlementHelp" class="selection-warning" hidden>La importación de respuesta SAT está pendiente de validar. Registre la referencia únicamente cuando el banco confirme todas las transferencias del lote.</p>
     <section id="responseMode" class="settlement-pane">
       <label class="drop-zone" for="responseFile">
         <span class="upload-icon">⇧</span>
@@ -248,6 +251,14 @@
   </form>
 </dialog>
 
-<script type="module" src="/payment-batches.js?v=20261102-a03-media"></script>
+<dialog id="bolivarianoSettingsDialog" aria-labelledby="satSettingsTitle"><form id="bolivarianoSettingsForm"><header><h2 id="satSettingsTitle">Configurar Banco Bolivariano</h2><p id="satAccountName"></p></header><div class="sat-settings-body">
+<label>Código de empresa SAT *<input id="satCompanyCode" required pattern="[0-9]{5}" maxlength="5" inputmode="numeric" autocomplete="off"><small>Cinco dígitos asignados por el banco.</small></label>
+<label>Identificador del archivo *<input id="satFilePrefix" required pattern="[A-Z0-9]{8}" minlength="8" maxlength="8" autocomplete="off"><small>Ocho letras o números del nombre comercial, sin espacios.</small></label>
+<label>Código de subempresa<input id="satSubCompany" pattern="[0-9]{6}" maxlength="6" inputmode="numeric" autocomplete="off"><small>Opcional; complete seis dígitos solo si el banco lo utiliza.</small></label>
+<label>Identificación SAT para RUC *<select id="satRucType" required><option value="">Seleccione el valor confirmado</option><option value="R">R · RUC</option><option value="C">C · Según configuración SAT</option></select><small>Use el tipo confirmado para el RUC de trece dígitos.</small></label>
+<label class="sat-wide">Submotivo de pago<select id="satPaymentReason"><option value="RPA">RPA · Orden de pago</option><option value="VIA">VIA · Viáticos</option><option value="COM">COM · Comisiones</option><option value="HON">HON · Honorarios</option><option value="DTE">DTE · Décimo tercero</option><option value="DQU">DQU · Décimo quinto</option><option value="AUT">AUT · Anticipo de utilidades</option><option value="ANT">ANT · Anticipo</option><option value="PRE">PRE · Préstamo</option><option value="UTI">UTI · Utilidades</option><option value="REE">REE · Reembolso</option><option value="BON">BON · Bono</option><option value="DCU">DCU · Décimo cuarto</option></select></label>
+<label class="sat-wide sat-check"><input id="satExtendedCodes" type="checkbox" required><span>La empresa tiene habilitado con el banco el formato vigente con códigos ampliados (AMPINSTFIN).</span></label>
+<p class="sat-wide sat-settings-error" id="satSettingsError" role="alert"></p></div><footer class="sat-settings-footer"><button type="button" class="button secondary" data-close="bolivarianoSettingsDialog">Cancelar</button><button id="saveSatSettings" class="button primary">Guardar configuración</button></footer></form></dialog>
+<script type="module" src="/payment-batches.js?v=20261202-bolivariano-sat-1"></script>
 </body>
 </html>

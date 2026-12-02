@@ -1,4 +1,5 @@
 import {safeNavigationUrl} from './html-safety.js?v=20261102-a03-media';
+import {createBolivarianoSettings,isBolivarianoFormat,bolivarianoReady,destinationMarkup,selectBolivarianoDestination} from './payment-batches-bolivariano.js?v=20261202-sat-1';
 const $=id=>document.getElementById(id);
 const token=localStorage.getItem('nexo_token')||sessionStorage.getItem('nexo_token')||'';
 const device=localStorage.getItem('nexo_device_token')||sessionStorage.getItem('nexo_device_token')||'';
@@ -10,6 +11,7 @@ const state={
   candidates:[],selected:new Set(),batches:[],activeView:'generator',
   historyLoaded:false,busy:false,detail:null,settlementBatch:null,pendingAction:null
 };
+let bolivarianoUI=null;
 
 const statusLabels={
   DRAFT:'Borrador',FILE_GENERATED:'Archivo generado',SENT_TO_BANK:'Enviado al banco',
@@ -89,13 +91,13 @@ function renderFormatContext(){
   if(!format)$('formatHelp').textContent=compatibleFormats().length?'Seleccione la plantilla habilitada para el banco y la moneda.':'No hay una plantilla compatible con esta cuenta.';
   else if(format.verified===false)$('formatHelp').textContent=`Plantilla configurable pendiente de validación con el banco.${format.sourceReference?` ${format.sourceReference}`:''}`;
   else $('formatHelp').textContent='Formato validado para el banco y la moneda seleccionados.';
-  updateSelectionSummary();
+  bolivarianoUI?.render();updateSelectionSummary();
 }
 function renderAccountContext(){
   const account=selectedAccount();
   if(!account){$('accountHelp').textContent='Elija una cuenta bancaria activa de la subsidiaria.';$('currency').disabled=false;$('accountBalance').textContent='—';renderFormats();return}
   if(account.currencyId!==undefined&&account.currencyId!==null){$('currency').value=String(account.currencyId);$('currency').disabled=true}else $('currency').disabled=false;
-  $('accountHelp').textContent=`Saldo disponible: ${money(account.balance,account.currencyCode)}${account.iban?` · IBAN ${account.iban}`:''}`;
+  $('accountHelp').textContent=`Saldo disponible: ${money(account.balance,account.currencyCode)}${account.iban?` · ${account.bolivariano?'Cuenta':'IBAN'} ${account.iban}`:''}`;
   $('accountBalance').textContent=money(account.balance,account.currencyCode);
   renderFormats();
 }
@@ -118,7 +120,7 @@ function resetCandidates(){
 }
 function candidateErrors(row){
   const errors=array(row.errors).map(String).filter(Boolean);
-  if(row.ibanValid===false&&!errors.some(value=>/iban/i.test(value)))errors.push('IBAN incompleto o inválido');
+  if(row.ibanValid===false&&!errors.some(value=>row.bankAccounts?/cuenta|banco|moneda/i.test(value):/iban/i.test(value)))errors.push(row.bankAccounts?'Cuenta del beneficiario incompleta o inválida':'IBAN incompleto o inválido');
   if(row.taxIdValid===false&&!errors.some(value=>/identific|cédula|cedula/i.test(value)))errors.push('Identificación fiscal inválida');
   return errors;
 }
@@ -129,7 +131,7 @@ function invoiceMarkup(invoices){
   return`<div class="invoice-list">${shown}${rows.length>2?`<span class="more">+ ${rows.length-2} factura${rows.length-2===1?'':'s'} adicional${rows.length-2===1?'':'es'}</span>`:''}</div>`;
 }
 function renderCandidateLoading(){
-  $('candidateRows').innerHTML='<tr><td colspan="8"><div class="empty-state loading-state"><span>•••</span><b>Consultando solicitudes</b><small>Validando saldos, IBAN e identificación fiscal.</small></div></td></tr>';
+  $('candidateRows').innerHTML=`<tr><td colspan="8"><div class="empty-state loading-state"><span>•••</span><b>Consultando solicitudes</b><small>Validando saldos, ${selectedAccount()?.bolivariano?'cuentas':'IBAN'} e identificación fiscal.</small></div></td></tr>`;
 }
 function renderCandidates(){
   const account=selectedAccount(),code=candidateCurrency(),valid=state.candidates.filter(candidateValid),invalid=state.candidates.length-valid.length;
@@ -145,8 +147,8 @@ function renderCandidates(){
       <td><b class="supplier-name">${esc(row.supplier)}</b><small class="cell-note">ID: ${esc(row.taxId||'No registrada')}</small></td>
       <td>${invoiceMarkup(row.invoices)}</td>
       <td><b>${esc(dateLabel(row.dueDate))}</b><small class="cell-note">Vencimiento CxP</small></td>
-      <td><b class="iban">${esc(row.iban||'Sin IBAN')}</b><small class="cell-note">Cuenta del proveedor</small></td>
-      <td><div class="validation-stack"><span class="validation-chip ${row.ibanValid===false?'bad':'good'}">IBAN ${row.ibanValid===false?'inválido':'válido'}</span><span class="validation-chip ${row.taxIdValid===false?'bad':'good'}">ID ${row.taxIdValid===false?'inválida':'válida'}</span></div>${errors.length?`<small class="validation-errors">${errors.map(esc).join(' · ')}</small>`:''}</td>
+      <td>${destinationMarkup(row,esc)}</td>
+      <td><div class="validation-stack"><span class="validation-chip ${row.ibanValid===false?'bad':'good'}">${row.bankAccounts?`Cuenta ${row.ibanValid===false?'inválida':'válida'}`:`IBAN ${row.ibanValid===false?'inválido':'válido'}`}</span><span class="validation-chip ${row.taxIdValid===false?'bad':'good'}">ID ${row.taxIdValid===false?'inválida':'válida'}</span></div>${errors.length?`<small class="validation-errors">${errors.map(esc).join(' · ')}</small>`:''}</td>
       <td class="num amount-cell"><b>${esc(money(row.amount))}</b><span class="currency-code">${esc(rowCode)}</span></td>
     </tr>`;
   }).join('');
@@ -162,6 +164,7 @@ function updateSelectionSummary(){
   if(rows.some(row=>!candidateValid(row))){warning='La selección contiene solicitudes con datos bancarios inválidos.';blocking=true}
   else if(account&&gross>balance){warning=`El saldo no cubre el importe solicitado antes de retenciones. Faltan ${money(gross-balance,account.currencyCode||code)} para que el motor contable procese el lote.`;blocking=true}
   else if(rows.length&&!compatibleFormats().length){warning='No existe un formato bancario compatible para la cuenta y moneda seleccionadas.';blocking=true}
+  else if(isBolivarianoFormat(format)&&!bolivarianoReady(account)){warning='Configure los datos SAT de la cuenta pagadora antes de generar el archivo .BIZ.';blocking=true}
   else if(format?.verified===false)warning='Esta plantilla está pendiente de validación con el banco. Confirme que coincide con la versión habilitada en su portal antes de cargar el archivo.';
   $('selectionWarning').textContent=warning;$('selectionWarning').hidden=!warning;$('selectionWarning').classList.toggle('blocking',blocking);
   $('generateBatch').disabled=state.busy||!permission('generate')||!rows.length||!format||!$('executionDate').value||number($('rate').value)<=0||blocking;
@@ -189,6 +192,7 @@ function validateGeneration(){
   if(rows.some(row=>!candidateValid(row)))throw Error('Quite las solicitudes con datos bancarios inválidos.');
   if(!account)throw Error('Seleccione la cuenta pagadora.');
   if(!format)throw Error('Seleccione un formato bancario compatible.');
+  if(isBolivarianoFormat(format)&&!bolivarianoReady(account))throw Error('Configure los datos SAT de la cuenta pagadora.');
   if(format.bankId&&!same(format.bankId,account.bankId))throw Error('El formato seleccionado no corresponde al banco de la cuenta pagadora.');
   if(format.currencyId&&!same(format.currencyId,account.currencyId))throw Error('El formato seleccionado no admite la moneda de la cuenta pagadora.');
   if(!$('executionDate').value)throw Error('Indique la fecha de ejecución del lote.');
@@ -200,6 +204,7 @@ function openGenerateDialog(){
   try{
     clearMessage();const{rows,account,format,total,gross}=validateGeneration(),code=account.currencyCode||candidateCurrency();
     $('generatePreview').innerHTML=`<div><small>Cuenta pagadora</small><b>${esc(account.name)}</b></div><div><small>Formato</small><b>${esc(format.name||format.code)} · ${esc(format.extension||'')}</b></div><div><small>Fecha de ejecución</small><b>${esc(dateLabel($('executionDate').value))}</b></div><div><small>Solicitudes</small><b>${rows.length}</b></div><div><small>Tipo de cambio</small><b>${esc(number($('rate').value).toLocaleString('es-CR',{maximumFractionDigits:8}))}</b></div><div><small>Importe solicitado</small><b>${esc(money(gross,code))}</b></div><div class="preview-total"><small>Total neto a transferir</small><b>${esc(money(total,code))}</b></div>`;
+    if(isBolivarianoFormat(format))$('generatePreview').insertAdjacentHTML('beforeend',`<div><small>Empresa SAT</small><b>${esc(account.bankSettings.companyCode)}</b></div><div><small>Tipo para RUC</small><b>${esc(account.bankSettings.rucType||'Sin configurar')}</b></div>`);
     const notice=$('generateNotice');
     if(format.verified===false)notice.innerHTML=`<b>Validación bancaria pendiente</b><span>${esc(format.sourceReference||'Confirme con el banco que esta plantilla coincide con la versión habilitada en su portal.')} Al confirmar, las solicitudes quedarán bloqueadas en este lote.</span>`;
     else notice.innerHTML='<b>Al confirmar</b><span>Las solicitudes quedarán asociadas al lote y no podrán pagarse por otra vía mientras permanezcan bloqueadas.</span>';
@@ -227,7 +232,7 @@ async function generateBatch(){
   try{generation=validateGeneration()}catch(error){closeDialog('generateDialog');message(error.message,'error');return}
   try{
     await withBusy($('confirmGenerate'),'Generando archivo…',async()=>{
-      const result=await api(`${API}/generate`,{method:'POST',payload:{bankAccountId:generation.account.id,formatId:generation.format.id,executionDate:$('executionDate').value,rate:number($('rate').value),requestIds:generation.rows.map(row=>row.id)}}),batch=result?.batch||{};
+      const result=await api(`${API}/generate`,{method:'POST',payload:{bankAccountId:generation.account.id,formatId:generation.format.id,executionDate:$('executionDate').value,rate:number($('rate').value),requestIds:generation.rows.map(row=>row.id),...(isBolivarianoFormat(generation.format)?{destinations:Object.fromEntries(generation.rows.map(row=>[row.id,row.selectedAccountSlot||'primary']))}:{})}}),batch=result?.batch||{};
       closeDialog('generateDialog');
       let downloaded=true;try{await downloadUrl(result?.downloadUrl||`${API}/${encodeURIComponent(batch.id)}/download`,batch.fileName||`${batch.number||'lote-pagos'}${generation.format.extension||''}`)}catch(error){downloaded=false;message(`${batch.number||'El lote'} fue generado por ${money(batch.total,generation.account.currencyCode)}, pero la descarga falló: ${error.message}`,'warning')}
       await Promise.allSettled([...(permission('view')?[queryHistory()]:[]),queryCandidates()]);
@@ -300,7 +305,7 @@ function setSettlementMode(mode){
 }
 function openSettlement(id,numberValue){
   if(!permission('apply')){message('Su rol no permite liquidar lotes de pago.','error');return}
-  state.settlementBatch={id,number:numberValue};$('settlementTitle').textContent=`Aplicar pagos · ${numberValue||'Lote'}`;$('settlementForm').reset();$('selectedFile').hidden=true;$('selectedFile').replaceChildren();setSettlementMode('response');closeDialog('detailDialog');$('settlementDialog').showModal();
+  state.settlementBatch={id,number:numberValue};$('settlementTitle').textContent=`Aplicar pagos · ${numberValue||'Lote'}`;$('settlementForm').reset();$('selectedFile').hidden=true;$('selectedFile').replaceChildren();const sat=/\.biz$/i.test(findBatch(id).fileName||'')||(same(state.detail?.header?.id,id)&&state.detail?.header?.formatCode==='BOLIVARIANO_EC_SAT_VIGENTE');$('responseModeTab').hidden=sat;$('satSettlementHelp').hidden=!sat;setSettlementMode(sat?'reference':'response');closeDialog('detailDialog');$('settlementDialog').showModal();
 }
 function validateResponseFile(file){
   if(!file)throw Error('Seleccione el archivo de respuesta del banco.');
@@ -353,7 +358,8 @@ $('actionForm').onsubmit=event=>{event.preventDefault();void runPendingAction()}
 $('generatorViewTab').onclick=()=>switchView('generator');$('historyViewTab').onclick=()=>switchView('history');
 $('responseModeTab').onclick=()=>setSettlementMode('response');$('referenceModeTab').onclick=()=>setSettlementMode('reference');
 $('selectAllCandidates').onchange=event=>{for(const row of state.candidates.filter(candidateValid)){const id=String(row.id);if(event.target.checked)state.selected.add(id);else state.selected.delete(id)}renderCandidates()};
-$('candidateRows').onclick=event=>{const row=event.target.closest('[data-candidate-id]');if(!row)return;const candidate=state.candidates.find(item=>same(item.id,row.dataset.candidateId));if(!candidate||!candidateValid(candidate)||!permission('generate'))return;const checkbox=row.querySelector('.candidate-check');if(event.target!==checkbox)checkbox.checked=!checkbox.checked;if(checkbox.checked)state.selected.add(row.dataset.candidateId);else state.selected.delete(row.dataset.candidateId);renderCandidates()};
+$('candidateRows').onclick=event=>{if(event.target.closest('.candidate-account'))return;const row=event.target.closest('[data-candidate-id]');if(!row)return;const candidate=state.candidates.find(item=>same(item.id,row.dataset.candidateId));if(!candidate||!candidateValid(candidate)||!permission('generate'))return;const checkbox=row.querySelector('.candidate-check');if(event.target!==checkbox)checkbox.checked=!checkbox.checked;if(checkbox.checked)state.selected.add(row.dataset.candidateId);else state.selected.delete(row.dataset.candidateId);renderCandidates()};
+$('candidateRows').onchange=event=>{if(!event.target.matches('.candidate-account')||!permission('generate'))return;const element=event.target.closest('[data-candidate-id]'),candidate=state.candidates.find(row=>same(row.id,element?.dataset.candidateId));if(!candidate)return;selectBolivarianoDestination(candidate,event.target.value);if(!candidateValid(candidate))state.selected.delete(String(candidate.id));renderCandidates();};
 $('responseFile').onchange=event=>{const file=event.target.files?.[0];$('settlementError').textContent='';if(!file){$('selectedFile').hidden=true;return}try{validateResponseFile(file);$('selectedFile').innerHTML=`<b>${esc(file.name)}</b><span>${esc((file.size/1024).toLocaleString('es-CR',{maximumFractionDigits:1}))} KB</span>`;$('selectedFile').hidden=false}catch(error){event.target.value='';$('selectedFile').hidden=true;$('settlementError').textContent=error.message}};
 $('refreshView').onclick=()=>{if(state.activeView==='history')void loadHistory($('refreshView'));else if($('bankAccount').value)void loadCandidates($('refreshView'));else void initialize($('refreshView'))};
 
@@ -376,6 +382,7 @@ async function initialize(button){
   try{await withBusy(button,'Cargando…',async()=>{const permissions=await api(`${API}/access`);state.options=await api(`${API}/options`);state.options.permissions=permissions;$('historyViewTab').hidden=!permission('view');$('generatorViewTab').hidden=!permission('generate');state.options.accounts=array(state.options.accounts);state.options.formats=array(state.options.formats);state.options.currencies=array(state.options.currencies);state.options.suppliers=array(state.options.suppliers);renderOptions();renderAccountContext()});return true}catch(error){state.options.permissions={};$('generateBatch').hidden=true;$('historyViewTab').hidden=true;$('generatorViewTab').hidden=true;message(error.message,'error');return false}
 }
 
+bolivarianoUI=createBolivarianoSettings({account:selectedAccount,canManage:()=>permission('generate'),api,run:(button,fn)=>withBusy(button,'Guardando…',fn),notify:message,onSaved:async()=>{const permissions=state.options.permissions;state.options=await api(`${API}/options`);state.options.permissions=permissions;if(state.candidates.length)await queryCandidates();}});
 setDates();
 if(await initialize()){
 const initialView=permission('view')&&(new URL(location.href).searchParams.get('view')==='history'||!permission('generate'))?'history':'generator';

@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { fetchSupabase, getSupabaseConfig } from '../../core/database/supabase.client.js';
+import { BOLIVARIANO_STRATEGY, buildBolivarianoPaymentFile } from './bolivariano-payment-file.js';
 
 type Json = Record<string, unknown>;
 export type BatchItem = {
@@ -13,6 +14,7 @@ export type BatchItem = {
   idType: string;
   iban: string;
   amount: number;
+  destination?: { bankCode: string; accountType: string; accountNumber: string; beneficiaryCode: string; concept: string; slot: string };
 };
 export type BatchHeader = {
   id: number;
@@ -42,7 +44,7 @@ async function assertBatchAccess(authorization: string, name: string) {
   const { assertRoleAccess } = await import('../security-catalogs/role-access-matrix.module.js');
   const actions = ['payment_batch_access', 'payment_batch_options', 'payment_batch_detail', 'payment_batch_file'].includes(name)
     ? ['view', 'create'] as const
-    : ['payment_batch_candidates', 'payment_batch_prepare', 'payment_batch_mark_sent', 'payment_batch_cancel'].includes(name) ? ['create'] as const : ['view'] as const;
+    : ['payment_batch_candidates', 'payment_batch_prepare', 'payment_batch_mark_sent', 'payment_batch_cancel', 'payment_batch_save_bank_settings'].includes(name) ? ['create'] as const : ['view'] as const;
   for (const action of actions) {
     try { await assertRoleAccess(authorization, 'treasury:payment-batches', action); return; }
     catch (cause) { if ((cause as {status?: number}).status !== 403) throw cause; }
@@ -74,6 +76,7 @@ async function callRpc<T>(authorization: string, name: string, parameters: Json,
   try { result = raw ? JSON.parse(raw) : null; } catch { result = raw; }
   if (!response.ok) {
     const code = typeof result === 'object' && result ? String((result as Json).code || '') : '';
+    if (code === '40001' && name === 'payment_batch_save_bank_settings') throw Object.assign(new Error('La configuración bancaria cambió. Actualice la pantalla antes de guardar.'), {status: 409});
     const status = response.status === 401 ? 401 : response.status === 403 || code === '42501' ? 403 : ['55000','23503','23505','P0001','PT422'].includes(code) ? 409 : ['22023','22P02','22003','22007','22008','23514','23502'].includes(code) ? 400 : 500;
     throw Object.assign(new Error(status === 403 ? 'El rol activo no puede realizar esta operaci\u00f3n.' : status === 401 ? 'La sesi\u00f3n no es v\u00e1lida.' : status === 409 ? 'El lote est\u00e1 protegido por su estado, reservas o historial.' : status === 400 ? 'Revise los datos del lote.' : 'No fue posible procesar el lote de pago.'), {status});
   }
@@ -166,6 +169,7 @@ class BankFileGeneratorFactory {
 }
 
 export function buildPaymentBatchFile(detail: BatchDetail): GeneratedBankFile {
+  if (detail.header.structureDefinition?.strategy === BOLIVARIANO_STRATEGY) return buildBolivarianoPaymentFile(detail);
   return BankFileGeneratorFactory.create(detail.header.formatCode, detail.header.structureDefinition || {}).build(detail);
 }
 
@@ -232,11 +236,13 @@ function parseBankResponse(content: string, definition: Json = {}) {
 }
 
 export function parsePaymentBatchResponse(content: string, definition: Json = {}) {
+  if (definition.strategy === BOLIVARIANO_STRATEGY && definition.supported === false) throw Object.assign(new Error('La importación de respuesta de Banco Bolivariano está pendiente de validar. Registre la referencia bancaria de los pagos confirmados.'), { status: 400 });
   return parseBankResponse(content, definition);
 }
 
 export const paymentBatchAccess = (authorization: string) => rpc<Json>(authorization, 'payment_batch_access');
 export const paymentBatchOptions = (authorization: string) => rpc<Json>(authorization, 'payment_batch_options');
+export const savePaymentBatchBankSettings = (authorization: string, payload: Json) => rpc<Json>(authorization, 'payment_batch_save_bank_settings', {p: payload});
 export const paymentBatchCandidates = (authorization: string, payload: Json) => rpc<Json[]>(authorization, 'payment_batch_candidates', { p: payload });
 export const paymentBatchReport = (authorization: string, payload: Json) => rpc<Json>(authorization, 'payment_batch_report', { p: payload });
 export const paymentBatchDetail = (authorization: string, id: number) => rpc<BatchDetail>(authorization, 'payment_batch_detail', { p_batch_id: id });
