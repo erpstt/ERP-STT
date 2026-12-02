@@ -4,3 +4,18 @@
 .subsidiary-master-modal{font-family:'Segoe UI',Arial,sans-serif}.subsidiary-master-modal h2,.subsidiary-master-modal h3,.subsidiary-master-modal input,.subsidiary-master-modal select,.subsidiary-master-modal button{font-family:inherit}
 body:has(.subsidiary-master-modal) .nexo-approval-bell{display:none!important}
 .modal-backdrop:has(.subsidiary-master-modal){z-index:10002}@media(max-width:680px){.modal-backdrop:has(.subsidiary-master-modal){padding:8px}}
+.collections-user-picker{position:relative;min-width:0}
+.collections-user-input{position:relative}
+.collections-user-input input{width:100%;padding-right:64px!important;text-overflow:ellipsis}
+.collections-user-chevron{position:absolute;right:12px;top:50%;transform:translateY(-50%);color:#1b7568;pointer-events:none}
+.collections-user-clear{position:absolute;right:30px;top:50%;transform:translateY(-50%);border:0;background:transparent;color:#55738a;font-size:22px;line-height:1;padding:4px;cursor:pointer}
+.collections-user-clear:hover{color:#a92f39;background:#fff0f0;border-radius:5px}
+.collections-user-list{position:absolute;left:0;right:0;bottom:calc(100% + 6px);z-index:30;max-height:260px;overflow-y:auto;background:#fff;border:1px solid #9ad8cc;border-radius:10px;box-shadow:0 10px 28px #123b6524;padding:5px}
+.collections-user-list button{position:relative;display:flex;flex-direction:column;gap:4px;width:100%;border:0;border-radius:7px;background:#fff;color:#123b54;text-align:left;padding:11px 30px 11px 12px;cursor:pointer}
+.collections-user-list button:hover,.collections-user-list button.is-highlighted{background:#e8f7f3}
+.collections-user-list button[aria-selected=true]{color:#006e59}
+.collections-user-list strong,.collections-user-list small{max-width:100%;overflow-wrap:anywhere}
+.collections-user-list small{font-size:11px;color:#597387}
+.collections-user-list button>span{position:absolute;right:12px;top:14px}
+.collections-user-list p{margin:8px;font-size:12px;color:#597387}
+.collections-user-hint{display:block;margin-top:7px;font-size:11px;color:#597387}

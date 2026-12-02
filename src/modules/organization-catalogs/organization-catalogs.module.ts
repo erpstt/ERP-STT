@@ -39,7 +39,7 @@ export const organizationCatalogs:OrganizationCatalog[]=[
  {slug:'related-companies',table:'related_companies',title:'Compañías relacionadas',description:'Compañías relacionadas por país y alcance interno',primaryKey:'related_company_id',fields:[{key:'country_id',label:'País',type:'number',required:true,reference:'core/countries'},{key:'code',label:'Código',type:'text'},{key:'name',label:'Nombre',type:'text',required:true},{key:'identification',label:'Identificación',type:'text',required:true},{key:'subsidiary_ids',label:'Subsidiarias',type:'multi-reference',required:true,reference:'organization/subsidiaries'},{key:'is_inactive',label:'Inactiva',type:'boolean'}]}
 ];
 organizationCatalogs.find(catalog=>catalog.slug==='subsidiaries')?.fields.unshift(
- {key:'collections_contact_name',label:'Encargado del departamento de Cobros',type:'text'},{key:'collections_contact_phone',label:'Teléfono del encargado',type:'text'},
+ {key:'collections_contact_user_id',label:'Encargado del departamento de Cobros',type:'number',reference:'security/users'},{key:'collections_contact_name',label:'Nombre del encargado de Cobros',type:'text'},{key:'collections_contact_phone',label:'Teléfono del encargado',type:'text'},
  {key:'email',label:'Correo electrónico',type:'text'},
  {key:'treasury_email',label:'Correo de Tesorería',type:'text'},
  {key:'phone',label:'Teléfono',type:'text'},
