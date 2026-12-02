@@ -85,6 +85,8 @@ jobs:
             scripts/withholding-report-sql.test.mjs \
             scripts/withholding-report-excel.test.mjs \
             scripts/withholding-report-ui.test.mjs \
+            scripts/support-academy-api.test.mjs \
+            scripts/support-academy-ui.test.mjs \
             scripts/public-app-url.test.mjs \
             scripts/security-turnstile.test.mjs \
             scripts/password-recovery.test.mjs \

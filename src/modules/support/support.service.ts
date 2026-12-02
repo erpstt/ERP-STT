@@ -9,7 +9,7 @@ import {pollMilliseconds,startAdaptivePoller} from '../../core/runtime/adaptive-
 
 type ObjectData=Record<string,unknown>;
 type Upload={name:string;mime:string;size:number;bytes:Buffer;extension:string};
-const actions=new Set(['options','list','get','create','reply','catalog-save','catalog-delete','settings-save','reassign','dashboard']);
+const actions=new Set(['options','list','get','create','reply','catalog-save','catalog-delete','settings-save','reassign','dashboard','academy']);
 const types=new Map([
  ['pdf','application/pdf'],['png','image/png'],['jpg','image/jpeg'],['jpeg','image/jpeg'],
  ['docx','application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
@@ -69,6 +69,13 @@ async function uploadFiles(uid:unknown,rid:string,files:Upload[]){
 export async function supportAction(authorization:string,action:string,input:ObjectData){
  if(!actions.has(action))failure('Operación inválida.');
  if(!/^Bearer\s+\S+$/i.test(authorization||''))failure('Debe iniciar sesión.',401);
+ if(action==='academy'){
+  // The protected options RPC grants manage only to the active administrator
+  // role after verifying the live session. Never trust the client's role flags.
+  const options=await call(authorization,'options');
+  if((options.permissions as ObjectData|undefined)?.manage!==true)failure('Academia Gentia está disponible únicamente para administradores durante esta etapa.',403);
+  return{title:'Academia Gentia',url:'https://claude.ai/artifact/5LAvduq98vxVt4h2sZ6ck1'};
+ }
  if(action==='create'||action==='reply'){
   // Authorize in the database before decoding files or using privileged storage.
   const options=await call(authorization,'options');
