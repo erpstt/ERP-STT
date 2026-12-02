@@ -1,4 +1,4 @@
-import {createSupportAcademy} from './support-academy.js?v=20261202-academy-1';
+import {createSupportAcademy} from './support-academy.js?v=20261202-academy-all-roles-2';
 import {SupportDashboard} from './support-dashboard.js?v=20261130-support-dashboard-3';
 import {createAttachmentPicker} from './support-attachments.js?v=20261201-case-form-7';
 const $=id=>document.getElementById(id);
@@ -9,7 +9,7 @@ const badge=value=>`<span class="badge ${escape(value)}">${escape(labels[value]|
 const initialView=new URLSearchParams(location.search).get('view');
 const state={options:null,manage:false,tab:['catalogs','settings','dashboard','academy'].includes(initialView)?initialView:'inbox',offset:0,detail:null,catalogId:null,catalogUpdated:null,createId:null,replyId:null,busy:false,holidays:[],holidayReasons:{}};
 const attachmentPickers={};
-const academy=createSupportAcademy({api,isAdmin:()=>state.manage});
+const academy=createSupportAcademy({api,canAccess:()=>state.options!==null});
 let createOptions=null;
 let deletingCatalog=null;
 function syncDialogLayer(){try{window.frameElement?.toggleAttribute('data-gentia-dialog-open',!!document.querySelector('dialog[open]'));}catch{}}
@@ -27,7 +27,7 @@ async function run(fn,target='message'){
  finally{state.busy=false;document.body.removeAttribute('aria-busy');for(const[b,disabled]of buttons)if(b.isConnected)b.disabled=disabled;$('newCase').disabled=!state.options;updatePagination();updateReassign();}
 }
 function options(select,items,placeholder='Seleccione una opción'){select.innerHTML=`<option value="">${escape(placeholder)}</option>`+items.map(x=>`<option value="${escape(x.id)}">${escape(x.name)}${x.code?` (${escape(x.code)})`:''}</option>`).join('');}
-async function loadOptions(){state.options=await api('options');state.manage=state.options.permissions?.manage===true;document.querySelectorAll('[data-support-staff]').forEach(el=>el.hidden=!state.manage);$('supportAudience').textContent=state.manage?'Gestión de soporte':'Mi espacio de soporte';if(!state.manage)state.tab='mine';dashboard.setTimezone(state.options.settings?.calendar?.timezone||'America/Costa_Rica');$('newCase').disabled=false;const selected=$('assigneeFilter').value;options($('assigneeFilter'),assignees(),'Todos los responsables');$('assigneeFilter').value=selected;if(state.manage){renderCatalogs();renderSettings();}}
+async function loadOptions(){state.options=await api('options');document.querySelector('[data-support-academy]').hidden=false;state.manage=state.options.permissions?.manage===true;document.querySelectorAll('[data-support-staff]').forEach(el=>el.hidden=!state.manage);$('supportAudience').textContent=state.manage?'Gestión de soporte':'Mi espacio de soporte';if(!state.manage&&state.tab!=='academy')state.tab='mine';dashboard.setTimezone(state.options.settings?.calendar?.timezone||'America/Costa_Rica');$('newCase').disabled=false;const selected=$('assigneeFilter').value;options($('assigneeFilter'),assignees(),'Todos los responsables');$('assigneeFilter').value=selected;if(state.manage){renderCatalogs();renderSettings();}}
 function updatePagination(){if(!state.options)return;$('prev').disabled=state.busy||state.offset===0;$('next').disabled=state.busy||Number($('rows').dataset.count)<50;}
 async function loadCases(){
  const data=await api('list',{scope:state.tab,offset:state.offset,search:$('search').value,status:$('statusFilter').value,priority:$('priorityFilter').value,assignee_id:$('assigneeFilter').value||null});
@@ -37,7 +37,7 @@ async function loadCases(){
  $('rows').innerHTML=data.cases.map(c=>`<tr><td><strong>${escape(c.number)}</strong>${escape(c.subject)}<small>${escape(c.category_name)}</small></td><td>${escape(c.subsidiary_name)}<small>${escape(c.requester_name)}</small><small>Responsable: ${escape(c.assignee_email||'—')}</small></td><td>${badge(c.priority)}</td><td>${badge(c.status)}</td><td>${slaList(c.sla)}</td><td>${escape(date(c.updated_at))}</td><td><button class="outline" data-case="${escape(c.id)}">Ver caso</button></td></tr>`).join('')||'<tr><td colspan="7" class="empty">No hay casos que coincidan con estos filtros.</td></tr>';
  $('pageLabel').textContent=data.cases.length?`${state.offset+1}–${state.offset+data.cases.length} · Hasta 50 casos por página`:'Sin casos';updatePagination();if(state.tab==='dashboard')await dashboard.load();
 }
-async function changeTab(tab){academy.reset();if(!state.manage)tab='mine';state.tab=tab;state.offset=0;document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));$('casesView').hidden=!['mine','inbox'].includes(tab);$('catalogsView').hidden=tab!=='catalogs';$('settingsView').hidden=tab!=='settings';$('dashboardView').hidden=tab!=='dashboard';$('academyView').hidden=tab!=='academy';$('listTitle').textContent=tab==='mine'?'Mis casos':'Bandeja de soporte';$('listDescription').textContent=tab==='mine'?'Consulte el estado, las respuestas y los adjuntos de los casos que ha registrado.':'Casos de todas las sociedades, con su prioridad y estado actual.';if(tab==='academy')await academy.load();else if(tab==='dashboard')await dashboard.load();else if(['catalogs','settings'].includes(tab))await loadOptions();else await loadCases();}
+async function changeTab(tab){academy.reset();if(!state.manage&&tab!=='academy')tab='mine';state.tab=tab;state.offset=0;document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));$('casesView').hidden=!['mine','inbox'].includes(tab);$('catalogsView').hidden=tab!=='catalogs';$('settingsView').hidden=tab!=='settings';$('dashboardView').hidden=tab!=='dashboard';$('academyView').hidden=tab!=='academy';$('listTitle').textContent=tab==='mine'?'Mis casos':'Bandeja de soporte';$('listDescription').textContent=tab==='mine'?'Consulte el estado, las respuestas y los adjuntos de los casos que ha registrado.':'Casos de todas las sociedades, con su prioridad y estado actual.';if(tab==='academy')await academy.load();else if(tab==='dashboard')await dashboard.load();else if(['catalogs','settings'].includes(tab))await loadOptions();else await loadCases();}
 function renderCatalogs(){
  if(!state.options)return;
  for(const[kind,id]of[['area','areas'],['category','categories']])$(id).innerHTML=state.options.catalogs.filter(c=>c.kind===kind).map(c=>{

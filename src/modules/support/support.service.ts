@@ -70,10 +70,9 @@ export async function supportAction(authorization:string,action:string,input:Obj
  if(!actions.has(action))failure('Operación inválida.');
  if(!/^Bearer\s+\S+$/i.test(authorization||''))failure('Debe iniciar sesión.',401);
  if(action==='academy'){
-  // The protected options RPC grants manage only to the active administrator
-  // role after verifying the live session. Never trust the client's role flags.
-  const options=await call(authorization,'options');
-  if((options.permissions as ObjectData|undefined)?.manage!==true)failure('Academia Gentia está disponible únicamente para administradores durante esta etapa.',403);
+  // Academy is available to every assigned role. The protected options RPC
+  // still verifies the active user, live session and role on the server.
+  await call(authorization,'options');
   return{title:'Academia Gentia',url:'https://claude.ai/artifact/5LAvduq98vxVt4h2sZ6ck1'};
  }
  if(action==='create'||action==='reply'){

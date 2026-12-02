@@ -9,7 +9,7 @@ const options=manage=>({permissions:{manage,canCreate:true,canReply:true},user:{
 async function supportRoutes(page,{manage=true,deny=false}={}){
  const calls=[];await page.route('**/api/support/**',async route=>{
   const action=new URL(route.request().url()).pathname.split('/').pop();calls.push(action);
-  if(action==='academy'&&deny){await route.fulfill({status:403,json:{error:{message:'Academia disponible solo para administradores.'}}});return;}
+  if(action==='academy'&&deny){await route.fulfill({status:403,json:{error:{message:'Su sesión ya no está disponible.'}}});return;}
   const json=action==='options'?options(manage):action==='academy'?{title:'Academia Gentia',url:academyUrl}:action==='list'?{cases:[],counts:{open:0,progress:0,resolved:0}}:null;
   assert.ok(json,'Unexpected support operation '+action);await route.fulfill({json});
  });return calls;
@@ -26,21 +26,26 @@ test('Academia: carga solo al elegirla, sin solicitudes externas hasta abrir la 
  const popupPromise=page.context().waitForEvent('page');await link.click();const popup=await popupPromise;await popup.waitForURL(academyUrl);assert.equal(await popup.evaluate(()=>window.opener===null),true);assert.equal(external.length,1);assert.equal(external[0].headers().authorization,undefined);assert.equal(external[0].headers().referer,undefined);await popup.close();
  await page.evaluate(()=>localStorage.setItem('nexo_role','2'));await link.click();await expect(link).toBeHidden();await expect(page.locator('#academyStatus')).toContainText('rol cambiaron');assert.equal(external.length,1);assert.deepEqual(errors,[]);
 });
-test('Academia: otros roles no acceden por enlace directo ni activando el botón oculto',async t=>{
+test('Academia: otros roles acceden desde el enlace directo y las pestañas, sin controles de administración',async t=>{
  const {page,baseURL}=await bankBrowserFixture(t);await page.addInitScript(()=>localStorage.setItem('nexo_token','synthetic-academy-requester'));const calls=await supportRoutes(page,{manage:false});
- await page.goto(baseURL+'/support.html?view=academy');await expect(page.locator('#listTitle')).toHaveText('Mis casos');await page.waitForFunction(()=>document.body.getAttribute('aria-busy')!=='true');
- await expect(page.locator('[data-tab="academy"]')).toBeHidden();await expect(page.locator('#academyView')).toBeHidden();assert.equal(await page.locator('#openAcademy').getAttribute('href'),null);
- await page.locator('[data-tab="academy"]').evaluate(el=>el.click());assert.equal(calls.includes('academy'),false);await expect(page.locator('#academyView')).toBeHidden();
+ await page.goto(baseURL+'/support.html?view=academy');await expect(page.locator('#openAcademy')).toBeVisible();await page.waitForFunction(()=>document.body.getAttribute('aria-busy')!=='true');
+ await expect(page.locator('[data-tab="academy"]')).toBeVisible();await expect(page.locator('#academyView')).toBeVisible();assert.equal(await page.locator('[data-support-staff]:visible').count(),0);assert.equal(calls.filter(action=>action==='academy').length,1);
+ await page.locator('[data-tab="mine"]').click();await expect(page.locator('#listTitle')).toHaveText('Mis casos');await page.waitForFunction(()=>document.body.getAttribute('aria-busy')!=='true');await page.locator('[data-tab="academy"]').click();await expect(page.locator('#openAcademy')).toBeVisible();assert.equal(calls.filter(action=>action==='academy').length,2);assert.equal(await page.locator('[data-support-staff]:visible').count(),0);
 });
 test('Academia: un rechazo del servidor no deja un enlace habilitado',async t=>{
  const {page,baseURL}=await bankBrowserFixture(t);await page.addInitScript(()=>localStorage.setItem('nexo_token','synthetic-academy-denied'));await supportRoutes(page,{deny:true});
- await page.goto(baseURL+'/support.html?view=academy');await expect(page.locator('#academyStatus')).toContainText('solo para administradores');await expect(page.locator('#openAcademy')).toBeHidden();assert.equal(await page.locator('#openAcademy').getAttribute('href'),null);
+ await page.goto(baseURL+'/support.html?view=academy');await expect(page.locator('#academyStatus')).toContainText('sesión ya no está disponible');await expect(page.locator('#openAcademy')).toBeHidden();assert.equal(await page.locator('#openAcademy').getAttribute('href'),null);
 });
-test('menú real de Gentia: Academia abre su vista para administrador y no figura en otros roles',async t=>{
+test('menú real de Gentia: Academia abre para administrador y otros roles, sin habilitar gestión de soporte',async t=>{
  const {page,ready}=await workspaceShellLayoutFixture(t);const calls=await supportRoutes(page);await page.reload();await ready();
  await page.locator('#moduleSidebar .nav-link').filter({hasText:'Soporte'}).click();const menu=page.locator('#moduleSidebar .nav-children a').filter({hasText:'Academia Gentia'});await expect(menu).toBeVisible();assert.equal(calls.includes('academy'),false);
  await menu.click();const iframe=page.locator('.embedded-workspace iframe');await expect(iframe).toHaveAttribute('src',/support\.html\?view=academy/);const frame=await(await iframe.elementHandle()).contentFrame();await expect(frame.locator('#openAcademy')).toBeVisible();
  const company={subsidiaryId:1,name:'Empresa de demostración',currencyCode:'USD',allowedCurrencyIds:[1]},role={roleId:3,name:'Contador de subsidiaria'};
  await page.route('**/api/auth/bootstrap',route=>route.fulfill({json:{bootstrapVersion:1,user:{id:1,userId:1,name:'Usuario de demostración',email:'demo@example.test'},locale:'es',languages:[{locale:'es',name:'Español',isActive:true}],roles:[role],activeRole:role,roleAccess:{isAdmin:false,grants:[],modules:[]},companies:[company],activeCompany:company,requiresCompanySelection:false}}));
- await page.reload();await ready();await page.locator('#moduleSidebar .nav-link').filter({hasText:'Soporte'}).click();assert.equal(await page.locator('#moduleSidebar .nav-children a').filter({hasText:'Academia Gentia'}).count(),0);await expect(page.locator('#moduleSidebar .nav-children a').filter({hasText:'Casos de soporte'})).toBeVisible();
+ await supportRoutes(page,{manage:false});await page.reload();await ready();await page.locator('#moduleSidebar .nav-link').filter({hasText:'Soporte'}).click();const academy=page.locator('#moduleSidebar .nav-children a').filter({hasText:'Academia Gentia'});await expect(academy).toBeVisible();await expect(page.locator('#moduleSidebar .nav-children a').filter({hasText:'Casos de soporte'})).toBeVisible();assert.equal(await page.locator('#moduleSidebar .nav-children a').filter({hasText:'Áreas y categorías'}).count(),0);
+ await academy.click();const ordinaryFrame=await(await page.locator('.embedded-workspace iframe').elementHandle()).contentFrame();await expect(ordinaryFrame.locator('#openAcademy')).toBeVisible();assert.equal(await ordinaryFrame.locator('[data-support-staff]:visible').count(),0);
+});
+
+test('Academia: sin iniciar sesión redirige al acceso y no solicita el enlace externo',async t=>{
+ const {page,baseURL}=await bankBrowserFixture(t);const calls=await supportRoutes(page,{manage:false});await page.goto(baseURL+'/support.html?view=academy');await page.waitForURL(baseURL+'/');assert.deepEqual(calls,[]);
 });
