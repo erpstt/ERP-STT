@@ -4,6 +4,18 @@ import {primeRoleAccessCache,invalidateRoleAccessCaches} from '../dist/modules/s
 import {customerStatement,statementSettings} from '../dist/modules/notifications/customer-statement.js';
 import {requireCustomerStatementAccess} from '../dist/modules/notifications/statement-access.service.js';
 import {statementRpc} from '../dist/modules/notifications/statement-access.service.js';
+import {statementToday,validStatementCutoff} from '../public/statement-cutoff.js';
+
+test('cutoff uses the Costa Rica day across UTC midnight and rejects impossible or future dates',async t=>{
+ assert.equal(statementToday(new Date('2026-12-03T00:15:00Z')),'2026-12-02');
+ assert.equal(statementToday(new Date('2027-01-01T01:00:00Z')),'2026-12-31');
+ assert.equal(validStatementCutoff('2026-12-02','2026-12-02'),true);
+ for(const date of ['2026-12-03','2026-02-30','0000-01-01','not-a-date'])assert.equal(validStatementCutoff(date,'2026-12-02'),false);
+ const original=globalThis.fetch;let calls=0;globalThis.fetch=async()=>{calls++;throw Error('Unexpected network');};t.after(()=>{globalThis.fetch=original;invalidateRoleAccessCaches();});
+ await primeRoleAccessCache('Bearer synthetic-cutoff',{isAdmin:true,grants:[]});
+ for(const action of ['get','pdf','send'])for(const cutoff of ['2099-12-03','2026-02-30',''])await assert.rejects(customerStatement('Bearer synthetic-cutoff',1,action,{cutoff}),e=>e.status===400&&e.message.includes('fecha de Costa Rica'));
+ assert.equal(calls,0);
+});
 
 test('statement business errors explain the cause without exposing arbitrary SQL messages',async t=>{
  const fetchBefore=globalThis.fetch,env={...process.env};Object.assign(process.env,{SUPABASE_URL:'https://synthetic.invalid',SUPABASE_PUBLISHABLE_KEY:'synthetic-public',SUPABASE_ANON_KEY:'synthetic-public'});t.after(()=>{globalThis.fetch=fetchBefore;for(const key of Object.keys(process.env))if(!(key in env))delete process.env[key];Object.assign(process.env,env);});

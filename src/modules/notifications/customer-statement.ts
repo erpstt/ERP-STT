@@ -1,6 +1,7 @@
 import {parseCustomerEmailRecipients} from '../../../public/customer-email-recipients.js';
 import {requireCustomerStatementAccess,requireStatementSettingsAccess,customerStatementCapabilities,statementRpc} from './statement-access.service.js';
 import {buildAccountStatementSnapshot} from '../../../public/account-statement-pdf-snapshot.js';
+import {statementToday,validStatementCutoff} from '../../../public/statement-cutoff.js';
 import {accountStatementNativePdf} from '../reports/account-statement-native-pdf.js';
 import nodemailer from 'nodemailer';
 import { cleanBody, escapeHtml as esc, validateTemplate } from './payment-email.js';
@@ -46,7 +47,7 @@ export async function statementSettings(authorization:string,action:string,paylo
 export async function customerStatement(authorization:string,id:number,action:string,payload:Record<string,unknown>){
  await requireCustomerStatementAccess(authorization,action);
  if(!Number.isSafeInteger(id)||id<=0)throw Error('Cliente inválido.');
- const cutoff=String(payload.cutoff||'');if(!/^\d{4}-\d{2}-\d{2}$/.test(cutoff))throw Error('Seleccione la fecha de corte.');
+ const cutoff=String(payload.cutoff||''),today=statementToday();if(!validStatementCutoff(cutoff,today))throw Object.assign(Error('Seleccione una fecha de corte válida, igual o anterior al '+today.split('-').reverse().join('/')+' (fecha de Costa Rica).'),{status:400});
  if(action==='send'){
   if(!smtpStatus().enabled)throw Error('El envío SMTP todavía no está activado en el servidor.');
   return statementRpc(authorization,'statement_send',{p_customer:id,p_cutoff:cutoff,p_note:String(payload.note||''),p_request:payload.requestId,p_sid:payload.subsidiaryId||null});

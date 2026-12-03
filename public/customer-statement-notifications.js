@@ -1,3 +1,4 @@
+import {statementToday,validStatementCutoff} from './statement-cutoff.js?v=20261202-local-cutoff';
 const $=id=>document.getElementById(id),params=new URLSearchParams(location.search),rawId=params.get('id');
 // Validate the customer identity before reading credentials or requesting data.
 const id=params.getAll('id').length===1&&rawId?.length<=16&&/^[1-9][0-9]*$/.test(rawId)&&Number.isSafeInteger(Number(rawId))?rawId:null;
@@ -7,7 +8,7 @@ const money=v=>Number(v||0).toLocaleString('es-CR',{minimumFractionDigits:2,maxi
 const localDateTime=value=>value?new Date(value).toLocaleString('es-CR',{timeZone:'America/Costa_Rica'}):'';
 const pending=status=>['PENDIENTE','ENVIANDO'].includes(status);
 const statusNames={PENDIENTE:'En cola',ENVIANDO:'Enviando',ENVIADO:'Enviado',ERROR:'Error de envío',ERROR_SIN_CORREO:'Correo no válido',INCIERTO:'Por verificar',CANCELADO:'Cancelado'};
-let data,requestId,busy=false,poll,tracked=null,loadVersion=0;
+let data,requestId,busy=false,poll,tracked=null,loadVersion=0,cutoffNotice='';
 async function api(action,body={}){
  if(id===null)throw Error(invalidIdMessage);
  let r;try{r=await fetch(`/api/entities/customers/${encodeURIComponent(id)}/statement/${action}`,{method:'POST',headers:{Authorization:`Bearer ${localStorage.getItem('nexo_token')||sessionStorage.getItem('nexo_token')}`,'X-Device-Token':localStorage.getItem('nexo_device_token')||sessionStorage.getItem('nexo_device_token')||'','Content-Type':'application/json'},body:JSON.stringify({cutoff:$('cutoff').value,subsidiaryId:params.get('subsidiaryId'),...body}),...(globalThis.AbortSignal?.timeout?{signal:AbortSignal.timeout(30000)}:{})});}catch{throw Error('No fue posible conectar con el servidor. Intente nuevamente.');}
@@ -29,7 +30,10 @@ function deliveryFeedback(record){
 }
 async function load(){
  const version=++loadVersion,cutoff=$('cutoff').value;clearTimeout(poll);data=null;$('pdf').disabled=true;$('compose').disabled=true;
+ const today=statementToday();$('cutoff').max=today;
+ if(!validStatementCutoff(cutoff,today))throw Error('Seleccione una fecha de corte válida, igual o anterior al '+today.split('-').reverse().join('/')+' (fecha de Costa Rica).');
  const result=await api('get');if(version!==loadVersion||cutoff!==$('cutoff').value)return;data=result;const s=data.statement,history=data.history||[];
+ if(!tracked)message(cutoffNotice,cutoffNotice?'warning':'info');
  $('name').textContent=s.cliente_nombre;$('email').textContent=`Correo: ${s.email||'Sin correo registrado'}`;$('balance').textContent=`Saldo neto: ${money(s.saldo_total)} ${s.moneda}`;
  $('transport').textContent=data.transport.enabled?'Correo disponible. Los envíos manuales utilizan la plantilla «Envío de Estado de Cuenta» de esta filial o, si aún no está personalizada, el formato estándar de Configuración.':'Envío desactivado: pendiente de configurar el SMTP y el remitente. Puede descargar el PDF y consultar el historial.';
  if(tracked){const current=history.find(item=>item.id===tracked.id);if(current){tracked={...tracked,...current};}deliveryFeedback(tracked);}
@@ -41,10 +45,12 @@ if(id===null){
  message(invalidIdMessage,'error');for(const control of['refresh','pdf','compose','cutoff','note','confirmSend'])$(control).disabled=true;
  $('sendForm').onsubmit=e=>{e.preventDefault();message(invalidIdMessage,'error');};
 }else{
- const now=new Date(),localDate=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Costa_Rica',year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
- $('cutoff').value=params.get('cutoff')||localDate;$('cutoff').max=localDate;
+ const localDate=statementToday(),requested=params.get('cutoff');
+ const adjusted=requested&&validStatementCutoff(requested,requested)&&requested>localDate;
+ $('cutoff').value=adjusted?localDate:requested||localDate;$('cutoff').max=localDate;
+ if(adjusted)cutoffNotice='El reporte tenía una fecha de corte futura ('+requested.split('-').reverse().join('/')+'). Se cargó el estado de cuenta al '+localDate.split('-').reverse().join('/')+', fecha actual de Costa Rica. Revise este corte antes de enviar.';
  $('refresh').onclick=()=>load().catch(error=>message(error.message,'error'));
- $('cutoff').onchange=()=>{++loadVersion;clearTimeout(poll);data=null;tracked=null;message('');$('compose').disabled=true;$('pdf').disabled=true;};
+ $('cutoff').onchange=()=>{++loadVersion;clearTimeout(poll);data=null;tracked=null;cutoffNotice='';message('Pulse Actualizar para consultar el estado de cuenta con la fecha seleccionada.');$('compose').disabled=true;$('pdf').disabled=true;};
  $('compose').onclick=()=>{if(data?.access?.canSend!==true||busy||tracked?.id&&pending(tracked.estado))return;requestId=crypto.randomUUID();$('recipient').textContent=data.statement.email||'Sin correo: actualice el perfil del cliente.';$('sendSummary').textContent=`Corte ${data.statement.fecha_corte} · ${money(data.statement.saldo_total)} ${data.statement.moneda}. Se adjuntará el PDF completo en moneda local.`;$('sendError').textContent='';$('note').value='';$('confirmation').showModal();};
  $('cancel').onclick=()=>{if(!busy)$('confirmation').close();};$('confirmation').addEventListener('cancel',event=>{if(busy)event.preventDefault();});
  $('sendForm').onsubmit=async event=>{
@@ -54,6 +60,6 @@ if(id===null){
   finally{busy=false;$('confirmSend').disabled=false;$('cancel').disabled=false;$('confirmSend').textContent='Confirmar envío';}
  };
  $('pdf').onclick=async()=>{if(data?.access?.canDownload!==true)return;$('pdf').disabled=true;try{const d=await api('pdf'),bytes=Uint8Array.from(atob(d.base64),c=>c.charCodeAt(0)),url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'})),a=document.createElement('a');a.href=url;a.download=d.fileName;a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);}catch(error){message(error.message,'error');}finally{$('pdf').disabled=data?.access?.canDownload!==true;}};
- try{await load();if(params.get('compose')==='1'&&!$('compose').disabled)$('compose').click();}catch(error){message(error.message,'error');}
+ try{await load();if(!adjusted&&params.get('compose')==='1'&&!$('compose').disabled)$('compose').click();}catch(error){message(error.message,'error');}
  addEventListener('pagehide',()=>{++loadVersion;clearTimeout(poll);});
 }
