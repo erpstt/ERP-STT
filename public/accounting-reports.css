@@ -14,3 +14,5 @@
 @media(prefers-reduced-motion:reduce){.ledger-report .ledger-export-status[data-state="loading"]:before{animation:none}}
 @media(max-width:600px){.ledger-report .exports{gap:8px}.ledger-report .exports button{flex:1 1 90px}.ledger-report .ledger-export-status{margin:13px 0;padding:12px}}
 @media print{#ledgerExportStatus{display:none!important}}
+
+.pending-reversal-equivalent{grid-column:1/-1;margin:4px 0;padding:13px 16px;border:1px solid #b7ddd2;border-radius:8px;background:#edf8f3;color:#12634f;font-size:13px;line-height:1.65}.pending-reversal-equivalent:empty{display:none}

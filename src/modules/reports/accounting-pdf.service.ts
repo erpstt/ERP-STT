@@ -79,7 +79,7 @@ export async function renderAccountingPdf(auth: string, kind: AccountingPdfKind,
     const period = String(row.periodType ?? row.tipo_periodo ?? row.period_type ?? 'ACTUAL').toUpperCase() === 'ANTERIOR' ? 'ANTERIOR' : 'ACTUAL';
     return (p.closed ? row.status === 'REVERSADO_TOTAL' : ['PENDIENTE', 'REVERSADO_PARCIAL'].includes(row.status)) && (!selectedPeriod || period === selectedPeriod);
   });
-  const currency = filters.consolidated ? { code: 'USD', name: 'Dólar estadounidense', symbol: 'US$' } : find(options.currencies, company.currencyId) ?? {};
+  const currency = report.currencyMode === 'ORIGINAL' ? { original: true, name: 'Moneda original de cada pendiente · tasa histórica', code: '', symbol: '' } : filters.consolidated ? { code: 'USD', name: 'Dólar estadounidense', symbol: 'US$' } : find(options.currencies, company.currencyId) ?? {};
   const customer = filters.pendingCustomerId ? find(options.pendingInvoiceOptions?.customers, filters.pendingCustomerId)?.name ?? 'Cliente seleccionado' : 'Todos los clientes';
   const html = pending.pendingInvoicePdfHtml({ rows: selectedRows, company: filters.consolidated ? { name: 'Todas las empresas autorizadas' } : company, currency, from: filters.dateFrom, to: filters.dateTo, customer, closed: p.closed, periodType: selectedPeriod });
   return renderBankReconciliationPdf({ html, fileName: `control-pendientes-${p.closed ? 'reversados' : 'pendientes-parciales'}-${filters.dateTo}.pdf` });

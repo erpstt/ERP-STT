@@ -1,5 +1,6 @@
+import{readFile}from'node:fs/promises';
 import assert from'node:assert/strict';import{test,before,after}from'node:test';import{PGlite}from'@electric-sql/pglite';import{setupPendingInvoiceSecurity}from'./fixtures/setup-pending-invoice-security.mjs';
-const db=new PGlite();before(()=>setupPendingInvoiceSecurity(db));after(()=>db.close());
+const db=new PGlite();before(async()=>{await setupPendingInvoiceSecurity(db);await db.exec(await readFile('supabase/migrations/20261203162822_pending_invoice_original_currency.sql','utf8'));});after(()=>db.close());
 async function tx(t){await db.exec('reset role;begin');t.after(()=>db.exec('rollback;reset role'));}
 async function assume(role=1,sid=1){await db.exec('reset role');await db.query("insert into user_role_sessions values('fixture',1,$1) on conflict(session_id) do update set role_id=$1",[role]);await db.query("insert into user_company_sessions values('fixture',1,$1) on conflict(session_id) do update set subsidiary_id=$1",[sid]);await db.query("select set_config('request.jwt.claims',$1,false)",[JSON.stringify({sub:'00000000-0000-0000-0000-000000000001',session_id:'fixture'})]);await db.exec('set role authenticated');}
 async function denied(sql,p=[],code='42501'){await db.exec('savepoint denial');try{await assert.rejects(db.query(sql,p),e=>e.code===code,sql);}finally{await db.exec('rollback to savepoint denial;release savepoint denial');}}
