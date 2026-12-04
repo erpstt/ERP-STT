@@ -97,3 +97,5 @@
 @media(max-width:540px){#bankDeleteDraftDialog .bank-close-heading{padding:18px}#bankDeleteDraftDialog .bank-close-heading h2{font-size:21px}#bankDeleteDraftDialog>p{padding-right:18px;padding-left:18px}#bankDeleteDraftDialog .bank-close-summary{padding-right:18px;padding-left:18px}#bankDeleteDraftDialog .bank-delete-draft-check,#bankDeleteDraftDialog .bank-action-message{margin-right:18px;margin-left:18px}#bankDeleteDraftDialog footer{padding:16px 18px;flex-direction:column-reverse}#bankDeleteDraftDialog footer button{width:100%}}
 @media(prefers-reduced-motion:reduce){#bankDeleteDraftDialog .bank-delete-draft-switch-track,#bankDeleteDraftDialog .bank-delete-draft-switch-track::after{transition:none}}
 @media(max-width:540px){#bankControls{grid-template-columns:minmax(0,1fr)}}
+
+.bank-match-filter-tools{padding:12px 16px;background:#f0f6ff;border:1px solid #ccdbee;border-radius:8px;margin:10px 0}.bank-match-filter-tools select{margin-left:8px;padding:7px;border:1px solid #bdd0e7;border-radius:5px;max-width:100%}.bank-match-filter-tools p{margin:8px 0 0;font-size:12px}.bank-match-identity{margin-top:5px;font-size:11px;line-height:1.5;color:#183d6b}
