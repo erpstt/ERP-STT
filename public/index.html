@@ -196,33 +196,7 @@
 </template>
 </div>
 </section>
-    <dialog id="invoiceVoidDialog" class="invoice-void-dialog" aria-labelledby="invoiceVoidTitle" aria-describedby="invoiceVoidDescription" @cancel.prevent="closeInvoiceVoidDialog">
-      <form v-if="invoiceVoidDialog.row" @submit.prevent="confirmInvoiceVoid">
-        <header class="invoice-void-heading">
-          <span class="invoice-void-icon" aria-hidden="true">⊘</span>
-          <div><span class="invoice-void-eyebrow">FACTURAS DE VENTA</span><h2 id="invoiceVoidTitle">Anular factura</h2><p id="invoiceVoidDescription">Revise el documento e indique por qué desea anularlo.</p></div>
-          <button type="button" class="invoice-void-close" aria-label="Cerrar ventana de anulación" :disabled="invoiceVoidDialog.busy" @click="closeInvoiceVoidDialog">×</button>
-        </header>
-        <div class="invoice-void-body">
-          <dl class="invoice-void-summary">
-            <div><dt>Factura</dt><dd>{{ invoiceVoidDialog.row.invoice_number }}</dd></div>
-            <div><dt>Importe original</dt><dd>{{ invoiceVoidDialog.amount }}</dd></div>
-            <div class="invoice-void-customer"><dt>Cliente</dt><dd>{{ invoiceVoidDialog.customer }}</dd></div>
-          </dl>
-          <div class="invoice-void-notice"><strong>El consecutivo y el historial se conservan.</strong><p>La factura quedará ANULADA y se cancelará su efecto contable y en cuentas por cobrar. Solo se permite si no tiene pagos ni notas aplicadas y el período está habilitado.</p></div>
-          <label class="invoice-void-reason-label" for="invoiceVoidReason">Motivo de anulación <span>Obligatorio</span></label>
-          <textarea id="invoiceVoidReason" v-model="invoiceVoidDialog.reason" rows="4" maxlength="1000" required :disabled="invoiceVoidDialog.busy" :aria-invalid="Boolean(invoiceVoidDialog.error)" aria-describedby="invoiceVoidReasonHelp invoiceVoidError" placeholder="Explique el motivo, por ejemplo: factura emitida con datos incorrectos." @input="invoiceVoidDialog.error=''"></textarea>
-          <div id="invoiceVoidReasonHelp" class="invoice-void-reason-help"><span>Escriba al menos 10 caracteres. El motivo quedará en la auditoría.</span><span>{{ invoiceVoidDialog.reason.trim().length }} / 1000</span></div>
-          <label class="invoice-void-acknowledgement"><input v-model="invoiceVoidDialog.acknowledged" type="checkbox" :disabled="invoiceVoidDialog.busy"><span>Confirmo que deseo anular esta factura. Esta acción no se puede deshacer desde esta pantalla.</span></label>
-          <p id="invoiceVoidError" v-show="invoiceVoidDialog.error" class="invoice-void-error" role="alert">{{ invoiceVoidDialog.error }}</p>
-          <p v-if="invoiceVoidDialog.busy" class="invoice-void-progress" role="status">Validando las aplicaciones y procesando la anulación…</p>
-        </div>
-        <footer class="invoice-void-actions">
-          <button type="button" class="invoice-void-cancel" :disabled="invoiceVoidDialog.busy" @click="closeInvoiceVoidDialog">Cancelar</button>
-          <button type="submit" class="invoice-void-submit" :disabled="invoiceVoidDialog.busy || invoiceVoidDialog.reason.trim().length&lt;10 || !invoiceVoidDialog.acknowledged">{{ invoiceVoidDialog.busy ? 'Anulando…' : 'Anular factura' }}</button>
-        </footer>
-      </form>
-    </dialog>
+
   </main>
 
   <main v-else-if="selectingCompany" class="company-selection">
@@ -837,11 +811,38 @@
 </div>
       </section>
     </div>
+    <dialog id="invoiceVoidDialog" class="invoice-void-dialog" aria-labelledby="invoiceVoidTitle" aria-describedby="invoiceVoidDescription" @cancel.prevent="closeInvoiceVoidDialog">
+      <form v-if="invoiceVoidDialog.row" @submit.prevent="confirmInvoiceVoid">
+        <header class="invoice-void-heading">
+          <span class="invoice-void-icon" aria-hidden="true">⊘</span>
+          <div><span class="invoice-void-eyebrow">FACTURAS DE VENTA</span><h2 id="invoiceVoidTitle">Anular factura</h2><p id="invoiceVoidDescription">Revise el documento e indique por qué desea anularlo.</p></div>
+          <button type="button" class="invoice-void-close" aria-label="Cerrar ventana de anulación" :disabled="invoiceVoidDialog.busy" @click="closeInvoiceVoidDialog">×</button>
+        </header>
+        <div class="invoice-void-body">
+          <dl class="invoice-void-summary">
+            <div><dt>Factura</dt><dd>{{ invoiceVoidDialog.row.invoice_number }}</dd></div>
+            <div><dt>Importe original</dt><dd>{{ invoiceVoidDialog.amount }}</dd></div>
+            <div class="invoice-void-customer"><dt>Cliente</dt><dd>{{ invoiceVoidDialog.customer }}</dd></div>
+          </dl>
+          <div class="invoice-void-notice"><strong>El consecutivo y el historial se conservan.</strong><p>La factura quedará ANULADA y se cancelará su efecto contable y en cuentas por cobrar. Solo se permite si no tiene pagos ni notas aplicadas y el período está habilitado.</p></div>
+          <label class="invoice-void-reason-label" for="invoiceVoidReason">Motivo de anulación <span>Obligatorio</span></label>
+          <textarea id="invoiceVoidReason" v-model="invoiceVoidDialog.reason" rows="4" maxlength="1000" required :disabled="invoiceVoidDialog.busy" :aria-invalid="Boolean(invoiceVoidDialog.error)" aria-describedby="invoiceVoidReasonHelp invoiceVoidError" placeholder="Explique el motivo, por ejemplo: factura emitida con datos incorrectos." @input="invoiceVoidDialog.error=''"></textarea>
+          <div id="invoiceVoidReasonHelp" class="invoice-void-reason-help"><span>Escriba al menos 10 caracteres. El motivo quedará en la auditoría.</span><span>{{ invoiceVoidDialog.reason.trim().length }} / 1000</span></div>
+          <label class="invoice-void-acknowledgement"><input v-model="invoiceVoidDialog.acknowledged" type="checkbox" :disabled="invoiceVoidDialog.busy"><span>Confirmo que deseo anular esta factura. Esta acción no se puede deshacer desde esta pantalla.</span></label>
+          <p id="invoiceVoidError" v-show="invoiceVoidDialog.error" class="invoice-void-error" role="alert">{{ invoiceVoidDialog.error }}</p>
+          <p v-if="invoiceVoidDialog.busy" class="invoice-void-progress" role="status">Validando las aplicaciones y procesando la anulación…</p>
+        </div>
+        <footer class="invoice-void-actions">
+          <button type="button" class="invoice-void-cancel" :disabled="invoiceVoidDialog.busy" @click="closeInvoiceVoidDialog">Cancelar</button>
+          <button type="submit" class="invoice-void-submit" :disabled="invoiceVoidDialog.busy || invoiceVoidDialog.reason.trim().length&lt;10 || !invoiceVoidDialog.acknowledged">{{ invoiceVoidDialog.busy ? 'Anulando…' : 'Anular factura' }}</button>
+        </footer>
+      </form>
+    </dialog>
   </main>
 </div>
 <script defer src="/gentia-brand.js?v=20260929"></script>
 <script type="module" src="/i18n.js?v=20261107-auto-template-rates"></script>
-<script type="module" src="/app.js?v=20261204-void-action-label">
+<script type="module" src="/app.js?v=20261204-void-dialog-workspace">
 </script>
 <script src="/approval-notifications.js?v=20261101-c04-approval-inbox"></script></body>
 </html>
