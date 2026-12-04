@@ -283,7 +283,8 @@ function bankClosingContextState(){
 function clearBankClosingContextNote(){if($('bankCloseContextNote')){$('bankCloseContextNote').hidden=true;$('bankCloseContextNote').textContent='';}}
 function syncBankClosingContext(balanced){
  const eligibility=bankClosingContextState(),summary=data.summary||{},difference=Number(summary.bookBalance||0)+Number(summary.transitPayments||0)-Number(summary.transitDeposits||0)+Number(data.reconciliation?.bank_adjustments||0)-Number(summary.statementBalance||0);
- if($('closeReconciliation'))$('closeReconciliation').disabled=data.reconciliation?.status==='CERRADA'||!(balanced??Math.abs(difference)<.005)||!eligibility.canClose;
+ if($('closeReconciliation'))$('closeReconciliation').disabled=(data.reconciliation?.status==='CERRADA'&&(!data.reconciliation.reconciliation_date||data.reconciliation.reconciliation_date===$('bankCutoff').value))||!(balanced??Math.abs(difference)<.005)||!eligibility.canClose;
+ if($('closeReconciliation')&&!bankCloseBusy)$('closeReconciliation').textContent=data.closingContext?.mode==='NO_MOVEMENTS'&&eligibility.canClose?'Finalizar mes sin movimientos':'Finalizar conciliacion';
  const note=$('bankCloseContextNote');if(!note)return;
  const working=current?.[1]==='bank-reconciliation'&&['AUXILIARY','WORKSPACE'].includes($('bankView')?.value),text=eligibility.note||eligibility.message;note.hidden=!working||!text;note.textContent=working?text:'';
 }
