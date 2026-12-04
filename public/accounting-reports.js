@@ -470,12 +470,10 @@ function openBankBulkUnmatch(trigger){
  };
  dialog.showModal();cancel.focus();void previewBankBulkUnmatch(snapshot);
 }
-let bankMatchFilter={scope:'',id:''};
 function bankMovementFilterData(){
- const scope=bankStatementContext()+'|'+$('bankCutoff').value;
- if(bankMatchFilter.scope!==scope)bankMatchFilter={scope,id:''};
- if($('bankView').value!=='RECONCILED'||!bankMatchFilter.id)return data;
- const matches=row=>String(row.reconciliation_id??'')===bankMatchFilter.id;
+ if($('bankView').value!=='RECONCILED')return data;
+ const cutoff=$('bankCutoff').value;
+ const matches=row=>String(row.reconciliation_cutoff??'')===cutoff;
  return{...data,rows:(data.rows||[]).filter(matches),statementLines:(data.statementLines||[]).filter(matches)};
 }
 function bankMatchIdentity(row){
@@ -494,15 +492,8 @@ function renderBankMovementLists(mode){
  }
  table.insertAdjacentElement('beforebegin',tabs);
  if(completed){
-  const tools=document.createElement('div');tools.className='bank-match-filter-tools';
-  const label=document.createElement('label');label.textContent='Filtrar por conciliacion ';const select=document.createElement('select');select.setAttribute('aria-label','Filtrar movimientos por conciliacion');
-  const all=document.createElement('option');all.value='';all.textContent='Todas las conciliaciones';select.append(all);
-  const entries=new Map();for(const row of [...(data.rows||[]),...(data.statementLines||[])])if(row.reconciliation_id)entries.set(String(row.reconciliation_id),row);
-  for(const [id,row]of [...entries].sort((a,b)=>String(b[1].reconciliation_cutoff).localeCompare(String(a[1].reconciliation_cutoff)))){const option=document.createElement('option');option.value=id;const header=(options.bankOptions?.reconciliations||[]).find(item=>String(item.id)===id);option.textContent=(row.reconciliation_cutoff||'Sin fecha')+' ? #'+id+(header?' ? '+header.status:'');select.append(option);}
-  select.value=bankMatchFilter.id;select.onchange=()=>{bankMatchFilter.id=select.value;page=1;renderBankPageOrRun();};label.append(select);tools.append(label);
-  const hint=document.createElement('p');hint.textContent='La fecha de cada conciliacion y el numero de punteo identifican su origen. Las listas ERP y extracto son independientes; la misma fila no implica que esten vinculados.';tools.append(hint);table.insertAdjacentElement('beforebegin',tools);
+  const hint=document.createElement('div');hint.className='bank-match-filter-tools';hint.textContent='Mostrando solo los movimientos de la conciliacion del '+$('bankCutoff').value.split('-').reverse().join('/')+'. Las listas ERP y extracto son independientes; use el numero de punteo para identificar los movimientos vinculados.';table.insertAdjacentElement('beforebegin',hint);
  }
-
  if(completed&&data.canUnmatchAll===true&&data.reconciliation?.status!=='CERRADA'){const tools=document.createElement('div');tools.className='bank-bulk-unmatch-tools';const button=document.createElement('button');button.id='unmatchAllBank';button.type='button';button.className='secondary';button.textContent='Deshacer todos los punteos del extracto';button.disabled=Boolean(bankUnmatchPending||bankBulkUnmatchPending||bankDraftDeletePending)||!bankBulkUnmatchAvailable();button.onclick=()=>openBankBulkUnmatch(button);tools.append(button);table.insertAdjacentElement('beforebegin',tools);}
  const columns=completed?5:6,caption=completed?'conciliados':'pendientes',selectHeader=completed?'':'<th>Elegir</th>',bankSelectHeader=completed?'':'<th><div class="bank-fee-column-heading"><span>Conciliar</span><label class="bank-fee-mode-switch"><span class="bank-fee-switch-control"><input id="bankFeeMode" class="bank-fee-switch-input" type="checkbox" role="switch" aria-label="Comisiones"'+(isBankFeeModeActive()?' checked':'')+'><span class="bank-fee-switch-track" aria-hidden="true"></span></span><span class="bank-fee-switch-state" aria-hidden="true">'+(isBankFeeModeActive()?'Sí':'No')+'</span><span>Comisiones</span></label></div></th>';
  $('thead').innerHTML='<tr><th colspan="'+columns+'" class="bank-side-title">Movimientos '+caption+' en el ERP</th><th colspan="'+columns+'" class="bank-side-title statement">Movimientos '+caption+' del extracto bancario</th></tr><tr>'+selectHeader+'<th>Estado</th><th>Fecha</th><th>Referencia</th><th>Nota del ERP</th><th class="number">Monto</th>'+bankSelectHeader+'<th>Estado</th><th>Fecha banco</th><th>Referencia</th><th>Nota del extracto</th><th class="number">Monto</th></tr>';
