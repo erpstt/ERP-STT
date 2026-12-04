@@ -809,26 +809,22 @@ const _hoisted_393 = {
 }
 const _hoisted_394 = { class: "invoice-void-file-picker" }
 const _hoisted_395 = ["disabled"]
-const _hoisted_396 = {
-  key: 0,
-  class: "invoice-void-selected-file"
-}
-const _hoisted_397 = ["disabled"]
-const _hoisted_398 = { class: "invoice-void-acknowledgement" }
-const _hoisted_399 = { class: "invoice-void-switch" }
-const _hoisted_400 = ["disabled"]
-const _hoisted_401 = {
+const _hoisted_396 = ["disabled", "onClick"]
+const _hoisted_397 = { class: "invoice-void-acknowledgement" }
+const _hoisted_398 = { class: "invoice-void-switch" }
+const _hoisted_399 = ["disabled"]
+const _hoisted_400 = {
   key: 0,
   class: "invoice-void-progress",
   role: "status"
 }
-const _hoisted_402 = { class: "invoice-void-actions" }
+const _hoisted_401 = { class: "invoice-void-actions" }
+const _hoisted_402 = ["disabled"]
 const _hoisted_403 = ["disabled"]
-const _hoisted_404 = ["disabled"]
 
 export function render(_ctx, _cache) {
   return (!_ctx.sessionReady)
-    ? (_openBlock(), _createElementBlock("div", _hoisted_1, [...(_cache[121] || (_cache[121] = [
+    ? (_openBlock(), _createElementBlock("div", _hoisted_1, [...(_cache[120] || (_cache[120] = [
         _createElementVNode("span", { class: "brand gentia-brand gentia-brand-loading" }, [
           _createElementVNode("img", {
             src: "/gentia-logo.svg",
@@ -842,7 +838,7 @@ export function render(_ctx, _cache) {
     : (!_ctx.authenticated)
       ? (_openBlock(), _createElementBlock("main", _hoisted_2, [
           _createElementVNode("section", _hoisted_3, [
-            _cache[123] || (_cache[123] = _createElementVNode("div", { class: "brand-top" }, [
+            _cache[122] || (_cache[122] = _createElementVNode("div", { class: "brand-top" }, [
               _createElementVNode("span", { class: "brand gentia-brand gentia-brand-hero" }, [
                 _createElementVNode("img", {
                   src: "/gentia-logo-reversed.svg",
@@ -865,7 +861,7 @@ export function render(_ctx, _cache) {
                     }, null, 8 /* PROPS */, _hoisted_6)
                   ]))
                 : (_openBlock(), _createElementBlock("img", _hoisted_7)),
-              _cache[122] || (_cache[122] = _createElementVNode("div", { class: "login-video-branding" }, [
+              _cache[121] || (_cache[121] = _createElementVNode("div", { class: "login-video-branding" }, [
                 _createElementVNode("span", { class: "login-video-label" }, "Inteligencia operativa"),
                 _createElementVNode("span", { class: "login-video-live" }, [
                   _createElementVNode("i"),
@@ -873,7 +869,7 @@ export function render(_ctx, _cache) {
                 ])
               ], -1 /* CACHED */))
             ]),
-            _cache[124] || (_cache[124] = _createElementVNode("div", { class: "statement" }, [
+            _cache[123] || (_cache[123] = _createElementVNode("div", { class: "statement" }, [
               _createElementVNode("p", { class: "eyebrow" }, "OPERACIÓN CONECTADA"),
               _createElementVNode("h1", null, [
                 _createTextVNode("La claridad que tu operación"),
@@ -883,13 +879,13 @@ export function render(_ctx, _cache) {
               ]),
               _createElementVNode("p", { class: "statement-copy" }, "Tu gente. Tus agentes. Un solo sistema.")
             ], -1 /* CACHED */)),
-            _cache[125] || (_cache[125] = _createElementVNode("footer", null, [
+            _cache[124] || (_cache[124] = _createElementVNode("footer", null, [
               _createElementVNode("span", null, "© 2026 GENTIA")
             ], -1 /* CACHED */))
           ]),
           _createElementVNode("section", _hoisted_8, [
             _createElementVNode("div", _hoisted_9, [
-              _cache[157] || (_cache[157] = _createElementVNode("span", { class: "mobile-brand gentia-brand gentia-brand-mobile" }, [
+              _cache[156] || (_cache[156] = _createElementVNode("span", { class: "mobile-brand gentia-brand gentia-brand-mobile" }, [
                 _createElementVNode("img", {
                   src: "/gentia-wordmark.svg",
                   width: "380",
@@ -900,14 +896,14 @@ export function render(_ctx, _cache) {
               (_ctx.passwordRecovery.mode==='continue')
                 ? (_openBlock(), _createElementBlock(_Fragment, { key: 0 }, [
                     _createElementVNode("div", _hoisted_10, [
-                      _cache[126] || (_cache[126] = _createElementVNode("p", { class: "eyebrow" }, "VERIFICACIÓN SEGURA", -1 /* CACHED */)),
+                      _cache[125] || (_cache[125] = _createElementVNode("p", { class: "eyebrow" }, "VERIFICACIÓN SEGURA", -1 /* CACHED */)),
                       _createElementVNode("h2", null, _toDisplayString(_ctx.passwordRecovery.flow==='invitation' ? 'Confirma tu invitación.' : 'Confirma la recuperación.'), 1 /* TEXT */),
-                      _cache[127] || (_cache[127] = _createElementVNode("p", null, "Por seguridad, el enlace todavía no se ha utilizado. Continúa solo si solicitaste esta operación.", -1 /* CACHED */))
+                      _cache[126] || (_cache[126] = _createElementVNode("p", null, "Por seguridad, el enlace todavía no se ha utilizado. Continúa solo si solicitaste esta operación.", -1 /* CACHED */))
                     ]),
                     _createElementVNode("form", {
                       onSubmit: _cache[0] || (_cache[0] = _withModifiers((...args) => (_ctx.continuePasswordAccess && _ctx.continuePasswordAccess(...args)), ["prevent"]))
                     }, [
-                      _cache[129] || (_cache[129] = _createElementVNode("p", { class: "recovery-note" }, [
+                      _cache[128] || (_cache[128] = _createElementVNode("p", { class: "recovery-note" }, [
                         _createElementVNode("span", { "aria-hidden": "true" }, "●"),
                         _createTextVNode(" Esta confirmación evita que los verificadores automáticos de correo consuman el enlace antes que tú.")
                       ], -1 /* CACHED */)),
@@ -919,7 +915,7 @@ export function render(_ctx, _cache) {
                         disabled: _ctx.passwordRecovery.saving
                       }, [
                         _createElementVNode("span", null, _toDisplayString(_ctx.passwordRecovery.saving ? 'Verificando…' : (_ctx.passwordRecovery.flow==='invitation' ? 'Continuar con la activación' : 'Continuar con la recuperación')), 1 /* TEXT */),
-                        _cache[128] || (_cache[128] = _createElementVNode("b", null, "→", -1 /* CACHED */))
+                        _cache[127] || (_cache[127] = _createElementVNode("b", null, "→", -1 /* CACHED */))
                       ], 8 /* PROPS */, _hoisted_12)
                     ], 32 /* NEED_HYDRATION */),
                     _createElementVNode("button", {
@@ -931,18 +927,18 @@ export function render(_ctx, _cache) {
                 : (_ctx.passwordRecovery.mode==='request')
                   ? (_openBlock(), _createElementBlock(_Fragment, { key: 1 }, [
                       (!_ctx.passwordRecovery.sent)
-                        ? (_openBlock(), _createElementBlock("div", _hoisted_13, [...(_cache[130] || (_cache[130] = [
+                        ? (_openBlock(), _createElementBlock("div", _hoisted_13, [...(_cache[129] || (_cache[129] = [
                             _createElementVNode("p", { class: "eyebrow" }, "RECUPERACIÓN SEGURA", -1 /* CACHED */),
                             _createElementVNode("h2", null, "Recupera tu acceso.", -1 /* CACHED */),
                             _createElementVNode("p", null, "Ingresa tu correo corporativo. Si está registrado, recibirás un enlace de un solo uso para crear una nueva contraseña.", -1 /* CACHED */)
                           ]))]))
                         : (_openBlock(), _createElementBlock("div", _hoisted_14, [
-                            _cache[131] || (_cache[131] = _createElementVNode("span", {
+                            _cache[130] || (_cache[130] = _createElementVNode("span", {
                               class: "recovery-result-icon",
                               "aria-hidden": "true"
                             }, "✓", -1 /* CACHED */)),
-                            _cache[132] || (_cache[132] = _createElementVNode("p", { class: "eyebrow" }, "SOLICITUD RECIBIDA", -1 /* CACHED */)),
-                            _cache[133] || (_cache[133] = _createElementVNode("h2", null, "Revisa tu correo.", -1 /* CACHED */)),
+                            _cache[131] || (_cache[131] = _createElementVNode("p", { class: "eyebrow" }, "SOLICITUD RECIBIDA", -1 /* CACHED */)),
+                            _cache[132] || (_cache[132] = _createElementVNode("h2", null, "Revisa tu correo.", -1 /* CACHED */)),
                             _createElementVNode("p", null, _toDisplayString(_ctx.passwordRecovery.message), 1 /* TEXT */)
                           ])),
                       (!_ctx.passwordRecovery.sent)
@@ -950,9 +946,9 @@ export function render(_ctx, _cache) {
                             key: 2,
                             onSubmit: _cache[3] || (_cache[3] = _withModifiers((...args) => (_ctx.submitPasswordRecoveryRequest && _ctx.submitPasswordRecoveryRequest(...args)), ["prevent"]))
                           }, [
-                            _cache[137] || (_cache[137] = _createElementVNode("label", { for: "recovery-email" }, "Correo corporativo", -1 /* CACHED */)),
+                            _cache[136] || (_cache[136] = _createElementVNode("label", { for: "recovery-email" }, "Correo corporativo", -1 /* CACHED */)),
                             _createElementVNode("div", _hoisted_15, [
-                              _cache[134] || (_cache[134] = _createElementVNode("span", { class: "input-icon" }, "@", -1 /* CACHED */)),
+                              _cache[133] || (_cache[133] = _createElementVNode("span", { class: "input-icon" }, "@", -1 /* CACHED */)),
                               _withDirectives(_createElementVNode("input", {
                                 id: "recovery-email",
                                 "onUpdate:modelValue": _cache[2] || (_cache[2] = $event => ((_ctx.passwordRecovery.email) = $event)),
@@ -969,14 +965,14 @@ export function render(_ctx, _cache) {
                                 ]
                               ])
                             ]),
-                            _cache[138] || (_cache[138] = _createElementVNode("p", { class: "recovery-note" }, [
+                            _cache[137] || (_cache[137] = _createElementVNode("p", { class: "recovery-note" }, [
                               _createElementVNode("span", { "aria-hidden": "true" }, "●"),
                               _createTextVNode(" Por seguridad, siempre mostraremos la misma confirmación.")
                             ], -1 /* CACHED */)),
                             (_ctx.turnstileEnabled)
                               ? (_openBlock(), _createElementBlock("div", _hoisted_16, [
                                   _createElementVNode("div", _hoisted_17, null, 512 /* NEED_PATCH */),
-                                  _cache[135] || (_cache[135] = _createElementVNode("small", null, "Protección contra solicitudes automatizadas", -1 /* CACHED */))
+                                  _cache[134] || (_cache[134] = _createElementVNode("small", null, "Protección contra solicitudes automatizadas", -1 /* CACHED */))
                                 ]))
                               : _createCommentVNode("v-if", true),
                             (_ctx.passwordRecovery.error)
@@ -987,7 +983,7 @@ export function render(_ctx, _cache) {
                               disabled: _ctx.passwordRecovery.saving || (_ctx.turnstileEnabled && !_ctx.turnstileToken)
                             }, [
                               _createElementVNode("span", null, _toDisplayString(_ctx.passwordRecovery.saving ? 'Enviando enlace…' : 'Enviar enlace de recuperación'), 1 /* TEXT */),
-                              _cache[136] || (_cache[136] = _createElementVNode("b", null, "→", -1 /* CACHED */))
+                              _cache[135] || (_cache[135] = _createElementVNode("b", null, "→", -1 /* CACHED */))
                             ], 8 /* PROPS */, _hoisted_19)
                           ], 32 /* NEED_HYDRATION */))
                         : (_openBlock(), _createElementBlock("button", {
@@ -995,7 +991,7 @@ export function render(_ctx, _cache) {
                             type: "button",
                             class: "submit",
                             onClick: _cache[4] || (_cache[4] = (...args) => (_ctx.returnToLogin && _ctx.returnToLogin(...args)))
-                          }, [...(_cache[139] || (_cache[139] = [
+                          }, [...(_cache[138] || (_cache[138] = [
                             _createElementVNode("span", null, "Volver al inicio de sesión", -1 /* CACHED */),
                             _createElementVNode("b", null, "→", -1 /* CACHED */)
                           ]))])),
@@ -1018,9 +1014,9 @@ export function render(_ctx, _cache) {
                         _createElementVNode("form", {
                           onSubmit: _cache[9] || (_cache[9] = _withModifiers((...args) => (_ctx.submitPasswordRecoveryCompletion && _ctx.submitPasswordRecoveryCompletion(...args)), ["prevent"]))
                         }, [
-                          _cache[145] || (_cache[145] = _createElementVNode("label", { for: "recovery-new-password" }, "Nueva contraseña", -1 /* CACHED */)),
+                          _cache[144] || (_cache[144] = _createElementVNode("label", { for: "recovery-new-password" }, "Nueva contraseña", -1 /* CACHED */)),
                           _createElementVNode("div", _hoisted_22, [
-                            _cache[140] || (_cache[140] = _createElementVNode("span", { class: "input-icon lock" }, "⌁", -1 /* CACHED */)),
+                            _cache[139] || (_cache[139] = _createElementVNode("span", { class: "input-icon lock" }, "⌁", -1 /* CACHED */)),
                             _withDirectives(_createElementVNode("input", {
                               id: "recovery-new-password",
                               "onUpdate:modelValue": _cache[6] || (_cache[6] = $event => ((_ctx.passwordRecovery.newPassword) = $event)),
@@ -1040,12 +1036,12 @@ export function render(_ctx, _cache) {
                               onClick: _cache[7] || (_cache[7] = $event => (_ctx.passwordRecovery.showPassword=!_ctx.passwordRecovery.showPassword))
                             }, _toDisplayString(_ctx.passwordRecovery.showPassword ? '◌' : '◉'), 9 /* TEXT, PROPS */, _hoisted_24)
                           ]),
-                          _cache[146] || (_cache[146] = _createElementVNode("label", {
+                          _cache[145] || (_cache[145] = _createElementVNode("label", {
                             class: "recovery-confirm-label",
                             for: "recovery-confirmation"
                           }, "Confirmar nueva contraseña", -1 /* CACHED */)),
                           _createElementVNode("div", _hoisted_25, [
-                            _cache[141] || (_cache[141] = _createElementVNode("span", { class: "input-icon lock" }, "⌁", -1 /* CACHED */)),
+                            _cache[140] || (_cache[140] = _createElementVNode("span", { class: "input-icon lock" }, "⌁", -1 /* CACHED */)),
                             _withDirectives(_createElementVNode("input", {
                               id: "recovery-confirmation",
                               "onUpdate:modelValue": _cache[8] || (_cache[8] = $event => ((_ctx.passwordRecovery.confirmation) = $event)),
@@ -1060,11 +1056,11 @@ export function render(_ctx, _cache) {
                             ])
                           ]),
                           _createElementVNode("div", _hoisted_27, [
-                            _cache[142] || (_cache[142] = _createElementVNode("strong", null, "Requisitos de seguridad", -1 /* CACHED */)),
+                            _cache[141] || (_cache[141] = _createElementVNode("strong", null, "Requisitos de seguridad", -1 /* CACHED */)),
                             _createElementVNode("span", {
                               class: _normalizeClass({valid:_ctx.passwordRecovery.newPassword.length>=15})
                             }, "Al menos 15 caracteres", 2 /* CLASS */),
-                            _cache[143] || (_cache[143] = _createElementVNode("span", null, "No reutilizar una de las últimas 6 contraseñas", -1 /* CACHED */))
+                            _cache[142] || (_cache[142] = _createElementVNode("span", null, "No reutilizar una de las últimas 6 contraseñas", -1 /* CACHED */))
                           ]),
                           (_ctx.passwordRecovery.error)
                             ? (_openBlock(), _createElementBlock("p", _hoisted_28, _toDisplayString(_ctx.passwordRecovery.error), 1 /* TEXT */))
@@ -1074,14 +1070,14 @@ export function render(_ctx, _cache) {
                             disabled: _ctx.passwordRecovery.saving
                           }, [
                             _createElementVNode("span", null, _toDisplayString(_ctx.passwordRecovery.saving ? 'Protegiendo tu acceso…' : (_ctx.passwordRecovery.flow==='invitation' ? 'Crear contraseña y activar acceso' : 'Guardar nueva contraseña')), 1 /* TEXT */),
-                            _cache[144] || (_cache[144] = _createElementVNode("b", null, "→", -1 /* CACHED */))
+                            _cache[143] || (_cache[143] = _createElementVNode("b", null, "→", -1 /* CACHED */))
                           ], 8 /* PROPS */, _hoisted_29)
                         ], 32 /* NEED_HYDRATION */)
                       ], 64 /* STABLE_FRAGMENT */))
                     : (_ctx.passwordRecovery.mode==='success')
                       ? (_openBlock(), _createElementBlock(_Fragment, { key: 3 }, [
                           _createElementVNode("div", _hoisted_30, [
-                            _cache[147] || (_cache[147] = _createElementVNode("span", {
+                            _cache[146] || (_cache[146] = _createElementVNode("span", {
                               class: "recovery-result-icon",
                               "aria-hidden": "true"
                             }, "✓", -1 /* CACHED */)),
@@ -1093,13 +1089,13 @@ export function render(_ctx, _cache) {
                             type: "button",
                             class: "submit",
                             onClick: _cache[10] || (_cache[10] = (...args) => (_ctx.returnToLogin && _ctx.returnToLogin(...args)))
-                          }, [...(_cache[148] || (_cache[148] = [
+                          }, [...(_cache[147] || (_cache[147] = [
                             _createElementVNode("span", null, "Iniciar sesión", -1 /* CACHED */),
                             _createElementVNode("b", null, "→", -1 /* CACHED */)
                           ]))])
                         ], 64 /* STABLE_FRAGMENT */))
                       : (_openBlock(), _createElementBlock(_Fragment, { key: 4 }, [
-                          _cache[156] || (_cache[156] = _createElementVNode("div", { class: "heading" }, [
+                          _cache[155] || (_cache[155] = _createElementVNode("div", { class: "heading" }, [
                             _createElementVNode("p", { class: "eyebrow" }, "BIENVENIDO DE NUEVO"),
                             _createElementVNode("h2", null, "Ingresa a tu espacio."),
                             _createElementVNode("p", null, "Gestiona cada área de tu empresa desde un solo lugar.")
@@ -1107,9 +1103,9 @@ export function render(_ctx, _cache) {
                           _createElementVNode("form", {
                             onSubmit: _cache[16] || (_cache[16] = _withModifiers((...args) => (_ctx.signIn && _ctx.signIn(...args)), ["prevent"]))
                           }, [
-                            _cache[155] || (_cache[155] = _createElementVNode("label", { for: "email" }, "Correo corporativo", -1 /* CACHED */)),
+                            _cache[154] || (_cache[154] = _createElementVNode("label", { for: "email" }, "Correo corporativo", -1 /* CACHED */)),
                             _createElementVNode("div", _hoisted_32, [
-                              _cache[149] || (_cache[149] = _createElementVNode("span", { class: "input-icon" }, "@", -1 /* CACHED */)),
+                              _cache[148] || (_cache[148] = _createElementVNode("span", { class: "input-icon" }, "@", -1 /* CACHED */)),
                               _withDirectives(_createElementVNode("input", {
                                 id: "email",
                                 "onUpdate:modelValue": _cache[11] || (_cache[11] = $event => ((_ctx.email) = $event)),
@@ -1121,7 +1117,7 @@ export function render(_ctx, _cache) {
                               ])
                             ]),
                             _createElementVNode("div", _hoisted_33, [
-                              _cache[150] || (_cache[150] = _createElementVNode("label", { for: "password" }, "Contraseña", -1 /* CACHED */)),
+                              _cache[149] || (_cache[149] = _createElementVNode("label", { for: "password" }, "Contraseña", -1 /* CACHED */)),
                               _createElementVNode("a", {
                                 href: "#",
                                 onClick: _cache[12] || (_cache[12] = _withModifiers((...args) => (_ctx.requestPasswordHelp && _ctx.requestPasswordHelp(...args)), ["prevent"]))
@@ -1151,14 +1147,14 @@ export function render(_ctx, _cache) {
                                 }, null, 512 /* NEED_PATCH */), [
                                   [_vModelCheckbox, _ctx.rememberMe]
                                 ]),
-                                _cache[151] || (_cache[151] = _createElementVNode("span", null, null, -1 /* CACHED */)),
-                                _cache[152] || (_cache[152] = _createTextVNode("Recordarme", -1 /* CACHED */))
+                                _cache[150] || (_cache[150] = _createElementVNode("span", null, null, -1 /* CACHED */)),
+                                _cache[151] || (_cache[151] = _createTextVNode("Recordarme", -1 /* CACHED */))
                               ])
                             ]),
                             (_ctx.turnstileEnabled)
                               ? (_openBlock(), _createElementBlock("div", _hoisted_38, [
                                   _createElementVNode("div", _hoisted_39, null, 512 /* NEED_PATCH */),
-                                  _cache[153] || (_cache[153] = _createElementVNode("small", null, "Protección contra accesos automatizados", -1 /* CACHED */))
+                                  _cache[152] || (_cache[152] = _createElementVNode("small", null, "Protección contra accesos automatizados", -1 /* CACHED */))
                                 ]))
                               : _createCommentVNode("v-if", true),
                             _createElementVNode("p", _hoisted_40, _toDisplayString(_ctx.formError), 1 /* TEXT */),
@@ -1167,7 +1163,7 @@ export function render(_ctx, _cache) {
                               disabled: _ctx.isSubmitting || (_ctx.turnstileEnabled && !_ctx.turnstileToken)
                             }, [
                               _createElementVNode("span", null, _toDisplayString(_ctx.isSubmitting ? 'Verificando acceso…' : 'Ingresar a GENTIA'), 1 /* TEXT */),
-                              _cache[154] || (_cache[154] = _createElementVNode("b", null, "→", -1 /* CACHED */))
+                              _cache[153] || (_cache[153] = _createElementVNode("b", null, "→", -1 /* CACHED */))
                             ], 8 /* PROPS */, _hoisted_41)
                           ], 32 /* NEED_HYDRATION */)
                         ], 64 /* STABLE_FRAGMENT */))
@@ -1177,9 +1173,9 @@ export function render(_ctx, _cache) {
       : (_ctx.selectingCompany)
         ? (_openBlock(), _createElementBlock("main", _hoisted_42, [
             _createElementVNode("section", _hoisted_43, [
-              _cache[160] || (_cache[160] = _createStaticVNode("<header class=\"company-picker-brand\"><span class=\"brand gentia-brand gentia-brand-picker\"><img src=\"/gentia-wordmark.svg\" width=\"380\" height=\"124\" alt=\"GENTIA\"></span><span class=\"company-access-badge\"><i></i>Acceso seguro</span></header><div class=\"company-picker-heading\"><span class=\"company-picker-icon\" aria-hidden=\"true\">⌂</span><div><p class=\"eyebrow\">ACCESO POR EMPRESA</p><h1 id=\"company-picker-title\">¿En cuál empresa deseas trabajar?</h1><p>Selecciona el espacio empresarial que deseas administrar durante esta sesión.</p></div></div>", 2)),
+              _cache[159] || (_cache[159] = _createStaticVNode("<header class=\"company-picker-brand\"><span class=\"brand gentia-brand gentia-brand-picker\"><img src=\"/gentia-wordmark.svg\" width=\"380\" height=\"124\" alt=\"GENTIA\"></span><span class=\"company-access-badge\"><i></i>Acceso seguro</span></header><div class=\"company-picker-heading\"><span class=\"company-picker-icon\" aria-hidden=\"true\">⌂</span><div><p class=\"eyebrow\">ACCESO POR EMPRESA</p><h1 id=\"company-picker-title\">¿En cuál empresa deseas trabajar?</h1><p>Selecciona el espacio empresarial que deseas administrar durante esta sesión.</p></div></div>", 2)),
               _createElementVNode("div", _hoisted_44, [
-                _cache[158] || (_cache[158] = _createElementVNode("strong", null, "Empresas disponibles", -1 /* CACHED */)),
+                _cache[157] || (_cache[157] = _createElementVNode("strong", null, "Empresas disponibles", -1 /* CACHED */)),
                 _createElementVNode("span", null, _toDisplayString(_ctx.companies.length) + " asignadas", 1 /* TEXT */)
               ]),
               _createElementVNode("div", _hoisted_45, [
@@ -1201,7 +1197,7 @@ export function render(_ctx, _cache) {
               ]),
               _createElementVNode("p", _hoisted_50, _toDisplayString(_ctx.companyError), 1 /* TEXT */),
               _createElementVNode("footer", _hoisted_51, [
-                _cache[159] || (_cache[159] = _createElementVNode("span", null, [
+                _cache[158] || (_cache[158] = _createElementVNode("span", null, [
                   _createElementVNode("i", null, "✓"),
                   _createTextVNode(" Solo verás información de la empresa seleccionada")
                 ], -1 /* CACHED */)),
@@ -1236,7 +1232,7 @@ export function render(_ctx, _cache) {
               tabindex: "-1",
               "aria-label": "Menú de módulos"
             }, [
-              _cache[165] || (_cache[165] = _createElementVNode("span", { class: "brand gentia-brand gentia-brand-sidebar" }, [
+              _cache[164] || (_cache[164] = _createElementVNode("span", { class: "brand gentia-brand gentia-brand-sidebar" }, [
                 _createElementVNode("img", {
                   src: "/gentia-wordmark-reversed.svg",
                   width: "380",
@@ -1251,7 +1247,7 @@ export function render(_ctx, _cache) {
                 onClick: _cache[19] || (_cache[19] = (...args) => (_ctx.closeMobileSidebar && _ctx.closeMobileSidebar(...args)))
               }, "×"),
               _createElementVNode("nav", _hoisted_53, [
-                _cache[162] || (_cache[162] = _createElementVNode("p", null, "MÓDULOS", -1 /* CACHED */)),
+                _cache[161] || (_cache[161] = _createElementVNode("p", null, "MÓDULOS", -1 /* CACHED */)),
                 (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.visibleModules, (module) => {
                   return (_openBlock(), _createElementBlock(_Fragment, {
                     key: module.name
@@ -1282,7 +1278,7 @@ export function render(_ctx, _cache) {
                               class: _normalizeClass({active:_ctx.currentSection===child}),
                               onClick: _withModifiers($event => (_ctx.navigateChild(module.name, child)), ["prevent"])
                             }, [
-                              _cache[161] || (_cache[161] = _createElementVNode("span", null, null, -1 /* CACHED */)),
+                              _cache[160] || (_cache[160] = _createElementVNode("span", null, null, -1 /* CACHED */)),
                               _createTextVNode(_toDisplayString(child), 1 /* TEXT */)
                             ], 10 /* CLASS, PROPS */, _hoisted_58))
                           }), 128 /* KEYED_FRAGMENT */))
@@ -1294,13 +1290,13 @@ export function render(_ctx, _cache) {
               _createElementVNode("div", _hoisted_59, [
                 _createElementVNode("button", {
                   onClick: _cache[20] || (_cache[20] = $event => {_ctx.closeMobileSidebar(); _ctx.openPasswordDialog()})
-                }, [...(_cache[163] || (_cache[163] = [
+                }, [...(_cache[162] || (_cache[162] = [
                   _createElementVNode("span", null, "⚿", -1 /* CACHED */),
                   _createTextVNode("Cambiar contraseña", -1 /* CACHED */)
                 ]))]),
                 _createElementVNode("button", {
                   onClick: _cache[21] || (_cache[21] = (...args) => (_ctx.logout && _ctx.logout(...args)))
-                }, [...(_cache[164] || (_cache[164] = [
+                }, [...(_cache[163] || (_cache[163] = [
                   _createElementVNode("span", null, "↪", -1 /* CACHED */),
                   _createTextVNode("Cerrar sesión", -1 /* CACHED */)
                 ]))])
@@ -1321,12 +1317,12 @@ export function render(_ctx, _cache) {
                   title: _ctx.sidebarExpanded?'Ocultar menú de módulos':'Mostrar menú de módulos',
                   onClick: _cache[22] || (_cache[22] = (...args) => (_ctx.toggleSidebar && _ctx.toggleSidebar(...args)))
                 }, [
-                  _cache[166] || (_cache[166] = _createElementVNode("span", { "aria-hidden": "true" }, "☰", -1 /* CACHED */)),
+                  _cache[165] || (_cache[165] = _createElementVNode("span", { "aria-hidden": "true" }, "☰", -1 /* CACHED */)),
                   _createElementVNode("span", _hoisted_63, _toDisplayString(_ctx.sidebarExpanded?'Ocultar menú':'Mostrar menú'), 1 /* TEXT */)
                 ], 8 /* PROPS */, _hoisted_62),
                 _createElementVNode("nav", _hoisted_64, [
-                  _cache[168] || (_cache[168] = _createElementVNode("span", { class: "breadcrumb-root" }, "Espacio de trabajo", -1 /* CACHED */)),
-                  _cache[169] || (_cache[169] = _createElementVNode("span", {
+                  _cache[167] || (_cache[167] = _createElementVNode("span", { class: "breadcrumb-root" }, "Espacio de trabajo", -1 /* CACHED */)),
+                  _cache[168] || (_cache[168] = _createElementVNode("span", {
                     class: "breadcrumb-root breadcrumb-separator",
                     "aria-hidden": "true"
                   }, "›", -1 /* CACHED */)),
@@ -1342,7 +1338,7 @@ export function render(_ctx, _cache) {
                     : (_openBlock(), _createElementBlock("strong", _hoisted_66, _toDisplayString(_ctx.currentModule), 1 /* TEXT */)),
                   (_ctx.currentSection !== _ctx.currentModule)
                     ? (_openBlock(), _createElementBlock(_Fragment, { key: 2 }, [
-                        _cache[167] || (_cache[167] = _createElementVNode("span", {
+                        _cache[166] || (_cache[166] = _createElementVNode("span", {
                           class: "breadcrumb-separator",
                           "aria-hidden": "true"
                         }, "›", -1 /* CACHED */)),
@@ -1366,7 +1362,7 @@ export function render(_ctx, _cache) {
                             _createElementVNode("small", null, _toDisplayString(_ctx.t('core.header.activeCompany',{},'EMPRESA ACTIVA')), 1 /* TEXT */),
                             _createElementVNode("strong", _hoisted_73, _toDisplayString(_ctx.activeCompany?.name), 1 /* TEXT */)
                           ]),
-                          _cache[170] || (_cache[170] = _createElementVNode("span", { class: "role-chevron" }, "⌄", -1 /* CACHED */))
+                          _cache[169] || (_cache[169] = _createElementVNode("span", { class: "role-chevron" }, "⌄", -1 /* CACHED */))
                         ], 8 /* PROPS */, _hoisted_70),
                         _createElementVNode("div", _hoisted_74, [
                           _createElementVNode("div", _hoisted_75, [
@@ -1409,7 +1405,7 @@ export function render(_ctx, _cache) {
                           "aria-label": _ctx.t('core.header.changeRole',{},'Cambiar rol')+': '+_ctx.activeRole?.name,
                           title: _ctx.activeRole?.name
                         }, [
-                          _cache[171] || (_cache[171] = _createElementVNode("span", {
+                          _cache[170] || (_cache[170] = _createElementVNode("span", {
                             class: "role-badge",
                             "aria-hidden": "true"
                           }, "✓", -1 /* CACHED */)),
@@ -1417,7 +1413,7 @@ export function render(_ctx, _cache) {
                             _createElementVNode("small", null, _toDisplayString(_ctx.t('core.header.activeRole',{},'ROL ACTIVO')), 1 /* TEXT */),
                             _createElementVNode("strong", _hoisted_86, _toDisplayString(_ctx.activeRole?.name), 1 /* TEXT */)
                           ]),
-                          _cache[172] || (_cache[172] = _createElementVNode("span", {
+                          _cache[171] || (_cache[171] = _createElementVNode("span", {
                             class: "role-chevron",
                             "aria-hidden": "true"
                           }, "⌄", -1 /* CACHED */))
@@ -1451,7 +1447,7 @@ export function render(_ctx, _cache) {
                         title: _ctx.activeRole?.name,
                         "aria-label": 'Rol activo: '+_ctx.activeRole?.name
                       }, [
-                        _cache[173] || (_cache[173] = _createElementVNode("span", {
+                        _cache[172] || (_cache[172] = _createElementVNode("span", {
                           class: "role-badge",
                           "aria-hidden": "true"
                         }, "✓", -1 /* CACHED */)),
@@ -1469,7 +1465,7 @@ export function render(_ctx, _cache) {
                         _createElementVNode("small", null, _toDisplayString(_ctx.t('core.header.language',{},'IDIOMA')), 1 /* TEXT */),
                         _createElementVNode("strong", _hoisted_99, _toDisplayString(_ctx.currentLanguage.name), 1 /* TEXT */)
                       ]),
-                      _cache[174] || (_cache[174] = _createElementVNode("span", {
+                      _cache[173] || (_cache[173] = _createElementVNode("span", {
                         class: "role-chevron",
                         "aria-hidden": "true"
                       }, "⌄", -1 /* CACHED */))
@@ -1509,7 +1505,7 @@ export function render(_ctx, _cache) {
                           "aria-label": 'Volver al listado de '+_ctx.activeCatalog.title,
                           title: 'Volver al listado de '+_ctx.activeCatalog.title,
                           onClick: _cache[24] || (_cache[24] = $event => (_ctx.closeWorkspace()))
-                        }, [...(_cache[175] || (_cache[175] = [
+                        }, [...(_cache[174] || (_cache[174] = [
                           _createElementVNode("span", { "aria-hidden": "true" }, "←", -1 /* CACHED */),
                           _createElementVNode("span", { class: "shell-list-return-copy" }, "Listado", -1 /* CACHED */)
                         ]))], 8 /* PROPS */, _hoisted_107))
@@ -1523,7 +1519,7 @@ export function render(_ctx, _cache) {
                           "aria-label": _ctx.workspaceUrl?'Actualizar pantalla':'Actualizar listado',
                           title: _ctx.workspaceUrl?'Actualizar pantalla':'Actualizar listado',
                           onClick: _cache[25] || (_cache[25] = (...args) => (_ctx.refreshShellView && _ctx.refreshShellView(...args)))
-                        }, [...(_cache[176] || (_cache[176] = [
+                        }, [...(_cache[175] || (_cache[175] = [
                           _createElementVNode("span", { "aria-hidden": "true" }, "↻", -1 /* CACHED */)
                         ]))], 8 /* PROPS */, _hoisted_108))
                       : _createCommentVNode("v-if", true),
@@ -1548,7 +1544,7 @@ export function render(_ctx, _cache) {
                 : (_openBlock(), _createElementBlock("div", _hoisted_112, [
                     (!_ctx.activeCatalog)
                       ? (_openBlock(), _createElementBlock("section", _hoisted_113, [
-                          _cache[179] || (_cache[179] = _createElementVNode("div", {
+                          _cache[178] || (_cache[178] = _createElementVNode("div", {
                             class: "gentia-header-logo",
                             "aria-hidden": "true"
                           }, [
@@ -1564,14 +1560,14 @@ export function render(_ctx, _cache) {
                             innerHTML: _ctx.activeModuleIcon
                           }, null, 8 /* PROPS */, _hoisted_114),
                           _createElementVNode("div", _hoisted_115, [
-                            _cache[177] || (_cache[177] = _createElementVNode("p", { class: "eyebrow" }, "MÓDULO", -1 /* CACHED */)),
+                            _cache[176] || (_cache[176] = _createElementVNode("p", { class: "eyebrow" }, "MÓDULO", -1 /* CACHED */)),
                             _createElementVNode("h1", null, _toDisplayString(_ctx.currentModule), 1 /* TEXT */),
-                            _cache[178] || (_cache[178] = _createElementVNode("p", { class: "dashboard-copy" }, "Selecciona una opción del módulo para comenzar a trabajar.", -1 /* CACHED */))
+                            _cache[177] || (_cache[177] = _createElementVNode("p", { class: "dashboard-copy" }, "Selecciona una opción del módulo para comenzar a trabajar.", -1 /* CACHED */))
                           ])
                         ]))
                       : (_openBlock(), _createElementBlock("section", _hoisted_116, [
                           _createElementVNode("div", _hoisted_117, [
-                            _cache[194] || (_cache[194] = _createElementVNode("div", {
+                            _cache[193] || (_cache[193] = _createElementVNode("div", {
                               class: "gentia-header-logo",
                               "aria-hidden": "true"
                             }, [
@@ -1611,7 +1607,7 @@ export function render(_ctx, _cache) {
                                       title: 'Descargar '+_ctx.activeCatalog.title+' en CSV',
                                       onClick: _cache[27] || (_cache[27] = $event => (_ctx.downloadOrganizationCatalog('csv')))
                                     }, [
-                                      _cache[180] || (_cache[180] = _createElementVNode("span", null, "↓", -1 /* CACHED */)),
+                                      _cache[179] || (_cache[179] = _createElementVNode("span", null, "↓", -1 /* CACHED */)),
                                       _createTextVNode(" " + _toDisplayString(_ctx.costCenterExporting==='csv' ? 'Preparando…' : 'CSV'), 1 /* TEXT */)
                                     ], 8 /* PROPS */, _hoisted_126),
                                     _createElementVNode("button", {
@@ -1621,7 +1617,7 @@ export function render(_ctx, _cache) {
                                       title: 'Descargar '+_ctx.activeCatalog.title+' en Excel',
                                       onClick: _cache[28] || (_cache[28] = $event => (_ctx.downloadOrganizationCatalog('xlsx')))
                                     }, [
-                                      _cache[181] || (_cache[181] = _createElementVNode("span", null, "↓", -1 /* CACHED */)),
+                                      _cache[180] || (_cache[180] = _createElementVNode("span", null, "↓", -1 /* CACHED */)),
                                       _createTextVNode(" " + _toDisplayString(_ctx.costCenterExporting==='xlsx' ? 'Preparando…' : 'Excel'), 1 /* TEXT */)
                                     ], 8 /* PROPS */, _hoisted_127)
                                   ], 8 /* PROPS */, _hoisted_125))
@@ -1640,7 +1636,7 @@ export function render(_ctx, _cache) {
                                       title: 'Descargar '+_ctx.activeCatalog.title+' en CSV para '+(_ctx.activeCompany?.name || 'la subsidiaria activa'),
                                       onClick: _cache[29] || (_cache[29] = $event => (_ctx.downloadEntityCatalog('csv')))
                                     }, [
-                                      _cache[182] || (_cache[182] = _createElementVNode("span", null, "↓", -1 /* CACHED */)),
+                                      _cache[181] || (_cache[181] = _createElementVNode("span", null, "↓", -1 /* CACHED */)),
                                       _createTextVNode(" " + _toDisplayString(_ctx.entityExporting==='csv' ? 'Preparando…' : 'CSV'), 1 /* TEXT */)
                                     ], 8 /* PROPS */, _hoisted_129),
                                     _createElementVNode("button", {
@@ -1650,7 +1646,7 @@ export function render(_ctx, _cache) {
                                       title: 'Descargar '+_ctx.activeCatalog.title+' en Excel para '+(_ctx.activeCompany?.name || 'la subsidiaria activa'),
                                       onClick: _cache[30] || (_cache[30] = $event => (_ctx.downloadEntityCatalog('xlsx')))
                                     }, [
-                                      _cache[183] || (_cache[183] = _createElementVNode("span", null, "↓", -1 /* CACHED */)),
+                                      _cache[182] || (_cache[182] = _createElementVNode("span", null, "↓", -1 /* CACHED */)),
                                       _createTextVNode(" " + _toDisplayString(_ctx.entityExporting==='xlsx' ? 'Preparando…' : 'Excel'), 1 /* TEXT */)
                                     ], 8 /* PROPS */, _hoisted_130),
                                     _createElementVNode("button", {
@@ -1660,14 +1656,14 @@ export function render(_ctx, _cache) {
                                       title: 'Descargar '+_ctx.activeCatalog.title+' en PDF para '+(_ctx.activeCompany?.name || 'la subsidiaria activa'),
                                       onClick: _cache[31] || (_cache[31] = $event => (_ctx.downloadEntityCatalog('pdf')))
                                     }, [
-                                      _cache[184] || (_cache[184] = _createElementVNode("span", null, "↓", -1 /* CACHED */)),
+                                      _cache[183] || (_cache[183] = _createElementVNode("span", null, "↓", -1 /* CACHED */)),
                                       _createTextVNode(" " + _toDisplayString(_ctx.entityExporting==='pdf' ? 'Preparando…' : 'PDF'), 1 /* TEXT */)
                                     ], 8 /* PROPS */, _hoisted_131)
                                   ], 8 /* PROPS */, _hoisted_128))
                                 : _createCommentVNode("v-if", true),
                               (_ctx.activeCatalog.slug==='exchange-rates' && _ctx.exchangeRateActions.length)
                                 ? (_openBlock(), _createElementBlock("details", _hoisted_132, [
-                                    _cache[185] || (_cache[185] = _createElementVNode("summary", {
+                                    _cache[184] || (_cache[184] = _createElementVNode("summary", {
                                       class: "new-record",
                                       "aria-label": "Consultar tasa de cambio",
                                       title: "Consultar y actualizar tipos de cambio"
@@ -1711,37 +1707,37 @@ export function render(_ctx, _cache) {
                                   }, "Importar CSV"))
                                 : _createCommentVNode("v-if", true),
                               (_ctx.canCurrentAction('create')&&_ctx.activeCatalog.slug==='supplier-credit-notes')
-                                ? (_openBlock(), _createElementBlock("a", _hoisted_135, [...(_cache[186] || (_cache[186] = [
+                                ? (_openBlock(), _createElementBlock("a", _hoisted_135, [...(_cache[185] || (_cache[185] = [
                                     _createElementVNode("span", null, "＋", -1 /* CACHED */),
                                     _createTextVNode(" Crear nota de crédito", -1 /* CACHED */)
                                   ]))]))
                                 : _createCommentVNode("v-if", true),
                               (_ctx.canCurrentAction('create')&&_ctx.activeCatalog.slug==='credit-notes')
-                                ? (_openBlock(), _createElementBlock("a", _hoisted_136, [...(_cache[187] || (_cache[187] = [
+                                ? (_openBlock(), _createElementBlock("a", _hoisted_136, [...(_cache[186] || (_cache[186] = [
                                     _createElementVNode("span", null, "＋", -1 /* CACHED */),
                                     _createTextVNode(" Crear nota de crédito", -1 /* CACHED */)
                                   ]))]))
                                 : _createCommentVNode("v-if", true),
                               (_ctx.canCurrentAction('create')&&_ctx.activeCatalog.slug==='supplier-invoices')
-                                ? (_openBlock(), _createElementBlock("a", _hoisted_137, [...(_cache[188] || (_cache[188] = [
+                                ? (_openBlock(), _createElementBlock("a", _hoisted_137, [...(_cache[187] || (_cache[187] = [
                                     _createElementVNode("span", null, "↑", -1 /* CACHED */),
                                     _createTextVNode(" Carga masiva · Excel", -1 /* CACHED */)
                                   ]))]))
                                 : _createCommentVNode("v-if", true),
                               (_ctx.canCurrentAction('create')&&_ctx.activeCatalog.slug==='invoices'&&_ctx.currentModule==='Ventas')
-                                ? (_openBlock(), _createElementBlock("a", _hoisted_138, [...(_cache[189] || (_cache[189] = [
+                                ? (_openBlock(), _createElementBlock("a", _hoisted_138, [...(_cache[188] || (_cache[188] = [
                                     _createElementVNode("span", null, "＋", -1 /* CACHED */),
                                     _createTextVNode(" Crear factura", -1 /* CACHED */)
                                   ]))]))
                                 : _createCommentVNode("v-if", true),
                               (_ctx.canCurrentAction('create')&&_ctx.activeCatalog.slug==='supplier-debit-notes')
-                                ? (_openBlock(), _createElementBlock("a", _hoisted_139, [...(_cache[190] || (_cache[190] = [
+                                ? (_openBlock(), _createElementBlock("a", _hoisted_139, [...(_cache[189] || (_cache[189] = [
                                     _createElementVNode("span", null, "＋", -1 /* CACHED */),
                                     _createTextVNode(" Crear nota de débito", -1 /* CACHED */)
                                   ]))]))
                                 : _createCommentVNode("v-if", true),
                               (_ctx.canCurrentAction('create')&&_ctx.activeCatalog.slug==='debit-notes')
-                                ? (_openBlock(), _createElementBlock("a", _hoisted_140, [...(_cache[191] || (_cache[191] = [
+                                ? (_openBlock(), _createElementBlock("a", _hoisted_140, [...(_cache[190] || (_cache[190] = [
                                     _createElementVNode("span", null, "＋", -1 /* CACHED */),
                                     _createTextVNode(" Crear nota de débito", -1 /* CACHED */)
                                   ]))]))
@@ -1760,7 +1756,7 @@ export function render(_ctx, _cache) {
                                     key: 12,
                                     class: "new-record",
                                     onClick: _cache[35] || (_cache[35] = $event => (_ctx.openRecordForm()))
-                                  }, [...(_cache[192] || (_cache[192] = [
+                                  }, [...(_cache[191] || (_cache[191] = [
                                     _createElementVNode("span", null, "＋", -1 /* CACHED */),
                                     _createTextVNode(" Asignar empresas", -1 /* CACHED */)
                                   ]))]))
@@ -1771,7 +1767,7 @@ export function render(_ctx, _cache) {
                                     class: "new-record",
                                     onClick: _cache[36] || (_cache[36] = $event => (_ctx.openRecordForm()))
                                   }, [
-                                    _cache[193] || (_cache[193] = _createElementVNode("span", null, "＋", -1 /* CACHED */)),
+                                    _cache[192] || (_cache[192] = _createElementVNode("span", null, "＋", -1 /* CACHED */)),
                                     _createTextVNode(" Crear " + _toDisplayString(_ctx.activeCatalog.singular), 1 /* TEXT */)
                                   ]))
                                 : _createCommentVNode("v-if", true)
@@ -1783,7 +1779,7 @@ export function render(_ctx, _cache) {
                             (!_ctx.activeCatalog.auditRawRestricted)
                               ? (_openBlock(), _createElementBlock("div", _hoisted_141, [
                                   _createElementVNode("div", _hoisted_142, [
-                                    _cache[195] || (_cache[195] = _createElementVNode("span", null, "⌕", -1 /* CACHED */)),
+                                    _cache[194] || (_cache[194] = _createElementVNode("span", null, "⌕", -1 /* CACHED */)),
                                     _withDirectives(_createElementVNode("input", {
                                       "onUpdate:modelValue": _cache[37] || (_cache[37] = $event => ((_ctx.search) = $event)),
                                       placeholder: _ctx.bankStatementCatalog?'Buscar fecha, cuenta o banco':_ctx.activeCatalog?.slug==='exchange-rates'?'Buscar moneda destino o fecha efectiva':'Buscar en el catálogo',
@@ -1798,7 +1794,7 @@ export function render(_ctx, _cache) {
                             (_ctx.activeCatalog?.slug==='journals')
                               ? (_openBlock(), _createElementBlock("div", _hoisted_145, [
                                   _createElementVNode("label", null, [
-                                    _cache[196] || (_cache[196] = _createElementVNode("span", null, "Fecha desde", -1 /* CACHED */)),
+                                    _cache[195] || (_cache[195] = _createElementVNode("span", null, "Fecha desde", -1 /* CACHED */)),
                                     _withDirectives(_createElementVNode("input", {
                                       type: "date",
                                       "onUpdate:modelValue": _cache[38] || (_cache[38] = $event => ((_ctx.journalFilters.from) = $event)),
@@ -1808,7 +1804,7 @@ export function render(_ctx, _cache) {
                                     ])
                                   ]),
                                   _createElementVNode("label", null, [
-                                    _cache[197] || (_cache[197] = _createElementVNode("span", null, "Fecha hasta", -1 /* CACHED */)),
+                                    _cache[196] || (_cache[196] = _createElementVNode("span", null, "Fecha hasta", -1 /* CACHED */)),
                                     _withDirectives(_createElementVNode("input", {
                                       type: "date",
                                       "onUpdate:modelValue": _cache[39] || (_cache[39] = $event => ((_ctx.journalFilters.to) = $event)),
@@ -1819,7 +1815,7 @@ export function render(_ctx, _cache) {
                                     ])
                                   ]),
                                   _createElementVNode("label", null, [
-                                    _cache[198] || (_cache[198] = _createElementVNode("span", null, "N?mero de asiento", -1 /* CACHED */)),
+                                    _cache[197] || (_cache[197] = _createElementVNode("span", null, "N?mero de asiento", -1 /* CACHED */)),
                                     _withDirectives(_createElementVNode("input", {
                                       "onUpdate:modelValue": _cache[40] || (_cache[40] = $event => ((_ctx.journalFilters.journal_number) = $event)),
                                       placeholder: "N?mero completo o parcial",
@@ -1837,7 +1833,7 @@ export function render(_ctx, _cache) {
                                         "onUpdate:modelValue": $event => ((_ctx.journalFilters[filter.key]) = $event),
                                         disabled: _ctx.tableLoading
                                       }, [
-                                        _cache[199] || (_cache[199] = _createElementVNode("option", { value: "" }, "Todos", -1 /* CACHED */)),
+                                        _cache[198] || (_cache[198] = _createElementVNode("option", { value: "" }, "Todos", -1 /* CACHED */)),
                                         (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.journalFilterOptions[filter.key], (option) => {
                                           return (_openBlock(), _createElementBlock("option", {
                                             key: option.value,
@@ -1863,7 +1859,7 @@ export function render(_ctx, _cache) {
                             (_ctx.invoiceCatalogSortingEnabled)
                               ? (_openBlock(), _createElementBlock("div", _hoisted_153, [
                                   _createElementVNode("label", null, [
-                                    _cache[200] || (_cache[200] = _createElementVNode("span", null, "Emisión desde", -1 /* CACHED */)),
+                                    _cache[199] || (_cache[199] = _createElementVNode("span", null, "Emisión desde", -1 /* CACHED */)),
                                     _withDirectives(_createElementVNode("input", {
                                       type: "date",
                                       "onUpdate:modelValue": _cache[42] || (_cache[42] = $event => ((_ctx.invoiceCatalogFilters.from) = $event)),
@@ -1873,7 +1869,7 @@ export function render(_ctx, _cache) {
                                     ])
                                   ]),
                                   _createElementVNode("label", null, [
-                                    _cache[201] || (_cache[201] = _createElementVNode("span", null, "Emisión hasta", -1 /* CACHED */)),
+                                    _cache[200] || (_cache[200] = _createElementVNode("span", null, "Emisión hasta", -1 /* CACHED */)),
                                     _withDirectives(_createElementVNode("input", {
                                       type: "date",
                                       "onUpdate:modelValue": _cache[43] || (_cache[43] = $event => ((_ctx.invoiceCatalogFilters.to) = $event)),
@@ -1901,7 +1897,7 @@ export function render(_ctx, _cache) {
                                     ])
                                   ]),
                                   _createElementVNode("label", null, [
-                                    _cache[202] || (_cache[202] = _createElementVNode("span", null, "Número de factura", -1 /* CACHED */)),
+                                    _cache[201] || (_cache[201] = _createElementVNode("span", null, "Número de factura", -1 /* CACHED */)),
                                     _withDirectives(_createElementVNode("input", {
                                       "onUpdate:modelValue": _cache[45] || (_cache[45] = $event => ((_ctx.invoiceCatalogFilters.number) = $event)),
                                       placeholder: "Número completo o parcial",
@@ -1930,13 +1926,13 @@ export function render(_ctx, _cache) {
                             (_ctx.bankStatementCatalog)
                               ? (_openBlock(), _createElementBlock("div", _hoisted_163, [
                                   _createElementVNode("label", null, [
-                                    _cache[204] || (_cache[204] = _createElementVNode("span", null, "Cuenta bancaria", -1 /* CACHED */)),
+                                    _cache[203] || (_cache[203] = _createElementVNode("span", null, "Cuenta bancaria", -1 /* CACHED */)),
                                     _withDirectives(_createElementVNode("select", {
                                       "onUpdate:modelValue": _cache[48] || (_cache[48] = $event => ((_ctx.bankStatementFilters.account) = $event)),
                                       disabled: _ctx.tableLoading,
                                       "aria-label": "Filtrar extractos por cuenta"
                                     }, [
-                                      _cache[203] || (_cache[203] = _createElementVNode("option", { value: "" }, "Todas las cuentas", -1 /* CACHED */)),
+                                      _cache[202] || (_cache[202] = _createElementVNode("option", { value: "" }, "Todas las cuentas", -1 /* CACHED */)),
                                       (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.bankStatementAccountOptions, (option) => {
                                         return (_openBlock(), _createElementBlock("option", {
                                           key: option.value,
@@ -1948,13 +1944,13 @@ export function render(_ctx, _cache) {
                                     ])
                                   ]),
                                   _createElementVNode("label", null, [
-                                    _cache[206] || (_cache[206] = _createElementVNode("span", null, "Mes", -1 /* CACHED */)),
+                                    _cache[205] || (_cache[205] = _createElementVNode("span", null, "Mes", -1 /* CACHED */)),
                                     _withDirectives(_createElementVNode("select", {
                                       "onUpdate:modelValue": _cache[49] || (_cache[49] = $event => ((_ctx.bankStatementFilters.month) = $event)),
                                       disabled: _ctx.tableLoading,
                                       "aria-label": "Filtrar extractos por mes"
                                     }, [
-                                      _cache[205] || (_cache[205] = _createElementVNode("option", { value: "" }, "Todos los meses", -1 /* CACHED */)),
+                                      _cache[204] || (_cache[204] = _createElementVNode("option", { value: "" }, "Todos los meses", -1 /* CACHED */)),
                                       (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.bankStatementMonthOptions, (option) => {
                                         return (_openBlock(), _createElementBlock("option", {
                                           key: option.value,
@@ -1977,13 +1973,13 @@ export function render(_ctx, _cache) {
                               ? (_openBlock(), _createElementBlock("nav", _hoisted_169, [
                                   _createElementVNode("p", _hoisted_170, _toDisplayString(_ctx.catalogPagination.from) + "–" + _toDisplayString(_ctx.catalogPagination.to) + " de " + _toDisplayString(_ctx.catalogPagination.total) + " registros", 1 /* TEXT */),
                                   _createElementVNode("label", _hoisted_171, [
-                                    _cache[208] || (_cache[208] = _createTextVNode("Registros por página", -1 /* CACHED */)),
+                                    _cache[207] || (_cache[207] = _createTextVNode("Registros por página", -1 /* CACHED */)),
                                     _withDirectives(_createElementVNode("select", {
                                       id: "catalogPageSize",
                                       "onUpdate:modelValue": _cache[51] || (_cache[51] = $event => ((_ctx.catalogPageSize) = $event)),
                                       disabled: _ctx.tableLoading || !!_ctx.tableError,
                                       "aria-label": "Registros por página"
-                                    }, [...(_cache[207] || (_cache[207] = [
+                                    }, [...(_cache[206] || (_cache[206] = [
                                       _createElementVNode("option", { value: 10 }, "10", -1 /* CACHED */),
                                       _createElementVNode("option", { value: 25 }, "25", -1 /* CACHED */),
                                       _createElementVNode("option", { value: 50 }, "50", -1 /* CACHED */),
@@ -2088,7 +2084,7 @@ export function render(_ctx, _cache) {
                                                     title: _ctx.catalogSortLabel('ID interno',_ctx.activeCatalog.primaryKey),
                                                     onClick: _cache[58] || (_cache[58] = $event => (_ctx.sortCatalog(_ctx.activeCatalog.primaryKey)))
                                                   }, [
-                                                    _cache[209] || (_cache[209] = _createElementVNode("span", null, "ID interno", -1 /* CACHED */)),
+                                                    _cache[208] || (_cache[208] = _createElementVNode("span", null, "ID interno", -1 /* CACHED */)),
                                                     _createElementVNode("span", _hoisted_187, _toDisplayString(_ctx.catalogSortIcon(_ctx.activeCatalog.primaryKey)), 1 /* TEXT */)
                                                   ], 10 /* CLASS, PROPS */, _hoisted_186))
                                                 : (_openBlock(), _createElementBlock("span", _hoisted_188, "ID interno"))
@@ -2115,7 +2111,7 @@ export function render(_ctx, _cache) {
                                                   : (_openBlock(), _createElementBlock("span", _hoisted_192, _toDisplayString(field.label), 1 /* TEXT */))
                                               ], 10 /* CLASS, PROPS */, _hoisted_189))
                                             }), 128 /* KEYED_FRAGMENT */)),
-                                            _cache[210] || (_cache[210] = _createElementVNode("th", { class: "actions-heading" }, "Acciones", -1 /* CACHED */))
+                                            _cache[209] || (_cache[209] = _createElementVNode("th", { class: "actions-heading" }, "Acciones", -1 /* CACHED */))
                                           ])
                                         ]),
                                         _createElementVNode("tbody", null, [
@@ -2189,7 +2185,7 @@ export function render(_ctx, _cache) {
                                                               title: "Ver comprobante",
                                                               "aria-label": "Ver asiento",
                                                               onClick: $event => (_ctx.viewJournal(row))
-                                                            }, [...(_cache[211] || (_cache[211] = [
+                                                            }, [...(_cache[210] || (_cache[210] = [
                                                               _createElementVNode("span", null, "◉", -1 /* CACHED */),
                                                               _createElementVNode("b", null, "Ver", -1 /* CACHED */)
                                                             ]))], 8 /* PROPS */, _hoisted_202))
@@ -2201,7 +2197,7 @@ export function render(_ctx, _cache) {
                                                               title: "Ver cliente",
                                                               "aria-label": "Ver cliente",
                                                               onClick: $event => (_ctx.openRecordView(row))
-                                                            }, [...(_cache[212] || (_cache[212] = [
+                                                            }, [...(_cache[211] || (_cache[211] = [
                                                               _createElementVNode("span", null, "◉", -1 /* CACHED */),
                                                               _createElementVNode("b", null, "Ver", -1 /* CACHED */)
                                                             ]))], 8 /* PROPS */, _hoisted_203))
@@ -2213,7 +2209,7 @@ export function render(_ctx, _cache) {
                                                               title: "Ver factura",
                                                               "aria-label": "Ver factura de venta",
                                                               href: '/sales-invoice-view.html?id='+row.invoice_id
-                                                            }, [...(_cache[213] || (_cache[213] = [
+                                                            }, [...(_cache[212] || (_cache[212] = [
                                                               _createElementVNode("span", null, "◉", -1 /* CACHED */),
                                                               _createElementVNode("b", null, "Ver", -1 /* CACHED */)
                                                             ]))], 8 /* PROPS */, _hoisted_204))
@@ -2225,7 +2221,7 @@ export function render(_ctx, _cache) {
                                                               title: "Ver factura",
                                                               "aria-label": "Ver factura de proveedor",
                                                               href: '/supplier-invoice-view.html?id='+row.invoice_id
-                                                            }, [...(_cache[214] || (_cache[214] = [
+                                                            }, [...(_cache[213] || (_cache[213] = [
                                                               _createElementVNode("span", null, "◉", -1 /* CACHED */),
                                                               _createElementVNode("b", null, "Ver", -1 /* CACHED */)
                                                             ]))], 8 /* PROPS */, _hoisted_205))
@@ -2235,7 +2231,7 @@ export function render(_ctx, _cache) {
                                                               key: 4,
                                                               class: "icon-action view",
                                                               href: '/supplier-note-view.html?kind=CREDIT&id='+row.cn_id
-                                                            }, [...(_cache[215] || (_cache[215] = [
+                                                            }, [...(_cache[214] || (_cache[214] = [
                                                               _createElementVNode("span", null, "◉", -1 /* CACHED */),
                                                               _createElementVNode("b", null, "Ver", -1 /* CACHED */)
                                                             ]))], 8 /* PROPS */, _hoisted_206))
@@ -2245,7 +2241,7 @@ export function render(_ctx, _cache) {
                                                               key: 5,
                                                               class: "icon-action view",
                                                               href: '/supplier-note-view.html?kind=DEBIT&id='+row.dn_id
-                                                            }, [...(_cache[216] || (_cache[216] = [
+                                                            }, [...(_cache[215] || (_cache[215] = [
                                                               _createElementVNode("span", null, "◉", -1 /* CACHED */),
                                                               _createElementVNode("b", null, "Ver", -1 /* CACHED */)
                                                             ]))], 8 /* PROPS */, _hoisted_207))
@@ -2255,7 +2251,7 @@ export function render(_ctx, _cache) {
                                                               key: 6,
                                                               class: "icon-action view",
                                                               href: '/sales-note-view.html?kind=CREDIT&id='+row.cn_id
-                                                            }, [...(_cache[217] || (_cache[217] = [
+                                                            }, [...(_cache[216] || (_cache[216] = [
                                                               _createElementVNode("span", null, "◉", -1 /* CACHED */),
                                                               _createElementVNode("b", null, "Ver", -1 /* CACHED */)
                                                             ]))], 8 /* PROPS */, _hoisted_208))
@@ -2265,7 +2261,7 @@ export function render(_ctx, _cache) {
                                                               key: 7,
                                                               class: "icon-action view",
                                                               href: '/sales-note-view.html?kind=DEBIT&id='+row.dn_id
-                                                            }, [...(_cache[218] || (_cache[218] = [
+                                                            }, [...(_cache[217] || (_cache[217] = [
                                                               _createElementVNode("span", null, "◉", -1 /* CACHED */),
                                                               _createElementVNode("b", null, "Ver", -1 /* CACHED */)
                                                             ]))], 8 /* PROPS */, _hoisted_209))
@@ -2275,7 +2271,7 @@ export function render(_ctx, _cache) {
                                                               key: 8,
                                                               class: "icon-action edit",
                                                               href: '/supplier-note-entry.html?kind=CREDIT&id='+row.cn_id
-                                                            }, [...(_cache[219] || (_cache[219] = [
+                                                            }, [...(_cache[218] || (_cache[218] = [
                                                               _createElementVNode("span", null, "✎", -1 /* CACHED */),
                                                               _createElementVNode("b", null, "Editar", -1 /* CACHED */)
                                                             ]))], 8 /* PROPS */, _hoisted_210))
@@ -2285,7 +2281,7 @@ export function render(_ctx, _cache) {
                                                               key: 9,
                                                               class: "icon-action edit",
                                                               href: '/supplier-note-entry.html?kind=DEBIT&id='+row.dn_id
-                                                            }, [...(_cache[220] || (_cache[220] = [
+                                                            }, [...(_cache[219] || (_cache[219] = [
                                                               _createElementVNode("span", null, "✎", -1 /* CACHED */),
                                                               _createElementVNode("b", null, "Editar", -1 /* CACHED */)
                                                             ]))], 8 /* PROPS */, _hoisted_211))
@@ -2295,7 +2291,7 @@ export function render(_ctx, _cache) {
                                                               key: 10,
                                                               class: "icon-action edit",
                                                               href: '/sales-note-entry.html?kind=CREDIT&id='+row.cn_id
-                                                            }, [...(_cache[221] || (_cache[221] = [
+                                                            }, [...(_cache[220] || (_cache[220] = [
                                                               _createElementVNode("span", null, "✎", -1 /* CACHED */),
                                                               _createElementVNode("b", null, "Editar", -1 /* CACHED */)
                                                             ]))], 8 /* PROPS */, _hoisted_212))
@@ -2305,7 +2301,7 @@ export function render(_ctx, _cache) {
                                                               key: 11,
                                                               class: "icon-action edit",
                                                               href: '/sales-note-entry.html?kind=DEBIT&id='+row.dn_id
-                                                            }, [...(_cache[222] || (_cache[222] = [
+                                                            }, [...(_cache[221] || (_cache[221] = [
                                                               _createElementVNode("span", null, "✎", -1 /* CACHED */),
                                                               _createElementVNode("b", null, "Editar", -1 /* CACHED */)
                                                             ]))], 8 /* PROPS */, _hoisted_213))
@@ -2315,7 +2311,7 @@ export function render(_ctx, _cache) {
                                                               key: 12,
                                                               class: "icon-action edit",
                                                               href: '/sales-invoice-entry.html?id='+row.invoice_id
-                                                            }, [...(_cache[223] || (_cache[223] = [
+                                                            }, [...(_cache[222] || (_cache[222] = [
                                                               _createElementVNode("span", null, "✎", -1 /* CACHED */),
                                                               _createElementVNode("b", null, "Editar", -1 /* CACHED */)
                                                             ]))], 8 /* PROPS */, _hoisted_214))
@@ -2328,7 +2324,7 @@ export function render(_ctx, _cache) {
                                                               title: "Editar factura",
                                                               "aria-label": "Editar factura de proveedor",
                                                               onClick: $event => (_ctx.openRecordForm(row))
-                                                            }, [...(_cache[224] || (_cache[224] = [
+                                                            }, [...(_cache[223] || (_cache[223] = [
                                                               _createElementVNode("span", null, "✎", -1 /* CACHED */),
                                                               _createElementVNode("b", null, "Editar", -1 /* CACHED */)
                                                             ]))], 8 /* PROPS */, _hoisted_215))
@@ -2340,7 +2336,7 @@ export function render(_ctx, _cache) {
                                                               title: "Editar",
                                                               "aria-label": "Editar registro",
                                                               onClick: $event => (_ctx.openRecordForm(row))
-                                                            }, [...(_cache[225] || (_cache[225] = [
+                                                            }, [...(_cache[224] || (_cache[224] = [
                                                               _createElementVNode("span", null, "✎", -1 /* CACHED */),
                                                               _createElementVNode("b", null, "Editar", -1 /* CACHED */)
                                                             ]))], 8 /* PROPS */, _hoisted_216))
@@ -2351,7 +2347,7 @@ export function render(_ctx, _cache) {
                                                               class: "icon-action view",
                                                               title: "Ver quién creó o modificó este registro",
                                                               onClick: $event => (_ctx.openRecordAudit(row))
-                                                            }, [...(_cache[226] || (_cache[226] = [
+                                                            }, [...(_cache[225] || (_cache[225] = [
                                                               _createElementVNode("b", null, "Autoría", -1 /* CACHED */)
                                                             ]))], 8 /* PROPS */, _hoisted_217))
                                                           : _createCommentVNode("v-if", true),
@@ -2363,7 +2359,7 @@ export function render(_ctx, _cache) {
                                                               disabled: _ctx.tableLoading,
                                                               "data-invoice-void": row.invoice_id,
                                                               onClick: $event => (_ctx.voidSalesInvoice(row))
-                                                            }, [...(_cache[227] || (_cache[227] = [
+                                                            }, [...(_cache[226] || (_cache[226] = [
                                                               _createElementVNode("b", null, "Anular", -1 /* CACHED */)
                                                             ]))], 8 /* PROPS */, _hoisted_218))
                                                           : _createCommentVNode("v-if", true),
@@ -2374,7 +2370,7 @@ export function render(_ctx, _cache) {
                                                               title: ['sessions','devices'].includes(_ctx.activeCatalog.slug) ? 'Revocar' : 'Eliminar',
                                                               onClick: $event => (_ctx.requestDelete(row))
                                                             }, [
-                                                              _cache[228] || (_cache[228] = _createElementVNode("span", null, "⌫", -1 /* CACHED */)),
+                                                              _cache[227] || (_cache[227] = _createElementVNode("span", null, "⌫", -1 /* CACHED */)),
                                                               _createElementVNode("b", null, _toDisplayString(['sessions','devices'].includes(_ctx.activeCatalog.slug) ? 'Revocar' : 'Eliminar'), 1 /* TEXT */)
                                                             ], 8 /* PROPS */, _hoisted_219))
                                                           : _createCommentVNode("v-if", true),
@@ -2407,7 +2403,7 @@ export function render(_ctx, _cache) {
                             (!_ctx.activeCatalog.auditRawRestricted)
                               ? (_openBlock(), _createElementBlock("footer", _hoisted_223, [
                                   _createElementVNode("span", null, "Catálogo de " + _toDisplayString(_ctx.currentModule), 1 /* TEXT */),
-                                  _cache[229] || (_cache[229] = _createElementVNode("span", null, "Actualizado en tiempo real", -1 /* CACHED */))
+                                  _cache[228] || (_cache[228] = _createElementVNode("span", null, "Actualizado en tiempo real", -1 /* CACHED */))
                                 ]))
                               : _createCommentVNode("v-if", true)
                           ], 2 /* CLASS */)
@@ -2424,7 +2420,7 @@ export function render(_ctx, _cache) {
                   onCancel: _cache[64] || (_cache[64] = _withModifiers($event => (_ctx.closeFiscalPermissionDialog()), ["prevent"]))
                 }, [
                   _createElementVNode("div", _hoisted_224, [
-                    _cache[230] || (_cache[230] = _createElementVNode("div", null, [
+                    _cache[229] || (_cache[229] = _createElementVNode("div", null, [
                       _createElementVNode("div", null, [
                         _createElementVNode("p", null, "CONFIGURACIÓN DEL ROL ACTIVO"),
                         _createElementVNode("h2", { id: "fiscalClosurePermissionTitle" }, "Configurar permiso de cierre para mi rol")
@@ -2448,12 +2444,12 @@ export function render(_ctx, _cache) {
                     (_ctx.fiscalPermissionDialog.role)
                       ? (_openBlock(), _createElementBlock(_Fragment, { key: 1 }, [
                           _createElementVNode("dl", _hoisted_227, [
-                            _cache[231] || (_cache[231] = _createElementVNode("dt", null, "Rol activo", -1 /* CACHED */)),
+                            _cache[230] || (_cache[230] = _createElementVNode("dt", null, "Rol activo", -1 /* CACHED */)),
                             _createElementVNode("dd", null, _toDisplayString(_ctx.fiscalPermissionDialog.role.name), 1 /* TEXT */)
                           ]),
                           _createElementVNode("label", _hoisted_228, [
                             _createElementVNode("span", _hoisted_229, [
-                              _cache[232] || (_cache[232] = _createElementVNode("strong", { id: "fiscalPermissionEnabledLabel" }, "Permitir cerrar y reabrir períodos", -1 /* CACHED */)),
+                              _cache[231] || (_cache[231] = _createElementVNode("strong", { id: "fiscalPermissionEnabledLabel" }, "Permitir cerrar y reabrir períodos", -1 /* CACHED */)),
                               _createElementVNode("small", null, _toDisplayString(_ctx.fiscalPermissionDialog.enabled?'Permiso activado':'Permiso desactivado'), 1 /* TEXT */)
                             ]),
                             _createElementVNode("span", _hoisted_230, [
@@ -2469,13 +2465,13 @@ export function render(_ctx, _cache) {
                               }, null, 8 /* PROPS */, _hoisted_231), [
                                 [_vModelCheckbox, _ctx.fiscalPermissionDialog.enabled]
                               ]),
-                              _cache[233] || (_cache[233] = _createElementVNode("span", {
+                              _cache[232] || (_cache[232] = _createElementVNode("span", {
                                 class: "gentia-switch-track",
                                 "aria-hidden": "true"
                               }, null, -1 /* CACHED */))
                             ])
                           ]),
-                          _cache[234] || (_cache[234] = _createElementVNode("p", { id: "fiscalPermissionImpact" }, "Este permiso permite gestionar los bloqueos y el cierre de períodos. El cambio afecta a todos los usuarios que tengan este rol. Guardarlo no cambia el estado de ningún período.", -1 /* CACHED */))
+                          _cache[233] || (_cache[233] = _createElementVNode("p", { id: "fiscalPermissionImpact" }, "Este permiso permite gestionar los bloqueos y el cierre de períodos. El cambio afecta a todos los usuarios que tengan este rol. Guardarlo no cambia el estado de ningún período.", -1 /* CACHED */))
                         ], 64 /* STABLE_FRAGMENT */))
                       : _createCommentVNode("v-if", true),
                     (_ctx.fiscalPermissionDialog.error)
@@ -2514,7 +2510,7 @@ export function render(_ctx, _cache) {
                 }, [
                   _createElementVNode("section", _hoisted_237, [
                     _createElementVNode("div", _hoisted_238, [
-                      _cache[235] || (_cache[235] = _createElementVNode("div", null, [
+                      _cache[234] || (_cache[234] = _createElementVNode("div", null, [
                         _createElementVNode("span", { class: "modal-icon" }, "⚿"),
                         _createElementVNode("div", null, [
                           _createElementVNode("p", null, "SEGURIDAD"),
@@ -2531,7 +2527,7 @@ export function render(_ctx, _cache) {
                     }, [
                       _createElementVNode("div", _hoisted_239, [
                         _createElementVNode("label", null, [
-                          _cache[236] || (_cache[236] = _createElementVNode("span", null, "Contraseña actual *", -1 /* CACHED */)),
+                          _cache[235] || (_cache[235] = _createElementVNode("span", null, "Contraseña actual *", -1 /* CACHED */)),
                           _withDirectives(_createElementVNode("input", {
                             "onUpdate:modelValue": _cache[66] || (_cache[66] = $event => ((_ctx.passwordDialog.currentPassword) = $event)),
                             type: "password",
@@ -2542,7 +2538,7 @@ export function render(_ctx, _cache) {
                           ])
                         ]),
                         _createElementVNode("label", null, [
-                          _cache[237] || (_cache[237] = _createElementVNode("span", null, "Nueva contraseña *", -1 /* CACHED */)),
+                          _cache[236] || (_cache[236] = _createElementVNode("span", null, "Nueva contraseña *", -1 /* CACHED */)),
                           _withDirectives(_createElementVNode("input", {
                             "onUpdate:modelValue": _cache[67] || (_cache[67] = $event => ((_ctx.passwordDialog.newPassword) = $event)),
                             type: "password",
@@ -2555,7 +2551,7 @@ export function render(_ctx, _cache) {
                           ])
                         ]),
                         _createElementVNode("label", null, [
-                          _cache[238] || (_cache[238] = _createElementVNode("span", null, "Confirmar nueva contraseña *", -1 /* CACHED */)),
+                          _cache[237] || (_cache[237] = _createElementVNode("span", null, "Confirmar nueva contraseña *", -1 /* CACHED */)),
                           _withDirectives(_createElementVNode("input", {
                             "onUpdate:modelValue": _cache[68] || (_cache[68] = $event => ((_ctx.passwordDialog.confirmation) = $event)),
                             type: "password",
@@ -2568,7 +2564,7 @@ export function render(_ctx, _cache) {
                           ])
                         ])
                       ]),
-                      _cache[239] || (_cache[239] = _createElementVNode("small", null, "Use al menos 15 caracteres. No puede reutilizar ninguna de sus últimas 6 contraseñas.", -1 /* CACHED */)),
+                      _cache[238] || (_cache[238] = _createElementVNode("small", null, "Use al menos 15 caracteres. No puede reutilizar ninguna de sus últimas 6 contraseñas.", -1 /* CACHED */)),
                       (_ctx.passwordDialog.error)
                         ? (_openBlock(), _createElementBlock("p", _hoisted_240, _toDisplayString(_ctx.passwordDialog.error), 1 /* TEXT */))
                         : _createCommentVNode("v-if", true),
@@ -2720,11 +2716,11 @@ export function render(_ctx, _cache) {
                             : _createCommentVNode("v-if", true),
                           (_ctx.activeCatalog.slug==='bank-statements')
                             ? (_openBlock(), _createElementBlock("section", _hoisted_257, [
-                                _cache[240] || (_cache[240] = _createElementVNode("span", {
+                                _cache[239] || (_cache[239] = _createElementVNode("span", {
                                   class: "bank-statement-form-icon",
                                   "aria-hidden": "true"
                                 }, "▤", -1 /* CACHED */)),
-                                _cache[241] || (_cache[241] = _createElementVNode("div", null, [
+                                _cache[240] || (_cache[240] = _createElementVNode("div", null, [
                                   _createElementVNode("strong", null, "Saldos del extracto bancario"),
                                   _createElementVNode("small", null, "Seleccione la cuenta y registre los saldos oficiales de apertura y cierre.")
                                 ], -1 /* CACHED */)),
@@ -2739,20 +2735,20 @@ export function render(_ctx, _cache) {
                                 key: field.key
                               }, [
                                 (_ctx.activeCatalog.slug==='customers' && field.key==='envio_estado_cuenta_auto')
-                                  ? (_openBlock(), _createElementBlock("div", _hoisted_259, [...(_cache[242] || (_cache[242] = [
+                                  ? (_openBlock(), _createElementBlock("div", _hoisted_259, [...(_cache[241] || (_cache[241] = [
                                       _createElementVNode("h3", null, "Crédito y Cobro", -1 /* CACHED */)
                                     ]))]))
                                   : _createCommentVNode("v-if", true),
                                 (_ctx.activeCatalog.slug==='subsidiaries' && _ctx.subsidiaryFormTab==='company' && field.key==='collections_contact_user_id')
-                                  ? (_openBlock(), _createElementBlock("div", _hoisted_260, [...(_cache[243] || (_cache[243] = [
+                                  ? (_openBlock(), _createElementBlock("div", _hoisted_260, [...(_cache[242] || (_cache[242] = [
                                       _createElementVNode("h3", null, "Contacto del departamento de Cobros", -1 /* CACHED */),
                                       _createElementVNode("p", null, "Seleccione a la persona encargada y registre su teléfono para consultas y seguimiento de cobros.", -1 /* CACHED */)
                                     ]))]))
                                   : _createCommentVNode("v-if", true),
                                 (_ctx.activeCatalog.slug==='accounting-periods' && field.key==='checklist_completed')
                                   ? (_openBlock(), _createElementBlock("div", _hoisted_261, [
-                                      _cache[244] || (_cache[244] = _createElementVNode("h3", null, "Bloqueos y cierre del período", -1 /* CACHED */)),
-                                      _cache[245] || (_cache[245] = _createElementVNode("p", { id: "fiscalPeriodControlsHelp" }, "Cambiar un interruptor prepara el cambio. Pulse Guardar cambios para aplicarlo.", -1 /* CACHED */)),
+                                      _cache[243] || (_cache[243] = _createElementVNode("h3", null, "Bloqueos y cierre del período", -1 /* CACHED */)),
+                                      _cache[244] || (_cache[244] = _createElementVNode("p", { id: "fiscalPeriodControlsHelp" }, "Cambiar un interruptor prepara el cambio. Pulse Guardar cambios para aplicarlo.", -1 /* CACHED */)),
                                       _createElementVNode("p", {
                                         id: "fiscalPeriodPermissionHelp",
                                         class: _normalizeClass({'is-restricted':field.readOnly})
@@ -2788,7 +2784,7 @@ export function render(_ctx, _cache) {
                                           }, null, 8 /* PROPS */, _hoisted_267), [
                                             [_vModelCheckbox, _ctx.recordDialog.values[field.key]]
                                           ]),
-                                          _cache[246] || (_cache[246] = _createElementVNode("span", {
+                                          _cache[245] || (_cache[245] = _createElementVNode("span", {
                                             class: "gentia-switch-track",
                                             "aria-hidden": "true"
                                           }, null, -1 /* CACHED */))
@@ -2816,7 +2812,7 @@ export function render(_ctx, _cache) {
                                             }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_272), [
                                               [_vModelCheckbox, _ctx.recordDialog.values.pending_fx_revaluation]
                                             ]),
-                                            _cache[247] || (_cache[247] = _createElementVNode("span", {
+                                            _cache[246] || (_cache[246] = _createElementVNode("span", {
                                               class: "gentia-switch-track",
                                               "aria-hidden": "true"
                                             }, null, -1 /* CACHED */))
@@ -2838,7 +2834,7 @@ export function render(_ctx, _cache) {
                                       ])
                                     : (_ctx.activeCatalog.slug==='subsidiaries' && field.key==='logo_url')
                                       ? _withDirectives((_openBlock(), _createElementBlock("section", _hoisted_276, [
-                                          _cache[250] || (_cache[250] = _createElementVNode("header", null, [
+                                          _cache[249] || (_cache[249] = _createElementVNode("header", null, [
                                             _createElementVNode("h3", { id: "subsidiaryLogoTitle" }, "Logo de la empresa"),
                                             _createElementVNode("p", null, "Personalice la identidad visual de esta subsidiaria.")
                                           ], -1 /* CACHED */)),
@@ -2859,7 +2855,7 @@ export function render(_ctx, _cache) {
                                               onDragover: _cache[83] || (_cache[83] = _withModifiers(() => {}, ["prevent"])),
                                               onDrop: _cache[84] || (_cache[84] = _withModifiers($event => (_ctx.loadSubsidiaryLogo($event.dataTransfer.files)), ["prevent"]))
                                             }, [
-                                              _cache[249] || (_cache[249] = _createElementVNode("div", { class: "subsidiary-logo-copy" }, [
+                                              _cache[248] || (_cache[248] = _createElementVNode("div", { class: "subsidiary-logo-copy" }, [
                                                 _createElementVNode("svg", {
                                                   viewBox: "0 0 24 24",
                                                   fill: "none",
@@ -2903,7 +2899,7 @@ export function render(_ctx, _cache) {
                                                   : _createCommentVNode("v-if", true)
                                               ]),
                                               _createElementVNode("p", _hoisted_285, [
-                                                _cache[248] || (_cache[248] = _createTextVNode("PNG, JPG o WebP · Máximo 1 MB", -1 /* CACHED */)),
+                                                _cache[247] || (_cache[247] = _createTextVNode("PNG, JPG o WebP · Máximo 1 MB", -1 /* CACHED */)),
                                                 (_ctx.subsidiaryLogoName)
                                                   ? (_openBlock(), _createElementBlock("span", _hoisted_286, " · " + _toDisplayString(_ctx.subsidiaryLogoName), 1 /* TEXT */))
                                                   : _createCommentVNode("v-if", true)
@@ -2934,7 +2930,7 @@ export function render(_ctx, _cache) {
                                                 required: _ctx.fieldRequired(field),
                                                 onChange: $event => (_ctx.handleFieldChange(field))
                                               }, [
-                                                _cache[251] || (_cache[251] = _createElementVNode("option", {
+                                                _cache[250] || (_cache[250] = _createElementVNode("option", {
                                                   value: "",
                                                   disabled: ""
                                                 }, "Selecciona una opción", -1 /* CACHED */)),
@@ -2980,7 +2976,7 @@ export function render(_ctx, _cache) {
                                                           onClick: _cache[91] || (_cache[91] = _withModifiers((...args) => (_ctx.clearCollectionsUser && _ctx.clearCollectionsUser(...args)), ["prevent"]))
                                                         }, "×", 40 /* PROPS, NEED_HYDRATION */, _hoisted_295))
                                                       : _createCommentVNode("v-if", true),
-                                                    _cache[252] || (_cache[252] = _createElementVNode("span", {
+                                                    _cache[251] || (_cache[251] = _createElementVNode("span", {
                                                       class: "collections-user-chevron",
                                                       "aria-hidden": "true"
                                                     }, "⌄", -1 /* CACHED */))
@@ -3032,7 +3028,7 @@ export function render(_ctx, _cache) {
                                                       : _createCommentVNode("v-if", true),
                                                     (['chart-accounts','user-subsidiaries'].includes(_ctx.activeCatalog.slug) && field.key==='subsidiary_ids')
                                                       ? (_openBlock(), _createElementBlock("div", _hoisted_305, [
-                                                          _cache[253] || (_cache[253] = _createElementVNode("span", { "aria-hidden": "true" }, "⌕", -1 /* CACHED */)),
+                                                          _cache[252] || (_cache[252] = _createElementVNode("span", { "aria-hidden": "true" }, "⌕", -1 /* CACHED */)),
                                                           _withDirectives(_createElementVNode("input", {
                                                             "onUpdate:modelValue": _cache[93] || (_cache[93] = $event => ((_ctx.accountSubsidiarySearch) = $event)),
                                                             type: "search",
@@ -3147,7 +3143,7 @@ export function render(_ctx, _cache) {
                                                             }, null, 8 /* PROPS */, _hoisted_317), [
                                                               [_vModelCheckbox, _ctx.recordDialog.values[field.key]]
                                                             ]),
-                                                            _cache[254] || (_cache[254] = _createElementVNode("span", {
+                                                            _cache[253] || (_cache[253] = _createElementVNode("span", {
                                                               class: "gentia-switch-track",
                                                               "aria-hidden": "true"
                                                             }, null, -1 /* CACHED */))
@@ -3208,7 +3204,7 @@ export function render(_ctx, _cache) {
                                                 disabled: field.readOnly,
                                                 onChange: $event => (_ctx.handleReferenceFieldChange(field))
                                               }, [
-                                                _cache[255] || (_cache[255] = _createElementVNode("option", { value: "" }, "Sin asignar", -1 /* CACHED */)),
+                                                _cache[254] || (_cache[254] = _createElementVNode("option", { value: "" }, "Sin asignar", -1 /* CACHED */)),
                                                 (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.filteredReferenceOptions(field), (option) => {
                                                   return (_openBlock(), _createElementBlock("option", {
                                                     key: _ctx.referenceId(field.reference,option),
@@ -3223,7 +3219,7 @@ export function render(_ctx, _cache) {
                                                   key: 1,
                                                   "onUpdate:modelValue": $event => ((_ctx.recordDialog.values[field.key]) = $event)
                                                 }, [
-                                                  _cache[256] || (_cache[256] = _createElementVNode("option", { value: "" }, "Seleccione el tipo de cuenta", -1 /* CACHED */)),
+                                                  _cache[255] || (_cache[255] = _createElementVNode("option", { value: "" }, "Seleccione el tipo de cuenta", -1 /* CACHED */)),
                                                   (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(field.options, (option) => {
                                                     return (_openBlock(), _createElementBlock("option", {
                                                       key: option,
@@ -3246,14 +3242,14 @@ export function render(_ctx, _cache) {
                                         ], 8 /* PROPS */, _hoisted_328))
                                       }), 128 /* KEYED_FRAGMENT */))
                                     ]),
-                                    _cache[257] || (_cache[257] = _createElementVNode("p", { class: "entity-bank-help" }, "Complete el banco cuando registre un IBAN o número de cuenta.", -1 /* CACHED */))
+                                    _cache[256] || (_cache[256] = _createElementVNode("p", { class: "entity-bank-help" }, "Complete el banco cuando registre un IBAN o número de cuenta.", -1 /* CACHED */))
                                   ], 10 /* CLASS, PROPS */, _hoisted_323))
                                 }), 128 /* KEYED_FRAGMENT */))
                               ]))
                             : _createCommentVNode("v-if", true),
                           (_ctx.activeCatalog.slug==='subsidiaries' && _ctx.subsidiaryFormTab==='tax' && _ctx.isColombiaSelected())
                             ? (_openBlock(), _createElementBlock("section", _hoisted_334, [
-                                _cache[271] || (_cache[271] = _createElementVNode("div", { class: "autorent-heading" }, [
+                                _cache[270] || (_cache[270] = _createElementVNode("div", { class: "autorent-heading" }, [
                                   _createElementVNode("div", null, [
                                     _createElementVNode("span", null, "CONFIGURACIÓN TRIBUTARIA · COLOMBIA"),
                                     _createElementVNode("h3", { id: "autorent-title" }, "Autorretención a título de renta"),
@@ -3272,11 +3268,11 @@ export function render(_ctx, _cache) {
                                   }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_335), [
                                     [_vModelCheckbox, _ctx.recordDialog.values.applies_income_autorent]
                                   ]),
-                                  _cache[258] || (_cache[258] = _createElementVNode("span", {
+                                  _cache[257] || (_cache[257] = _createElementVNode("span", {
                                     class: "autorent-switch",
                                     "aria-hidden": "true"
                                   }, null, -1 /* CACHED */)),
-                                  _cache[259] || (_cache[259] = _createElementVNode("span", null, [
+                                  _cache[258] || (_cache[258] = _createElementVNode("span", null, [
                                     _createElementVNode("strong", null, "¿Practica Autorretención de Renta?"),
                                     _createElementVNode("small", null, "Activa el cálculo automático en facturas y notas de venta.")
                                   ], -1 /* CACHED */))
@@ -3287,11 +3283,11 @@ export function render(_ctx, _cache) {
                                 (_ctx.recordDialog.values.applies_income_autorent)
                                   ? (_openBlock(), _createElementBlock("div", _hoisted_337, [
                                       _createElementVNode("label", null, [
-                                        _cache[261] || (_cache[261] = _createElementVNode("span", null, [
+                                        _cache[260] || (_cache[260] = _createElementVNode("span", null, [
                                           _createTextVNode("Cuenta de activo (Anticipo Autorretención) "),
                                           _createElementVNode("b", null, "*")
                                         ], -1 /* CACHED */)),
-                                        _cache[262] || (_cache[262] = _createElementVNode("small", null, "Solo cuentas de Activo, naturaleza deudora y con movimientos.", -1 /* CACHED */)),
+                                        _cache[261] || (_cache[261] = _createElementVNode("small", null, "Solo cuentas de Activo, naturaleza deudora y con movimientos.", -1 /* CACHED */)),
                                         _withDirectives(_createElementVNode("input", {
                                           "onUpdate:modelValue": _cache[97] || (_cache[97] = $event => ((_ctx.autorentAccountSearch.active) = $event)),
                                           type: "search",
@@ -3309,7 +3305,7 @@ export function render(_ctx, _cache) {
                                           "onUpdate:modelValue": _cache[98] || (_cache[98] = $event => ((_ctx.recordDialog.values.autorent_active_account_id) = $event)),
                                           required: ""
                                         }, [
-                                          _cache[260] || (_cache[260] = _createElementVNode("option", {
+                                          _cache[259] || (_cache[259] = _createElementVNode("option", {
                                             value: "",
                                             disabled: ""
                                           }, "Seleccione la cuenta de activo", -1 /* CACHED */)),
@@ -3328,11 +3324,11 @@ export function render(_ctx, _cache) {
                                           : (_openBlock(), _createElementBlock("small", _hoisted_340, "Solo se muestran cuentas habilitadas para esta subsidiaria."))
                                       ]),
                                       _createElementVNode("label", null, [
-                                        _cache[264] || (_cache[264] = _createElementVNode("span", null, [
+                                        _cache[263] || (_cache[263] = _createElementVNode("span", null, [
                                           _createTextVNode("Cuenta de pasivo (Autorretención por Pagar) "),
                                           _createElementVNode("b", null, "*")
                                         ], -1 /* CACHED */)),
-                                        _cache[265] || (_cache[265] = _createElementVNode("small", null, "Solo cuentas de Pasivo, naturaleza acreedora y con movimientos.", -1 /* CACHED */)),
+                                        _cache[264] || (_cache[264] = _createElementVNode("small", null, "Solo cuentas de Pasivo, naturaleza acreedora y con movimientos.", -1 /* CACHED */)),
                                         _withDirectives(_createElementVNode("input", {
                                           "onUpdate:modelValue": _cache[99] || (_cache[99] = $event => ((_ctx.autorentAccountSearch.passive) = $event)),
                                           type: "search",
@@ -3350,7 +3346,7 @@ export function render(_ctx, _cache) {
                                           "onUpdate:modelValue": _cache[100] || (_cache[100] = $event => ((_ctx.recordDialog.values.autorent_passive_account_id) = $event)),
                                           required: ""
                                         }, [
-                                          _cache[263] || (_cache[263] = _createElementVNode("option", {
+                                          _cache[262] || (_cache[262] = _createElementVNode("option", {
                                             value: "",
                                             disabled: ""
                                           }, "Seleccione la cuenta de pasivo", -1 /* CACHED */)),
@@ -3369,11 +3365,11 @@ export function render(_ctx, _cache) {
                                           : (_openBlock(), _createElementBlock("small", _hoisted_343, "Solo se muestran cuentas habilitadas para esta subsidiaria."))
                                       ]),
                                       _createElementVNode("label", _hoisted_344, [
-                                        _cache[267] || (_cache[267] = _createElementVNode("span", null, [
+                                        _cache[266] || (_cache[266] = _createElementVNode("span", null, [
                                           _createTextVNode("Porcentaje de Autorretención "),
                                           _createElementVNode("b", null, "*")
                                         ], -1 /* CACHED */)),
-                                        _cache[268] || (_cache[268] = _createElementVNode("small", null, "Ingrese la tarifa como porcentaje; por ejemplo, 1,10.", -1 /* CACHED */)),
+                                        _cache[267] || (_cache[267] = _createElementVNode("small", null, "Ingrese la tarifa como porcentaje; por ejemplo, 1,10.", -1 /* CACHED */)),
                                         _createElementVNode("span", _hoisted_345, [
                                           _withDirectives(_createElementVNode("input", {
                                             "onUpdate:modelValue": _cache[101] || (_cache[101] = $event => ((_ctx.autorentPercentInput) = $event)),
@@ -3390,11 +3386,11 @@ export function render(_ctx, _cache) {
                                               { trim: true }
                                             ]
                                           ]),
-                                          _cache[266] || (_cache[266] = _createElementVNode("strong", null, "%", -1 /* CACHED */))
+                                          _cache[265] || (_cache[265] = _createElementVNode("strong", null, "%", -1 /* CACHED */))
                                         ]),
-                                        _cache[269] || (_cache[269] = _createElementVNode("small", null, "El sistema conservará 1,10 % como factor contable 0,0110.", -1 /* CACHED */))
+                                        _cache[268] || (_cache[268] = _createElementVNode("small", null, "El sistema conservará 1,10 % como factor contable 0,0110.", -1 /* CACHED */))
                                       ]),
-                                      _cache[270] || (_cache[270] = _createElementVNode("aside", null, [
+                                      _cache[269] || (_cache[269] = _createElementVNode("aside", null, [
                                         _createElementVNode("strong", null, "Movimiento interno de balance"),
                                         _createElementVNode("span", null, "Débito al anticipo de impuestos"),
                                         _createElementVNode("span", null, "Crédito a autorretenciones por pagar"),
@@ -3407,7 +3403,7 @@ export function render(_ctx, _cache) {
                           (['customers','suppliers'].includes(_ctx.activeCatalog.slug) && _ctx.recordDialog.values.applies_withholding && (!_ctx.isEntitySectioned() || _ctx.entityFormTab==='operation'))
                             ? (_openBlock(), _createElementBlock("section", _hoisted_346, [
                                 _createElementVNode("div", _hoisted_347, [
-                                  _cache[272] || (_cache[272] = _createElementVNode("div", null, [
+                                  _cache[271] || (_cache[271] = _createElementVNode("div", null, [
                                     _createElementVNode("span", null, "CONFIGURACIÓN TRIBUTARIA"),
                                     _createElementVNode("h3", null, "Retenciones por subsidiaria"),
                                     _createElementVNode("p", null, "Asigne una o varias retenciones según el país y la subsidiaria donde opera la entidad.")
@@ -3433,14 +3429,14 @@ export function render(_ctx, _cache) {
                                               _createElementVNode("span", null, _toDisplayString(index + 1), 1 /* TEXT */)
                                             ]),
                                             _createElementVNode("label", null, [
-                                              _cache[274] || (_cache[274] = _createElementVNode("span", null, "Subsidiaria y país *", -1 /* CACHED */)),
+                                              _cache[273] || (_cache[273] = _createElementVNode("span", null, "Subsidiaria y país *", -1 /* CACHED */)),
                                               _createElementVNode("div", _hoisted_353, [
                                                 _withDirectives(_createElementVNode("select", {
                                                   "onUpdate:modelValue": $event => ((rule.subsidiary_id) = $event),
                                                   required: "",
                                                   onChange: $event => (rule.tax_code_id='')
                                                 }, [
-                                                  _cache[273] || (_cache[273] = _createElementVNode("option", {
+                                                  _cache[272] || (_cache[272] = _createElementVNode("option", {
                                                     value: "",
                                                     disabled: ""
                                                   }, "Seleccione una subsidiaria", -1 /* CACHED */)),
@@ -3456,7 +3452,7 @@ export function render(_ctx, _cache) {
                                               ])
                                             ]),
                                             _createElementVNode("label", null, [
-                                              _cache[275] || (_cache[275] = _createElementVNode("span", null, "Código de retención *", -1 /* CACHED */)),
+                                              _cache[274] || (_cache[274] = _createElementVNode("span", null, "Código de retención *", -1 /* CACHED */)),
                                               _createElementVNode("div", _hoisted_356, [
                                                 _withDirectives(_createElementVNode("select", {
                                                   "onUpdate:modelValue": $event => ((rule.tax_code_id) = $event),
@@ -3552,7 +3548,7 @@ export function render(_ctx, _cache) {
                                     }, null, 8 /* PROPS */, _hoisted_371))
                                   : (_openBlock(), _createElementBlock("section", _hoisted_372, [
                                       _createElementVNode("div", _hoisted_373, [
-                                        _cache[276] || (_cache[276] = _createElementVNode("div", null, [
+                                        _cache[275] || (_cache[275] = _createElementVNode("div", null, [
                                           _createElementVNode("span", null, "RELACIÓN ACTIVA"),
                                           _createElementVNode("h3", null, "Centros de costos del cliente")
                                         ], -1 /* CACHED */)),
@@ -3585,14 +3581,14 @@ export function render(_ctx, _cache) {
                           : (_openBlock(), _createElementBlock("div", _hoisted_380, [
                               (_ctx.activeCatalog.connectionCatalog)
                                 ? (_openBlock(), _createElementBlock("p", _hoisted_381, [
-                                    _cache[277] || (_cache[277] = _createTextVNode("¿Deseas revocar ", -1 /* CACHED */)),
+                                    _cache[276] || (_cache[276] = _createTextVNode("¿Deseas revocar ", -1 /* CACHED */)),
                                     _createElementVNode("strong", null, _toDisplayString(_ctx.recordDialog.label), 1 /* TEXT */),
                                     _createTextVNode("? " + _toDisplayString(_ctx.activeCatalog.slug==='devices' ? 'Se bloquearán todas las sesiones vinculadas a este dispositivo.' : 'Esta sesión dejará de tener acceso al ERP.'), 1 /* TEXT */)
                                   ]))
                                 : (_openBlock(), _createElementBlock("p", _hoisted_382, [
-                                    _cache[278] || (_cache[278] = _createTextVNode("¿Deseas eliminar ", -1 /* CACHED */)),
+                                    _cache[277] || (_cache[277] = _createTextVNode("¿Deseas eliminar ", -1 /* CACHED */)),
                                     _createElementVNode("strong", null, _toDisplayString(_ctx.recordDialog.label), 1 /* TEXT */),
-                                    _cache[279] || (_cache[279] = _createTextVNode("? Esta acción no se puede deshacer.", -1 /* CACHED */))
+                                    _cache[278] || (_cache[278] = _createTextVNode("? Esta acción no se puede deshacer.", -1 /* CACHED */))
                                   ])),
                               (_ctx.dialogError)
                                 ? (_openBlock(), _createElementBlock("p", _hoisted_383, _toDisplayString(_ctx.dialogError), 1 /* TEXT */))
@@ -3617,19 +3613,19 @@ export function render(_ctx, _cache) {
               class: "invoice-void-dialog",
               "aria-labelledby": "invoiceVoidTitle",
               "aria-describedby": "invoiceVoidDescription",
-              onCancel: _cache[120] || (_cache[120] = _withModifiers((...args) => (_ctx.closeInvoiceVoidDialog && _ctx.closeInvoiceVoidDialog(...args)), ["prevent"]))
+              onCancel: _cache[119] || (_cache[119] = _withModifiers((...args) => (_ctx.closeInvoiceVoidDialog && _ctx.closeInvoiceVoidDialog(...args)), ["prevent"]))
             }, [
               (_ctx.invoiceVoidDialog.row)
                 ? (_openBlock(), _createElementBlock("form", {
                     key: 0,
-                    onSubmit: _cache[119] || (_cache[119] = _withModifiers((...args) => (_ctx.confirmInvoiceVoid && _ctx.confirmInvoiceVoid(...args)), ["prevent"]))
+                    onSubmit: _cache[118] || (_cache[118] = _withModifiers((...args) => (_ctx.confirmInvoiceVoid && _ctx.confirmInvoiceVoid(...args)), ["prevent"]))
                   }, [
                     _createElementVNode("header", _hoisted_386, [
-                      _cache[280] || (_cache[280] = _createElementVNode("span", {
+                      _cache[279] || (_cache[279] = _createElementVNode("span", {
                         class: "invoice-void-icon",
                         "aria-hidden": "true"
                       }, "⊘", -1 /* CACHED */)),
-                      _cache[281] || (_cache[281] = _createElementVNode("div", null, [
+                      _cache[280] || (_cache[280] = _createElementVNode("div", null, [
                         _createElementVNode("span", { class: "invoice-void-eyebrow" }, "FACTURAS DE VENTA"),
                         _createElementVNode("h2", { id: "invoiceVoidTitle" }, "Anular factura"),
                         _createElementVNode("p", { id: "invoiceVoidDescription" }, "Revise el documento e indique por qué desea anularlo.")
@@ -3645,23 +3641,23 @@ export function render(_ctx, _cache) {
                     _createElementVNode("div", _hoisted_388, [
                       _createElementVNode("dl", _hoisted_389, [
                         _createElementVNode("div", null, [
-                          _cache[282] || (_cache[282] = _createElementVNode("dt", null, "Factura", -1 /* CACHED */)),
+                          _cache[281] || (_cache[281] = _createElementVNode("dt", null, "Factura", -1 /* CACHED */)),
                           _createElementVNode("dd", null, _toDisplayString(_ctx.invoiceVoidDialog.row.invoice_number), 1 /* TEXT */)
                         ]),
                         _createElementVNode("div", null, [
-                          _cache[283] || (_cache[283] = _createElementVNode("dt", null, "Importe original", -1 /* CACHED */)),
+                          _cache[282] || (_cache[282] = _createElementVNode("dt", null, "Importe original", -1 /* CACHED */)),
                           _createElementVNode("dd", null, _toDisplayString(_ctx.invoiceVoidDialog.amount), 1 /* TEXT */)
                         ]),
                         _createElementVNode("div", _hoisted_390, [
-                          _cache[284] || (_cache[284] = _createElementVNode("dt", null, "Cliente", -1 /* CACHED */)),
+                          _cache[283] || (_cache[283] = _createElementVNode("dt", null, "Cliente", -1 /* CACHED */)),
                           _createElementVNode("dd", null, _toDisplayString(_ctx.invoiceVoidDialog.customer), 1 /* TEXT */)
                         ])
                       ]),
-                      _cache[291] || (_cache[291] = _createElementVNode("div", { class: "invoice-void-notice" }, [
+                      _cache[290] || (_cache[290] = _createElementVNode("div", { class: "invoice-void-notice" }, [
                         _createElementVNode("strong", null, "El consecutivo y el historial se conservan."),
                         _createElementVNode("p", null, "La factura quedará ANULADA y se cancelará su efecto contable y en cuentas por cobrar. Solo se permite si no tiene pagos ni notas aplicadas y el período está habilitado.")
                       ], -1 /* CACHED */)),
-                      _cache[292] || (_cache[292] = _createElementVNode("label", {
+                      _cache[291] || (_cache[291] = _createElementVNode("label", {
                         class: "invoice-void-reason-label",
                         for: "invoiceVoidReason"
                       }, [
@@ -3683,58 +3679,62 @@ export function render(_ctx, _cache) {
                         [_vModelText, _ctx.invoiceVoidDialog.reason]
                       ]),
                       _createElementVNode("div", _hoisted_392, [
-                        _cache[285] || (_cache[285] = _createElementVNode("span", null, "Escriba al menos 10 caracteres. El motivo quedará en la auditoría.", -1 /* CACHED */)),
+                        _cache[284] || (_cache[284] = _createElementVNode("span", null, "Escriba al menos 10 caracteres. El motivo quedará en la auditoría.", -1 /* CACHED */)),
                         _createElementVNode("span", null, _toDisplayString(_ctx.invoiceVoidDialog.reason.trim().length) + " / 1000", 1 /* TEXT */)
                       ]),
                       _createElementVNode("section", _hoisted_393, [
-                        _cache[286] || (_cache[286] = _createElementVNode("div", { class: "invoice-void-attachment-heading" }, [
+                        _cache[285] || (_cache[285] = _createElementVNode("div", { class: "invoice-void-attachment-heading" }, [
                           _createElementVNode("strong", { id: "invoiceVoidAttachmentTitle" }, "Respaldo de la anulación"),
                           _createElementVNode("span", null, "Opcional")
                         ], -1 /* CACHED */)),
-                        _cache[287] || (_cache[287] = _createElementVNode("p", null, "Adjunte el documento que justifica la anulación. Quedará disponible en los respaldos de la factura.", -1 /* CACHED */)),
+                        _cache[286] || (_cache[286] = _createElementVNode("p", null, "Adjunte el documento que justifica la anulación. Quedará disponible en los respaldos de la factura.", -1 /* CACHED */)),
                         _createElementVNode("label", _hoisted_394, [
-                          _createElementVNode("span", null, _toDisplayString(_ctx.invoiceVoidDialog.fileReading ? 'Leyendo archivo…' : 'Seleccionar archivo'), 1 /* TEXT */),
+                          _createElementVNode("span", null, _toDisplayString(_ctx.invoiceVoidDialog.fileReading ? 'Leyendo archivo…' : 'Seleccionar archivos'), 1 /* TEXT */),
                           _createElementVNode("input", {
                             id: "invoiceVoidFile",
                             type: "file",
+                            multiple: "",
                             accept: ".pdf,.png,.jpg,.jpeg,.webp,.txt,.docx,.xls,.xlsx,.zip",
                             "aria-label": "Archivo de respaldo de la anulación",
                             disabled: _ctx.invoiceVoidDialog.busy || _ctx.invoiceVoidDialog.fileReading,
                             onChange: _cache[115] || (_cache[115] = (...args) => (_ctx.readInvoiceVoidSupport && _ctx.readInvoiceVoidSupport(...args)))
                           }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_395)
                         ]),
-                        _cache[288] || (_cache[288] = _createElementVNode("small", null, "PDF, imágenes, Word, Excel, TXT o ZIP. Máximo 5 MB.", -1 /* CACHED */)),
-                        (_ctx.invoiceVoidDialog.support)
-                          ? (_openBlock(), _createElementBlock("div", _hoisted_396, [
-                              _createElementVNode("div", null, [
-                                _createElementVNode("strong", null, _toDisplayString(_ctx.invoiceVoidDialog.support.file_name), 1 /* TEXT */),
-                                _createElementVNode("small", null, _toDisplayString((_ctx.invoiceVoidDialog.support.file_size / 1024).toLocaleString('es-CR',{maximumFractionDigits:1})) + " KB · Listo para adjuntar", 1 /* TEXT */)
-                              ]),
-                              _createElementVNode("button", {
-                                type: "button",
-                                disabled: _ctx.invoiceVoidDialog.busy || _ctx.invoiceVoidDialog.fileReading,
-                                onClick: _cache[116] || (_cache[116] = $event => (_ctx.invoiceVoidDialog.support=null))
-                              }, "Quitar archivo", 8 /* PROPS */, _hoisted_397)
-                            ]))
-                          : _createCommentVNode("v-if", true)
+                        _cache[287] || (_cache[287] = _createElementVNode("small", null, "Hasta 3 archivos: PDF, imágenes, Word, Excel, TXT o ZIP. Máximo 5 MB por archivo.", -1 /* CACHED */)),
+                        (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.invoiceVoidDialog.supports, (support, index) => {
+                          return (_openBlock(), _createElementBlock("div", {
+                            key: index,
+                            class: "invoice-void-selected-file"
+                          }, [
+                            _createElementVNode("div", null, [
+                              _createElementVNode("strong", null, _toDisplayString(support.file_name), 1 /* TEXT */),
+                              _createElementVNode("small", null, _toDisplayString((support.file_size / 1024).toLocaleString('es-CR',{maximumFractionDigits:1})) + " KB · Listo para adjuntar", 1 /* TEXT */)
+                            ]),
+                            _createElementVNode("button", {
+                              type: "button",
+                              disabled: _ctx.invoiceVoidDialog.busy || _ctx.invoiceVoidDialog.fileReading,
+                              onClick: $event => (_ctx.invoiceVoidDialog.supports.splice(index,1))
+                            }, "Quitar archivo", 8 /* PROPS */, _hoisted_396)
+                          ]))
+                        }), 128 /* KEYED_FRAGMENT */))
                       ]),
-                      _createElementVNode("label", _hoisted_398, [
-                        _createElementVNode("span", _hoisted_399, [
+                      _createElementVNode("label", _hoisted_397, [
+                        _createElementVNode("span", _hoisted_398, [
                           _withDirectives(_createElementVNode("input", {
-                            "onUpdate:modelValue": _cache[117] || (_cache[117] = $event => ((_ctx.invoiceVoidDialog.acknowledged) = $event)),
+                            "onUpdate:modelValue": _cache[116] || (_cache[116] = $event => ((_ctx.invoiceVoidDialog.acknowledged) = $event)),
                             type: "checkbox",
                             role: "switch",
                             disabled: _ctx.invoiceVoidDialog.busy,
                             "aria-labelledby": "invoiceVoidAcknowledgementText"
-                          }, null, 8 /* PROPS */, _hoisted_400), [
+                          }, null, 8 /* PROPS */, _hoisted_399), [
                             [_vModelCheckbox, _ctx.invoiceVoidDialog.acknowledged]
                           ]),
-                          _cache[289] || (_cache[289] = _createElementVNode("span", {
+                          _cache[288] || (_cache[288] = _createElementVNode("span", {
                             class: "invoice-void-switch-track",
                             "aria-hidden": "true"
                           }, null, -1 /* CACHED */))
                         ]),
-                        _cache[290] || (_cache[290] = _createElementVNode("span", { id: "invoiceVoidAcknowledgementText" }, "Confirmo que deseo anular esta factura. Esta acción no se puede deshacer desde esta pantalla.", -1 /* CACHED */))
+                        _cache[289] || (_cache[289] = _createElementVNode("span", { id: "invoiceVoidAcknowledgementText" }, "Confirmo que deseo anular esta factura. Esta acción no se puede deshacer desde esta pantalla.", -1 /* CACHED */))
                       ]),
                       _withDirectives(_createElementVNode("p", {
                         id: "invoiceVoidError",
@@ -3744,21 +3744,21 @@ export function render(_ctx, _cache) {
                         [_vShow, _ctx.invoiceVoidDialog.error]
                       ]),
                       (_ctx.invoiceVoidDialog.busy)
-                        ? (_openBlock(), _createElementBlock("p", _hoisted_401, "Validando las aplicaciones y procesando la anulación…"))
+                        ? (_openBlock(), _createElementBlock("p", _hoisted_400, "Validando las aplicaciones y procesando la anulación…"))
                         : _createCommentVNode("v-if", true)
                     ]),
-                    _createElementVNode("footer", _hoisted_402, [
+                    _createElementVNode("footer", _hoisted_401, [
                       _createElementVNode("button", {
                         type: "button",
                         class: "invoice-void-cancel",
                         disabled: _ctx.invoiceVoidDialog.busy,
-                        onClick: _cache[118] || (_cache[118] = (...args) => (_ctx.closeInvoiceVoidDialog && _ctx.closeInvoiceVoidDialog(...args)))
-                      }, "Cancelar", 8 /* PROPS */, _hoisted_403),
+                        onClick: _cache[117] || (_cache[117] = (...args) => (_ctx.closeInvoiceVoidDialog && _ctx.closeInvoiceVoidDialog(...args)))
+                      }, "Cancelar", 8 /* PROPS */, _hoisted_402),
                       _createElementVNode("button", {
                         type: "submit",
                         class: "invoice-void-submit",
                         disabled: _ctx.invoiceVoidDialog.busy || _ctx.invoiceVoidDialog.fileReading || _ctx.invoiceVoidDialog.reason.trim().length<10 || !_ctx.invoiceVoidDialog.acknowledged
-                      }, _toDisplayString(_ctx.invoiceVoidDialog.busy ? 'Anulando…' : 'Anular factura'), 9 /* TEXT, PROPS */, _hoisted_404)
+                      }, _toDisplayString(_ctx.invoiceVoidDialog.busy ? 'Anulando…' : 'Anular factura'), 9 /* TEXT, PROPS */, _hoisted_403)
                     ])
                   ], 32 /* NEED_HYDRATION */))
                 : _createCommentVNode("v-if", true)
