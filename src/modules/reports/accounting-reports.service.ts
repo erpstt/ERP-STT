@@ -103,9 +103,14 @@ export async function bankReconciliationAction(authorization:string,action:strin
  if(action==='draft-delete-preview'||action==='draft-delete')return bankReconciliationDraftDeleteAction(authorization,action==='draft-delete'?'delete':'preview',input,()=>invalidateAccountingReportOptionsCache());
  const resource=action==='import'?'banking:bank-statements':action==='close-report'?'reports:accounting-reports':'banking:bank-reconciliations',permission=action==='import'?'create':action==='close-report'?'view':'edit';
  await requireReconciliationAccess(authorization,resource,permission);
- const names:Record<string,string>={import:'import_bank_statement',auto:'auto_match_bank_reconciliation',match:'match_bank_transaction',unmatch:'unmatch_bank_reconciliation','unmatch-all-preview':'preview_bank_reconciliation_unmatch_all','unmatch-all':'unmatch_all_bank_reconciliation',close:'close_bank_reconciliation','close-report':'bank_reconciliation_close_report'};
+ const names:Record<string,string>={import:'import_bank_statement',auto:'auto_match_bank_reconciliation',match:'match_bank_transaction',unmatch:'unmatch_bank_reconciliation','unmatch-all-preview':'preview_bank_reconciliation_unmatch_all','unmatch-all':'unmatch_all_bank_reconciliation',reopen:'reopen_bank_reconciliation',close:'close_bank_reconciliation','close-report':'bank_reconciliation_close_report'};
  if(!names[action])throw new Error('Acción bancaria no válida.');
  let payload={...input};
+ if(action==='reopen'){
+  const keys=['p_bank_account_id','p_cutoff','p_reconciliation_id','p_reason'];
+  if(Object.keys(input).some(key=>!keys.includes(key))||!Number.isSafeInteger(input.p_bank_account_id)||Number(input.p_bank_account_id)<=0||!Number.isSafeInteger(input.p_reconciliation_id)||Number(input.p_reconciliation_id)<=0||typeof input.p_reason!=='string'||input.p_reason.trim().length<10||input.p_reason.trim().length>1000||typeof input.p_cutoff!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(input.p_cutoff))throw Object.assign(new Error('Revise la cuenta, fecha y motivo de reapertura.'),{status:400});
+ }
+
  if(['unmatch','unmatch-all-preview','unmatch-all'].includes(action)){
   const fields=['p_bank_account_id','p_cutoff',...(action==='unmatch'?['p_match_id']:action==='unmatch-all'?['p_statement_id','p_expected_fingerprint','p_expected_count']:[])];
   const positiveId=(value:unknown)=>Number.isSafeInteger(value)&&Number(value)>0;
@@ -125,7 +130,7 @@ export async function bankReconciliationAction(authorization:string,action:strin
   payload={...input,p_opening_balance:opening,p_closing_balance:closing};
  }
  const result=await reconciliationRpc(authorization,names[action],payload,resource,permission);
- if(['import','auto','match','unmatch','unmatch-all','close'].includes(action))invalidateAccountingReportOptionsCache();
+ if(['import','auto','match','unmatch','unmatch-all','close','reopen'].includes(action))invalidateAccountingReportOptionsCache();
  return result;
 }
 
