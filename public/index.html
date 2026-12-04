@@ -443,6 +443,14 @@
 </div>
 <span class="record-count">{{ filteredRows.length }} {{ filteredRows.length === 1 ? 'registro' : 'registros' }}</span>
 </div>
+<div v-if="activeCatalog?.slug==='journals'" class="invoice-catalog-filters" role="group" aria-label="Filtros de asientos contables">
+<label><span>Fecha desde</span><input type="date" v-model="journalFilters.from" :disabled="tableLoading"></label>
+<label><span>Fecha hasta</span><input type="date" v-model="journalFilters.to" :min="journalFilters.from || undefined" :disabled="tableLoading"></label>
+<label><span>N?mero de asiento</span><input v-model="journalFilters.journal_number" placeholder="N?mero completo o parcial" :disabled="tableLoading"></label>
+<label v-for="filter in [{key:'journal_type',label:'Tipo de asiento'},{key:'currency_id',label:'Moneda'},{key:'fiscal_period_id',label:'Per?odo fiscal'}]" :key="filter.key"><span>{{ filter.label }}</span><select v-model="journalFilters[filter.key]" :disabled="tableLoading"><option value="">Todos</option><option v-for="option in journalFilterOptions[filter.key]" :key="option.value" :value="option.value">{{ option.label }}</option></select></label>
+<button type="button" class="button-link" :disabled="tableLoading" @click="journalFilters={from:'',to:'',journal_type:'',currency_id:'',fiscal_period_id:'',journal_number:''};search=''">Limpiar filtros</button>
+<p v-if="journalFilters.from && journalFilters.to && journalFilters.from>journalFilters.to" class="form-warning" role="alert">La fecha desde debe ser anterior o igual a la fecha hasta.</p>
+</div>
 <div v-if="invoiceCatalogSortingEnabled" class="invoice-catalog-filters" role="group" aria-label="Filtros de facturas">
 <label><span>Emisión desde</span><input type="date" v-model="invoiceCatalogFilters.from" :disabled="tableLoading"></label>
 <label><span>Emisión hasta</span><input type="date" v-model="invoiceCatalogFilters.to" :min="invoiceCatalogFilters.from || undefined" :disabled="tableLoading"></label>
