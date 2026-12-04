@@ -106,14 +106,17 @@ try{
   const lines=invoiceLines.filter(line=>String(line.invoice_id)===String(invoiceId));
   const invoiceSupports=supports.filter(item=>String(item.journal_id)===String(invoice.journal_id));
   const symbol=currency.symbol||currency.currency_code||'';
-  const money=value=>`${symbol} ${Number(value||0).toLocaleString('es-CR',{minimumFractionDigits:2,maximumFractionDigits:2})}`;
+  const money=value=>`${symbol} ${Number(invoice.voided_at?0:value||0).toLocaleString('es-CR',{minimumFractionDigits:2,maximumFractionDigits:2})}`;
 
   $('companyName').textContent=subsidiary.name||'Subsidiaria';
   $('companyAddress').textContent=subsidiary.address||'';
   $('footerCompany').textContent=subsidiary.name||'';
   configureImage($('logo'),subsidiary.logo_url);
   $('invoiceNumber').textContent=invoice.invoice_number;
-  if(invoice.voided_at){const banner=document.createElement('div');banner.setAttribute('role','status');banner.style.cssText='border:2px solid #b42318;color:#b42318;padding:14px;font-weight:bold;margin:12px 0';banner.textContent='FACTURA ANULADA ? '+invoice.invoice_number+' ? '+(invoice.void_reason||'');$('invoice').prepend(banner);$('edit').hidden=true;$('sendEmail').hidden=true;}
+  $('status').textContent=invoice.voided_at?'ANULADA':'CONTABILIZADA';
+  $('status').classList.toggle('invoice-status-void',Boolean(invoice.voided_at));
+  if(invoice.voided_at){const banner=document.createElement('section'),heading=document.createElement('strong'),reason=document.createElement('p'),note=document.createElement('small');banner.id='invoiceVoidNotice';banner.className='invoice-void-notice';banner.setAttribute('role','status');heading.textContent='FACTURA ANULADA';reason.textContent='Motivo: '+(invoice.void_reason||'No indicado');note.textContent='Importes vigentes en cero. El consecutivo y los valores originales se conservan en el historial de auditoria.';banner.append(heading,reason,note);$('invoice').prepend(banner);$('sendEmail').hidden=true;}
+
 
   $('customerName').textContent=customer.company_name||customer.name||'Cliente';
   $('customerTax').textContent=customer.tax_id?`Identificación fiscal: ${customer.tax_id}`:(customer.tax_identification?`Identificación fiscal: ${customer.tax_identification}`:'');
@@ -131,7 +134,7 @@ try{
     const product=find(products,'product_id',line.product_id)||{},country=find(countries,'country_id',line.service_country_id),tax=find(taxes,'tax_code_id',line.tax_code_id),lineTax=Number(line.tax_amount||0),rate=Number(line.tax_rate||0);
     subtotal+=Number(line.amount||0);taxTotal+=lineTax;
     if(tax&&lineTax){const key=String(rate),group=taxGroups.get(key)||{rate,base:0,tax:0};group.base+=Number(line.amount||0);group.tax+=lineTax;taxGroups.set(key,group)}
-    return `<tr><td><strong>${escapeHtml(product.display_name||'Producto')}</strong>${line.note?`<span class="product-code">${escapeHtml(line.note)}</span>`:''}</td><td class="service-country">${escapeHtml(country?.name)}</td><td class="service-month">${escapeHtml(formatMonth(line.service_month))}</td><td class="number">${Number(line.quantity||0).toLocaleString('es-CR',{maximumFractionDigits:6})}</td><td class="number">${htmlText(money(line.unit_price))}</td><td class="number">${htmlText(money(line.amount))}</td><td class="number">${lineTax?htmlText(money(lineTax)):'—'}</td><td class="number"><strong>${htmlText(money(line.gross_amount))}</strong></td></tr>`;
+    return `<tr><td><strong>${escapeHtml(product.display_name||'Producto')}</strong>${line.note?`<span class="product-code">${escapeHtml(line.note)}</span>`:''}</td><td class="service-country">${escapeHtml(country?.name)}</td><td class="service-month">${escapeHtml(formatMonth(line.service_month))}</td><td class="number">${Number(invoice.voided_at?0:line.quantity||0).toLocaleString('es-CR',{maximumFractionDigits:6})}</td><td class="number">${htmlText(money(line.unit_price))}</td><td class="number">${htmlText(money(line.amount))}</td><td class="number">${(invoice.voided_at||lineTax)?htmlText(money(lineTax)):'—'}</td><td class="number"><strong>${htmlText(money(line.gross_amount))}</strong></td></tr>`;
   }).join('')||'<tr><td colspan="8">La factura no contiene líneas.</td></tr>';
   $('taxBreakdown').innerHTML=taxGroups.size?[...taxGroups.values()].map(group=>`<div class="tax-row"><span>Base: ${htmlText(money(group.base))}<br><small>Tasa: ${group.rate.toLocaleString('es-CR')}%</small></span><strong><small>Valor</small><br>${htmlText(money(group.tax))}</strong></div>`).join(''):'<span class="tax-empty">Factura sin impuestos.</span>';
   const invoiceWithholdings=withholdings.filter(row=>String(row.invoice_id)===String(invoiceId));
@@ -143,12 +146,12 @@ try{
   renderSupports(invoiceSupports);
 
   $('edit').href=`/sales-invoice-entry.html?id=${encodeURIComponent(invoiceId)}`;
-  $('edit').hidden=context.access?.canEdit!==true||invoice.is_opening_balance===true||invoice.sales_delivery_document_id!=null;
+  $('edit').hidden=Boolean(invoice.voided_at)||context.access?.canEdit!==true||invoice.is_opening_balance===true||invoice.sales_delivery_document_id!=null;
   $('back').onclick=()=>history.length>1?history.back():window.location.assign('/');
   $('print').onclick=()=>downloadInvoicePdf(invoice.invoice_number);
 
   let recipients=[];try{recipients=parseCustomerEmailRecipients(customer.email);}catch{}
-  const validEmail=context.access?.canEdit===true&&recipients.length>0;
+  const validEmail=!invoice.voided_at&&context.access?.canEdit===true&&recipients.length>0;
   const fileCount=invoiceSupports.filter(item=>item.support_type==='Archivo').length,linkCount=invoiceSupports.filter(item=>item.support_type==='Enlace').length;
   $('emailCustomer').textContent=customer.company_name||customer.name||'el cliente';
   $('emailRecipient').textContent=validEmail?customer.email:'No hay un correo válido registrado';

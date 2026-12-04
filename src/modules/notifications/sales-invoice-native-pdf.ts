@@ -4,6 +4,7 @@ import type {SalesInvoiceDocument,SalesInvoicePdfViewModel} from './sales-invoic
 
 // Only server-selected document fields become PDF text. No HTML, URLs or browser process.
 export async function salesInvoiceNativePdf(invoice:SalesInvoiceDocument,model:SalesInvoicePdfViewModel):Promise<Buffer>{
+ if(invoice.voidedAt){invoice={...invoice,total:0,receivable:0,withholdingTotal:0};model={...model,subtotal:0,tax:0,total:0,lines:model.lines.map(line=>({...line,quantity:0,unitPrice:0,amount:0,taxRate:0,taxAmount:0,grossAmount:0}))};}
  const doc=new PDFDocument({size:'A4',margin:40,bufferPages:true,info:{Title:`Factura ${invoice.number}`,Author:invoice.company.name,Creator:'GENTIA ERP'}});
  return new Promise((resolve,reject)=>{
   const chunks:Buffer[]=[];doc.on('data',chunk=>chunks.push(chunk));doc.on('error',reject);doc.on('end',()=>resolve(Buffer.concat(chunks)));
