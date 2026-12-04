@@ -33,7 +33,7 @@ export function parseJournalCsv(source: string): Record<string, string>[] {
   return records.map((values, index) => {
     if (values.length !== headers.length) throw Error(`Registro ${index + 2}: cantidad de columnas incorrecta.`);
     // Omit empty optional fields to preserve receipts for previously imported files.
-    return Object.fromEntries(headers.map((key, column) => [key, values[column]]).filter(([key, value]) => key !== 'tipo_cambio' && (value !== '' || !journalCsvOptionalHeaders.includes(key))));
+    return Object.fromEntries(headers.map((key, column) => [key, values[column]]).filter(([key, value]) => (value !== '' || !journalCsvOptionalHeaders.includes(key))));
   });
 }
 

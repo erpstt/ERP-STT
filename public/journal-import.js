@@ -7,7 +7,7 @@ const contextKey = () => JSON.stringify([window.NexoSessionRenewal?.current?.()?
 const openedContext = contextKey();
 const money = value => Number(value).toLocaleString('es-CR', { minimumFractionDigits: 2, maximumFractionDigits: 6 });
 const rateText = value => { const raw = String(value ?? ''); return /^\d+(?:\.\d{1,10})?$/.test(raw) && Number.isFinite(Number(raw)) && Number(raw) > 0 ? raw.replace('.', ',') : '—'; };
-const rateSource = value => value === 'LOCAL' ? 'Moneda local' : value === 'DIRECT' ? 'Cotización directa' : value === 'INVERSE' ? 'Cotización inversa' : 'Origen de cotización no indicado';
+const rateSource = value => value === 'CSV' ? 'Tasa del archivo CSV' : value === 'LOCAL' ? 'Moneda local' : value === 'DIRECT' ? 'Cotización directa' : value === 'INVERSE' ? 'Cotización inversa' : 'Origen de cotización no indicado';
 function tableRow(values) { const row = document.createElement('tr'); for (const value of values) { const cell = document.createElement('td'); cell.textContent = String(value); row.append(cell); } return row; }
 const fresh = () => validatedPreview && validatedPreview.context === contextKey() && validatedPreview.file === $('file').files[0] && Date.parse(validatedPreview.expiresAt) > Date.now();
 function sync() { $('file').disabled = busy || contextInvalid; $('validate').disabled = busy || contextInvalid; $('import').disabled = busy || contextInvalid || !fresh(); }
