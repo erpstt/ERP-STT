@@ -113,6 +113,8 @@ try{
   $('footerCompany').textContent=subsidiary.name||'';
   configureImage($('logo'),subsidiary.logo_url);
   $('invoiceNumber').textContent=invoice.invoice_number;
+  if(invoice.voided_at){const banner=document.createElement('div');banner.setAttribute('role','status');banner.style.cssText='border:2px solid #b42318;color:#b42318;padding:14px;font-weight:bold;margin:12px 0';banner.textContent='FACTURA ANULADA ? '+invoice.invoice_number+' ? '+(invoice.void_reason||'');$('invoice').prepend(banner);$('edit').hidden=true;$('sendEmail').hidden=true;}
+
   $('customerName').textContent=customer.company_name||customer.name||'Cliente';
   $('customerTax').textContent=customer.tax_id?`Identificación fiscal: ${customer.tax_id}`:(customer.tax_identification?`Identificación fiscal: ${customer.tax_identification}`:'');
   $('customerAddress').textContent=customer.address||'';

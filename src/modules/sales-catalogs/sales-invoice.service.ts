@@ -37,3 +37,9 @@ export async function setSalesInvoicePdfLineUnification(
   invalidateSalesCatalogCache('invoices');
   return result;
 }
+
+export async function voidSalesInvoice(authorization:string,invoiceId:number,input:Record<string,unknown>){
+ if(!Number.isSafeInteger(invoiceId)||invoiceId<=0||typeof input.reason!=='string'||input.reason.trim().length<10||input.reason.trim().length>1000||Object.keys(input).some(key=>key!=='reason'))throw Object.assign(new Error('Indique un motivo de anulacion de 10 a 1000 caracteres.'),{status:400});
+ const result=await salesInvoiceRpc(authorization,'void_sales_invoice',{p_invoice_id:invoiceId,p_reason:input.reason.trim()},'edit');
+ invalidateSalesCatalogCache('invoices');return result;
+}

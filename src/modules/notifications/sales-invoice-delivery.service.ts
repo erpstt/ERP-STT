@@ -30,6 +30,8 @@ export type SalesInvoicePdfLine = {
 };
 
 export type SalesInvoiceDocument = {
+  voidedAt?:string|null;
+  voidReason?:string|null;
   id: number;
   number: string;
   issueDate: string;
@@ -278,6 +280,7 @@ export async function deliverSalesInvoiceEmail(
   send:(message:Record<string,unknown>)=>Promise<{accepted?:unknown[];messageId?:string}>,
   pdf:(document:SalesInvoiceDocument)=>Promise<RenderedFile>=renderSalesInvoicePdf
 ){
+  if(document.voidedAt)throw Object.assign(new Error('La factura esta anulada y no se puede enviar como factura vigente.'),{status:409});
   let recipients:string[];try{recipients=parseCustomerEmailRecipients(document.customer.email);if(!recipients.length)throw Error();}catch{throw Error('El cliente no tiene un correo electrónico válido registrado.');}
   const rendered=renderSalesInvoiceEmail(template.subject,template.body,{empresa_nombre:document.company.name,empresa_logo_url:document.company.logo,cliente_nombre:document.customer.name,numero_factura:document.number,fecha_factura:document.issueDate,fecha_vencimiento:document.dueDate,total_factura:document.total,moneda:document.currency.code});
   const links=supportLinks(document.supports),linkHtml=links.length?`<div style="margin:22px 0;padding:16px;background:#f8fafc;border-left:4px solid #f26938"><strong>Enlaces de respaldo</strong><ul>${links.map(item=>`<li><a href="${esc(item.url)}">${esc(item.name)}</a></li>`).join('')}</ul></div>`:'',linkText=links.length?`\n\nEnlaces de respaldo:\n${links.map(item=>`${item.name}: ${item.url}`).join('\n')}`:'';
