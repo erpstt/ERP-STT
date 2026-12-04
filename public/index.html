@@ -14,7 +14,7 @@
   <link rel="modulepreload" href="/subsidiary-approvers.js">
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/styles.css">
-<link rel="stylesheet" href="/invoice-void-dialog.css?v=20261204-1">
+<link rel="stylesheet" href="/invoice-void-dialog.css?v=20261204-support-switch">
   <link rel="stylesheet" href="/turnstile-login.css">
   <link rel="stylesheet" href="/login-refresh.css">
   <link rel="stylesheet" href="/login-position.css">
@@ -828,13 +828,20 @@
           <label class="invoice-void-reason-label" for="invoiceVoidReason">Motivo de anulación <span>Obligatorio</span></label>
           <textarea id="invoiceVoidReason" v-model="invoiceVoidDialog.reason" rows="4" maxlength="1000" required :disabled="invoiceVoidDialog.busy" :aria-invalid="Boolean(invoiceVoidDialog.error)" aria-describedby="invoiceVoidReasonHelp invoiceVoidError" placeholder="Explique el motivo, por ejemplo: factura emitida con datos incorrectos." @input="invoiceVoidDialog.error=''"></textarea>
           <div id="invoiceVoidReasonHelp" class="invoice-void-reason-help"><span>Escriba al menos 10 caracteres. El motivo quedará en la auditoría.</span><span>{{ invoiceVoidDialog.reason.trim().length }} / 1000</span></div>
-          <label class="invoice-void-acknowledgement"><input v-model="invoiceVoidDialog.acknowledged" type="checkbox" :disabled="invoiceVoidDialog.busy"><span>Confirmo que deseo anular esta factura. Esta acción no se puede deshacer desde esta pantalla.</span></label>
+          <section class="invoice-void-attachment" aria-labelledby="invoiceVoidAttachmentTitle">
+            <div class="invoice-void-attachment-heading"><strong id="invoiceVoidAttachmentTitle">Respaldo de la anulación</strong><span>Opcional</span></div>
+            <p>Adjunte el documento que justifica la anulación. Quedará disponible en los respaldos de la factura.</p>
+            <label class="invoice-void-file-picker"><span>{{ invoiceVoidDialog.fileReading ? 'Leyendo archivo…' : 'Seleccionar archivo' }}</span><input id="invoiceVoidFile" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.docx,.xls,.xlsx,.zip" aria-label="Archivo de respaldo de la anulación" :disabled="invoiceVoidDialog.busy || invoiceVoidDialog.fileReading" @change="readInvoiceVoidSupport"></label>
+            <small>PDF, imágenes, Word, Excel, TXT o ZIP. Máximo 5 MB.</small>
+            <div v-if="invoiceVoidDialog.support" class="invoice-void-selected-file"><div><strong>{{ invoiceVoidDialog.support.file_name }}</strong><small>{{ (invoiceVoidDialog.support.file_size / 1024).toLocaleString('es-CR',{maximumFractionDigits:1}) }} KB · Listo para adjuntar</small></div><button type="button" :disabled="invoiceVoidDialog.busy || invoiceVoidDialog.fileReading" @click="invoiceVoidDialog.support=null">Quitar archivo</button></div>
+          </section>
+          <label class="invoice-void-acknowledgement"><span class="invoice-void-switch"><input v-model="invoiceVoidDialog.acknowledged" type="checkbox" role="switch" :disabled="invoiceVoidDialog.busy" aria-labelledby="invoiceVoidAcknowledgementText"><span class="invoice-void-switch-track" aria-hidden="true"></span></span><span id="invoiceVoidAcknowledgementText">Confirmo que deseo anular esta factura. Esta acción no se puede deshacer desde esta pantalla.</span></label>
           <p id="invoiceVoidError" v-show="invoiceVoidDialog.error" class="invoice-void-error" role="alert">{{ invoiceVoidDialog.error }}</p>
           <p v-if="invoiceVoidDialog.busy" class="invoice-void-progress" role="status">Validando las aplicaciones y procesando la anulación…</p>
         </div>
         <footer class="invoice-void-actions">
           <button type="button" class="invoice-void-cancel" :disabled="invoiceVoidDialog.busy" @click="closeInvoiceVoidDialog">Cancelar</button>
-          <button type="submit" class="invoice-void-submit" :disabled="invoiceVoidDialog.busy || invoiceVoidDialog.reason.trim().length&lt;10 || !invoiceVoidDialog.acknowledged">{{ invoiceVoidDialog.busy ? 'Anulando…' : 'Anular factura' }}</button>
+          <button type="submit" class="invoice-void-submit" :disabled="invoiceVoidDialog.busy || invoiceVoidDialog.fileReading || invoiceVoidDialog.reason.trim().length&lt;10 || !invoiceVoidDialog.acknowledged">{{ invoiceVoidDialog.busy ? 'Anulando…' : 'Anular factura' }}</button>
         </footer>
       </form>
     </dialog>
@@ -842,7 +849,7 @@
 </div>
 <script defer src="/gentia-brand.js?v=20260929"></script>
 <script type="module" src="/i18n.js?v=20261107-auto-template-rates"></script>
-<script type="module" src="/app.js?v=20261204-void-dialog-workspace">
+<script type="module" src="/app.js?v=20261204-void-support-switch">
 </script>
 <script src="/approval-notifications.js?v=20261101-c04-approval-inbox"></script></body>
 </html>

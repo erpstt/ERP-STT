@@ -39,7 +39,11 @@ export async function setSalesInvoicePdfLineUnification(
 }
 
 export async function voidSalesInvoice(authorization:string,invoiceId:number,input:Record<string,unknown>){
- if(!Number.isSafeInteger(invoiceId)||invoiceId<=0||typeof input.reason!=='string'||input.reason.trim().length<10||input.reason.trim().length>1000||Object.keys(input).some(key=>key!=='reason'))throw Object.assign(new Error('Indique un motivo de anulacion de 10 a 1000 caracteres.'),{status:400});
- const result=await salesInvoiceRpc(authorization,'void_sales_invoice',{p_invoice_id:invoiceId,p_reason:input.reason.trim()},'edit');
+ if(!Number.isSafeInteger(invoiceId)||invoiceId<=0||typeof input.reason!=='string'||input.reason.trim().length<10||input.reason.trim().length>1000||Object.keys(input).some(key=>!['reason','support'].includes(key)))throw Object.assign(new Error('Indique un motivo de anulacion de 10 a 1000 caracteres.'),{status:400});
+ if(input.support!==undefined){
+  const support=input.support as Record<string,unknown>;
+  if(!support||typeof support!=='object'||Array.isArray(support)||support.support_type!=='Archivo'||typeof support.file_name!=='string'||!support.file_name.trim()||support.file_name.length>250||typeof support.mime_type!=='string'||!/^(application\/(pdf|octet-stream|zip|vnd\.[a-zA-Z0-9.+-]+)|image\/(png|jpeg|webp)|text\/plain)$/.test(support.mime_type)||!Number.isSafeInteger(support.file_size)||Number(support.file_size)<=0||Number(support.file_size)>5242880||typeof support.file_data!=='string'||support.file_data.length>7000000||!support.file_data.startsWith('data:'+support.mime_type+';base64,'))throw Object.assign(new Error('El respaldo debe ser un archivo permitido de hasta 5 MB.'),{status:400});
+ }
+ const result=await salesInvoiceRpc(authorization,'void_sales_invoice',{p_invoice_id:invoiceId,p_reason:input.reason.trim(),...(input.support?{p_support:input.support}:{})},'edit');
  invalidateSalesCatalogCache('invoices');return result;
 }
