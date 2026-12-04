@@ -2463,7 +2463,6 @@ export function render(_ctx, _cache) {
                                                               "data-invoice-void": row.invoice_id,
                                                               onClick: $event => (_ctx.voidSalesInvoice(row))
                                                             }, [...(_cache[234] || (_cache[234] = [
-                                                              _createElementVNode("span", null, "?", -1 /* CACHED */),
                                                               _createElementVNode("b", null, "Anular", -1 /* CACHED */)
                                                             ]))], 8 /* PROPS */, _hoisted_231))
                                                           : _createCommentVNode("v-if", true),
