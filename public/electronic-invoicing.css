@@ -1,0 +1,18 @@
+﻿:root{font-family:"DM Sans",Segoe UI,sans-serif;color:#152e54;background:#f1f5f9;color-scheme:light}
+*{box-sizing:border-box}
+main{max-width:1260px;margin:auto;padding:22px}
+.hero{background:#0b2c64;color:white;border-radius:14px;padding:23px 28px;display:flex;justify-content:space-between;align-items:center;gap:14px}
+.hero h1{margin:4px 0 0;font-size:27px}.hero p{margin:0;color:#88ead7;font-size:11px;font-weight:700;letter-spacing:.12em}.hero>span{font-size:12px;border:1px solid #6c8ebc;border-radius:20px;padding:6px 10px}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0 10px}
+button{font:inherit;background:white;color:#173761;border:1px solid #b6c9df;border-radius:7px;padding:9px 13px;cursor:pointer}
+button:disabled{opacity:.55;cursor:default}button[aria-current],.primary{background:#103976;color:white;border-color:#103976}button:hover:enabled{filter:brightness(.93)}
+section{padding:22px;background:white;border:1px solid #d7e2ee;border-radius:12px}
+.fields,fieldset{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:12px;align-items:end;margin:0 0 16px}
+fieldset{padding:14px;border:1px solid #d7e2ee;border-radius:8px}legend,label{font-weight:600}
+label{display:grid;gap:6px;font-size:13px}input,select,textarea{width:100%;font:inherit;border:1px solid #a9bed5;border-radius:6px;background:white;color:#132d51;padding:8px}textarea{resize:vertical;font-family:Consolas,monospace}
+details{background:#f5f8fc;padding:12px;border-radius:8px;margin:12px 0}summary{cursor:pointer;font-weight:700;margin-bottom:8px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:11px 9px;text-align:left;border-bottom:1px solid #d9e4f0}th{background:#eef3f9}td button{margin:2px;font-size:12px}
+#notice,#connectionState:not(:empty){padding:12px;border-radius:8px;background:#ebf7f3;color:#005843}#notice[data-error],#issues:not(:empty){background:#fff1ef;color:#922d23;border-radius:8px}#issues:not(:empty){padding:12px 30px}
+[hidden]{display:none!important}
+
+.embedded-profile main{padding:0}.embedded-profile .hero,.embedded-profile nav,.embedded-profile #fichas>.fields{display:none}.embedded-profile section{padding:12px;border:0}

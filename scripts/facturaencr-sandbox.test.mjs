@@ -1,0 +1,61 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {electronicInvoicing} from '../dist/modules/electronic-invoicing/facturaencr.service.js';
+
+test('validates a finalized sale, signs the review and emits once in sandbox',async t=>{
+  const env={
+    SUPABASE_URL:'https://supabase.example.test',SUPABASE_ANON_KEY:'test-anon',SUPABASE_SERVICE_ROLE_KEY:'test-service',
+    FACTURAENCR_SANDBOX_24_API_KEY:'test-key',FACTURAENCR_SANDBOX_24_API_SECRET:'test-secret'
+  };
+  for(const [key,value] of Object.entries(env))process.env[key]=value;
+  const original=globalThis.fetch;
+  t.after(()=>{globalThis.fetch=original;for(const key of Object.keys(env))delete process.env[key];});
+  const source={
+    id:9,revision:'101',actor:4,kind:'sale',number:'FAC-TEST',subsidiary_id:24, date:'2026-12-07',total:113,currency:'CRC',functionalCurrency:'CRC',
+    company:{emisorLegalId:'3101000000',codigoActividad:'6201.0'},
+    party:{nombre:'Cliente de prueba',tipoIdentificacion:'02',numeroIdentificacion:'3101000001',correoElectronico:'cliente@example.test'},
+    lines:[{cantidad:1,precioUnitario:100,detalle:'Servicio de ejemplo',tarifa:13,impuestoERP:13,producto:{codigoCabys:'8314300000000',unidadMedida:'Sp'},impuesto:{codigo:'01',codigoTarifa:'08'}}],
+    related:[]
+  };
+  const auth='Bearer test-user';
+  const json=(value,status=200)=>new Response(JSON.stringify(value),{status,headers:{'Content-Type':'application/json'}});
+  const tracking=[];
+  let posts=0,mode='sandbox';
+  globalThis.fetch=async (input,init)=>{
+    const url=new URL(input);
+    if(url.hostname==='supabase.example.test'){
+      if(url.pathname.endsWith('/gentia_fe_cr_context'))return json(source);
+      const body=JSON.parse(init.body);tracking.push(body.p_action);
+      return json(body.p_action==='reserve'?posts?null:{id:'attempt-1'}:{id:'attempt-1'});
+    }
+    assert.equal(url.hostname,'api.facturaencr.com');
+    const headers=new Headers(init.headers);assert.equal(headers.get('X-API-Secret'),'test-secret');
+    if(url.pathname.endsWith('/auth/verify'))return json({ok:true,apiKey:{environment:mode,scopes:['documents:read','documents:write']}});
+    if(url.pathname.endsWith('/certificates'))return json({items:[{environment:'sandbox',status:'active',estadoFirma:'usable',notAfter:'2038-01-01',emisor:{numeroIdentificacion:'3101000000'}}]});
+    if(url.pathname.endsWith('/catalogs/cabys'))return json({items:[{codigo:'8314300000000'}]});
+    if(url.pathname.endsWith('/documents/factura')){
+      posts++;
+      const body=JSON.parse(init.body);
+      assert.equal(body.environment,'sandbox');
+      assert.equal(body.emisorLegalId,'3101000000');
+      assert.equal(headers.get('Idempotency-Key'),'attempt-1');
+      return json({documentId:'123abc',environment:'sandbox',clave:'test-clave',consecutivo:'test-number',status:'queued'},202);
+    }
+    throw Error('Unexpected request: '+url.pathname);
+  };
+  const input={kind:'sale',type:'01',id:9};
+  const draft=await electronicInvoicing(auth,'preview',input);
+  const payload={...draft.payload,condicionVenta:'01',medioPago:['04'],environment:'production',emisorLegalId:'111111111'};
+  const bad=await electronicInvoicing(auth,'validate',{...input,payload:{...payload,detalle:[{...payload.detalle[0],precioUnitario:50}]}});
+  assert.ok(bad.issues.some(x=>x.includes('precio')));
+  mode='production';
+  assert.match((await electronicInvoicing(auth,'validate',{...input,payload})).issues.join(),/AJENA A SANDBOX/);
+  mode='sandbox';
+  const validation=await electronicInvoicing(auth,'validate',{...input,payload});
+  assert.deepEqual(validation.issues,[]);
+  await assert.rejects(()=>electronicInvoicing(auth,'emit',{...input,...validation,payload:{...payload,observaciones:'Cambio'}}),/Valide nuevamente/);
+  assert.equal((await electronicInvoicing(auth,'emit',{...input,...validation,payload})).state,'queued');
+  await assert.rejects(()=>electronicInvoicing(auth,'emit',{...input,...validation,payload}),error=>error.status===409&&error.message.includes('envío'));
+  assert.equal(posts,1);
+  assert.deepEqual(tracking,['reserve','settle','reserve']);
+});

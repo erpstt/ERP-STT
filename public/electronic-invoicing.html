@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Facturación electrónica | Gentia</title>
+<link rel="stylesheet" href="/electronic-invoicing.css?v=1">
+<script type="module" src="/electronic-invoicing.js?v=1"></script>
+</head>
+<body>
+<main>
+  <header class="hero"><div><p>GENTIA · COSTA RICA</p><h1>Facturación electrónica</h1></div><span>SANDBOX</span></header>
+  <p id="notice" role="status" hidden></p>
+  <div id="workspace" hidden>
+    <nav aria-label="Facturación electrónica">
+      <button data-page="emitir" aria-current="page">Validar y emitir</button>
+      <button data-page="documentos">Comprobantes</button>
+      <button data-page="fichas">Fichas fiscales</button>
+      <button data-page="conexion">Conexión</button>
+    </nav>
+    <section id="emitir">
+      <div class="fields">
+        <label>Tipo de comprobante<select id="documentType"></select></label>
+        <label>Transacción finalizada<select id="source"></select></label>
+        <label>ID interno de Gentia<input type="number" id="sourceId" min="1"></label>
+      </div>
+      <button id="loadSource">Cargar transacción</button>
+      <form id="draft" hidden>
+        <h2 id="sourceTitle"></h2>
+        <fieldset id="documentFields"><legend>Datos del comprobante</legend></fieldset>
+        <details id="advanced"><summary>Detalle y campos adicionales</summary>
+          <label>Datos fiscales enviados al proveedor<textarea id="payload" rows="14" spellcheck="false"></textarea></label>
+        </details>
+        <div class="actions"><button type="button" id="saveDraft">Guardar datos fiscales</button><button type="submit" class="primary">Validar comprobante</button><button type="button" class="primary" id="emit" disabled>Emitir en SANDBOX</button></div>
+        <ul id="issues" aria-live="polite"></ul>
+      </form>
+    </section>
+    <section id="documentos" hidden>
+      <div class="fields"><label>Tipo de comprobante<select id="filterType"></select></label><button id="loadDocuments">Actualizar listado</button></div>
+      <div class="scroll"><table><thead><tr><th>Transacción</th><th>Tipo</th><th>Estado</th><th>Consecutivo electrónico</th><th>Archivos y estado</th></tr></thead><tbody id="rows"></tbody></table></div>
+    </section>
+    <section id="fichas" hidden>
+      <div class="fields"><label>Entidad<select id="profileKind"><option value="company">Sociedad emisora</option><option value="customer">Cliente</option><option value="supplier">Proveedor</option><option value="product">Producto o servicio</option><option value="tax">Código de impuesto</option></select></label>
+      <label>Registro<select id="profileId"></select></label></div>
+      <form id="profileForm" hidden><fieldset id="profileFields"><legend>Datos fiscales</legend></fieldset><button class="primary">Guardar ficha fiscal</button></form>
+    </section>
+    <section id="conexion" hidden>
+      <h2>Conexión de la sociedad activa</h2><p id="companyName"></p>
+      <p>La prueba verifica las credenciales, los permisos de la llave y el certificado del emisor en FacturaenCR.</p>
+      <button id="checkConnection" class="primary">Verificar conexión</button><p id="connectionState" role="status"></p>
+    </section>
+  </div>
+</main>
+</body>
+</html>

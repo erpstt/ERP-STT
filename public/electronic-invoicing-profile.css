@@ -1,0 +1,3 @@
+.record-fiscal-profile { margin: 12px 20px; padding: 12px; border: 1px solid #d7e2ee; border-radius: 8px; }
+.record-fiscal-profile summary { cursor: pointer; font-weight: 700; color: #103976; }
+.record-fiscal-profile iframe { display: block; width: 100%; height: 390px; border: 0; margin-top: 10px; }

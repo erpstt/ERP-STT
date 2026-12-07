@@ -1,0 +1,324 @@
+import {createHmac, timingSafeEqual} from 'node:crypto';
+import {readFileSync, realpathSync} from 'node:fs';
+import {isAbsolute, join, relative, resolve, sep} from 'node:path';
+import {contract} from './facturaencr-contract.js';
+import {fetchSupabase, getSupabaseConfig} from '../../core/database/supabase.client.js';
+
+type ObjectData = Record<string, any>;
+const providerBase = 'https://api.facturaencr.com/v2/efactura';
+const documents: Record<string, [string, keyof typeof contract, string]> = {
+  '01': ['factura','FacturaRequest','sale'],
+  '02': ['nota-debito','NotaDebitoRequest','debit'],
+  '03': ['nota-credito','NotaCreditoRequest','credit'],
+  '04': ['tiquete','TiqueteRequest','sale'],
+  '05': ['mensaje-receptor','MensajeReceptorRequest','purchase'],
+  '06': ['mensaje-receptor','MensajeReceptorRequest','purchase'],
+  '07': ['mensaje-receptor','MensajeReceptorRequest','purchase'],
+  '08': ['factura-compra','FacturaCompraRequest','purchase'],
+  '09': ['factura-exportacion','FacturaExportacionRequest','sale'],
+  '10': ['recibo-pago','ReciboPagoRequest','payment']
+};
+const profileFields: Record<string,string[]> = {
+  company:['emisorLegalId','codigoActividad','branchCode','terminalCode','tipoIdentificacion','nombre','correoElectronico','ubicacion','telefono'],
+  customer:['tipoIdentificacion','numeroIdentificacion','nombre','correoElectronico','codigoActividad','ubicacion','otrasSenasExtranjero','telefono'],
+  supplier:['tipoIdentificacion','numeroIdentificacion','nombre','correoElectronico','codigoActividad','ubicacion','otrasSenasExtranjero','telefono'],
+  product:['codigoCabys','unidadMedida'],
+  tax:['codigo','codigoTarifa']
+};
+function fail(status:number,message:string):never {
+  throw Object.assign(new Error(message),{status});
+}
+function asObject(value:unknown): ObjectData {
+  return value!==null&&typeof value==='object'&&!Array.isArray(value)?value as ObjectData:{};
+}
+function picked(value:unknown,keys:string[]) {
+  return Object.fromEntries(Object.entries(asObject(value)).filter(([key,item])=>keys.includes(key)&&item!==null&&item!==''));
+}
+function id(value:unknown) {
+  const number=Number(value);
+  if(!Number.isSafeInteger(number)||number<=0)fail(400,'Seleccione un registro válido.');
+  return number;
+}
+async function db(name:string,payload:ObjectData,auth?:string) {
+  const config=getSupabaseConfig();
+  const key=auth?config?.anonKey:process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if(!config||!key)fail(503,'No está disponible la configuración de Gentia.');
+  const response=await fetchSupabase(new URL('/rest/v1/rpc/'+name,config.url),{
+    method:'POST',headers:{apikey:key,Authorization:auth||'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify(payload)
+  });
+  const value=await response.json().catch(()=>null);
+  if(!response.ok)fail(response.status===401?401:value?.code==='42501'?403:value?.code==='22023'?400:503,
+    value?.code==='42501'||value?.code==='22023'?value.message:'No se pudo consultar la facturación electrónica en Gentia.');
+  return value;
+}
+const context=(auth:string,action:string,kind?:string,record?:number,data?:ObjectData)=>
+  db('gentia_fe_cr_context',{p_action:action,p_kind:kind,p_id:record,p_data:data},auth);
+const track=(action:string,data:ObjectData)=>db('gentia_fe_cr_track',{p_action:action,p:data});
+function credentials(company:number) {
+  const prefix='FACTURAENCR_SANDBOX_'+company;
+  const key=process.env[prefix+'_API_KEY']?.trim(),secret=process.env[prefix+'_API_SECRET']?.trim();
+  if(key||secret) return key&&secret?{key,secret}:null;
+  const folder=process.env.FACTURAENCR_SANDBOX_SECRET_DIR;
+  if(!folder||!isAbsolute(folder)||!Number.isSafeInteger(company)||company<=0)return null;
+  try {
+    const file=realpathSync(join(folder,company+'.json'));
+    const publicDirectory=realpathSync(resolve('public'));
+    const publicRelative=relative(publicDirectory,file);
+    if(!publicRelative||(!publicRelative.startsWith('..'+sep)&&!isAbsolute(publicRelative)))return null;
+    const value=JSON.parse(readFileSync(file,'utf8'));
+    if(typeof value.apiKey==='string'&&value.apiKey.trim()&&typeof value.apiSecret==='string'&&value.apiSecret.trim())
+      return {key:value.apiKey.trim(),secret:value.apiSecret.trim()};
+  }catch{}
+  return null;
+}
+async function provider(company:number,path:string,method='GET',payload?:ObjectData,attempt?:string) {
+  const config=credentials(company);
+  if(!config)fail(503,'Configure la llave y el secreto SANDBOX para esta sociedad.');
+  return fetch(providerBase+path,{method,redirect:'error',signal:AbortSignal.timeout(15000),
+    headers:{'X-API-Key':config.key,'X-API-Secret':config.secret,
+      ...(payload?{'Content-Type':'application/json'}:{}),...(attempt?{'Idempotency-Key':attempt}:{})},
+    ...(payload?{body:JSON.stringify(payload)}:{})
+  });
+}
+async function connection(company:number,legalId:unknown) {
+  if(!credentials(company))return {state:'SIN CREDENCIALES',active:false,environment:'sandbox'};
+  const auth=await provider(company,'/auth/verify','POST');
+  if(!auth.ok)return {state:auth.status===401?'CREDENCIALES INVÁLIDAS':'PROVEEDOR NO DISPONIBLE',active:false,environment:'sandbox'};
+  const info=await auth.json();
+  if(info?.ok!==true||info.apiKey?.environment!=='sandbox')return {state:'CREDENCIAL AJENA A SANDBOX',active:false,environment:'sandbox'};
+  const scopes=info.apiKey?.scopes;
+  if(!Array.isArray(scopes)||!['documents:write','documents:read'].every(scope=>scopes.includes(scope)))
+    return {state:'FALTAN PERMISOS EN FACTURAENCR',active:false,environment:'sandbox'};
+  if(info.integrator?.status==='suspended')return {state:'CUENTA DEL PROVEEDOR SUSPENDIDA',active:false,environment:'sandbox'};
+  if(!legalId)return {state:'FALTA CÉDULA DEL EMISOR',active:false,environment:'sandbox'};
+  const certificates=await provider(company,'/certificates');
+  if(!certificates.ok)return {state:'NO SE PUDO VERIFICAR EL CERTIFICADO',active:false,environment:'sandbox'};
+  const {items}=await certificates.json();
+  const certificate=Array.isArray(items)&&items.find((item:ObjectData)=>item.environment==='sandbox'&&!item.shared&&
+    item.status==='active'&&(!item.estadoFirma||item.estadoFirma==='usable')&&!item.vencido&&Date.parse(item.notAfter)>Date.now()&&(!item.notBefore||Date.parse(item.notBefore)<=Date.now())&&String(item.emisor?.numeroIdentificacion)===String(legalId));
+  return {state:certificate?'ACTIVA EN SANDBOX':'FALTA CERTIFICADO VIGENTE PARA EL EMISOR',active:Boolean(certificate),environment:'sandbox'};
+}
+
+type Schema = ObjectData;
+function resolveSchema(schema:Schema):Schema {
+  if(!schema.$ref)return schema;
+  return contract[schema.$ref.split('/').pop() as keyof typeof contract] as Schema;
+}
+function properties(schema:Schema): Record<string,Schema> {
+  const actual=resolveSchema(schema);
+  return Object.assign({},...((actual.allOf??[]) as Schema[]).map(properties),actual.properties??{});
+}
+function validateSchema(schema:Schema,value:any,path:string):string[] {
+  const rule=resolveSchema(schema), errors:string[]=[];
+  if(value===null&&rule.nullable)return errors;
+  const alternatives:Schema[]|undefined=rule.oneOf??rule.anyOf;
+  if(alternatives&&!alternatives.some(item=>validateSchema(item,value,path).length===0))return [path+': estructura o valor no admitido.'];
+  if(rule.type==='object'&&(!value||typeof value!=='object'||Array.isArray(value)))return [path+': se requiere un objeto.'];
+  if(rule.type==='array'&&!Array.isArray(value))return [path+': se requiere una lista.'];
+  if(rule.type==='string'&&typeof value!=='string')return [path+': se requiere texto.'];
+  if(['number','integer'].includes(rule.type)&&(!Number.isFinite(value)||(rule.type==='integer'&&!Number.isInteger(value))))return [path+': se requiere un número válido.'];
+  if(rule.type==='boolean'&&typeof value!=='boolean')return [path+': se requiere un valor verdadero o falso.'];
+  if(rule.enum&&!rule.enum.includes(value))errors.push(path+': código no admitido.');
+  if(rule.const!==undefined&&rule.const!==value)errors.push(path+': valor no admitido.');
+  if(typeof value==='string') {
+    if(rule.pattern&&!new RegExp(rule.pattern).test(value))errors.push(path+': formato incorrecto.');
+    if((rule.minLength!==undefined&&value.length<rule.minLength)||(rule.maxLength!==undefined&&value.length>rule.maxLength))errors.push(path+': longitud fuera del rango.');
+    if(rule.format==='date-time'&&(!/^\d{4}-\d{2}-\d{2}T.*(?:Z|[+-]\d{2}:\d{2})$/.test(value)||!Number.isFinite(Date.parse(value))))errors.push(path+': fecha y hora inválidas.');
+    if(rule.format==='email'&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value))errors.push(path+': correo inválido.');
+  }
+  if(typeof value==='number'&&((rule.minimum!==undefined&&value<rule.minimum)||(rule.maximum!==undefined&&value>rule.maximum)))errors.push(path+': valor fuera del rango.');
+  if(Array.isArray(value)) {
+    if((rule.minItems!==undefined&&value.length<rule.minItems)||(rule.maxItems!==undefined&&value.length>rule.maxItems))errors.push(path+': cantidad de elementos inválida.');
+    if(rule.items)value.forEach((item,index)=>errors.push(...validateSchema(rule.items,item,path+'.'+(index+1))));
+  } else if(value&&typeof value==='object') {
+    for(const key of rule.required??[])if(value[key]===undefined||value[key]===null||value[key]==='')errors.push(path+'.'+key+': obligatorio.');
+    for(const [key,child] of Object.entries(rule.properties??{}))if(value[key]!==undefined)errors.push(...validateSchema(child as Schema,value[key],path+'.'+key));
+  }
+  for(const child of rule.allOf??[])errors.push(...validateSchema(child,value,path));
+  return errors;
+}
+const issuerFields=['emisorLegalId','codigoActividad','branchCode','terminalCode'];
+const serverFields=['certificateId','emisorLegalId','environment','clave','claveIntegrador','consecutivoNumero','codigoSeguridad','allowResend','pdfBase64','sustituye'];
+function basePayload(type:string,source:ObjectData) {
+  const [,schema]=documents[type]!;
+  const props=properties(contract[schema]);
+  const company=picked(source.company,issuerFields);
+  const party=picked(source.party,profileFields.customer!);
+  if(party.numeroIdentificacion)party.numeroIdentificacion=String(party.numeroIdentificacion).replace(/[\s-]/g,'');
+  if(party.correoElectronico)party.correoElectronico=String(party.correoElectronico).split(/[;,]/)[0]?.trim();
+  if(['05','06','07'].includes(type))return {
+    ...picked(company,Object.keys(props)),environment:'sandbox',mensaje:type,totalFactura:Number(source.total),
+    fechaEmisionDoc:source.date+'T00:00:00-06:00',emisor:picked(party,['tipoIdentificacion','numeroIdentificacion','nombre'])
+  };
+  const references=(source.related??[]).filter((item:ObjectData)=>item.key).map((item:ObjectData)=>({
+    tipoDocumento:item.type,numero:item.key,fechaEmision:item.date+'T00:00:00-06:00',
+    codigo:type==='10'?'17':'01',razon:type==='10'?'Pago a comprobante electrónico':'Ajuste de comprobante electrónico'
+  }));
+  const result:ObjectData={...picked(company,Object.keys(props)),environment:'sandbox',currency:source.currency};
+  if(source.currency!=='CRC'&&source.functionalCurrency==='CRC')result.exchangeRate=Number(source.exchange_rate);
+  if(type==='10') {
+    result.receptor=picked(party,['tipoIdentificacion','numeroIdentificacion','nombre','correoElectronico','codigoActividad']);
+    result.detalle=(source.related??[]).map((item:ObjectData)=>({detalle:'Pago de '+item.number,subtotal:Number(item.amount)}));
+  } else {
+    if(type==='08')result.receptor=party;
+    else if(party.numeroIdentificacion||type==='01')result.receptor=party;
+    result.detalle=source.lines.map((line:ObjectData)=>({
+      ...picked(line.producto,['codigoCabys','unidadMedida']),cantidad:Number(line.cantidad),precioUnitario:Number(line.precioUnitario),detalle:line.detalle??'',
+      ...(line.impuesto?{impuesto:[{...picked(line.impuesto,['codigo','codigoTarifa']),tarifa:Number(line.tarifa??0),monto:Number(line.impuestoERP??0)}]}:{})
+    }));
+  }
+  if(references.length)result.referencia=references;
+  return result;
+}
+function draftPayload(type:string,source:ObjectData,input:unknown) {
+  const [,schema]=documents[type]!, keys=Object.keys(properties(contract[schema]));
+  const edits=picked(input,keys.filter(key=>!serverFields.includes(key)));
+  const base=basePayload(type,source),payload={...base,...edits};
+  if(['05','06','07'].includes(type))payload.mensaje=type;
+  return payload;
+}
+function prefixErrors(type:string,source:ObjectData,payload:ObjectData) {
+  const issues=validateSchema(contract[documents[type]![1]],payload,'Comprobante');
+  if(!payload.emisorLegalId)issues.push('Configure la cédula del emisor en la ficha de la sociedad.');
+  if(payload.currency&&payload.currency!==source.currency)issues.push('La moneda debe coincidir con la transacción de Gentia.');
+  if(payload.currency&&payload.currency!=='CRC'&&!(payload.exchangeRate>0))issues.push('Indique el tipo de cambio del comprobante a colones.');
+  if(payload.condicionVenta==='02'&&!(typeof payload.plazoCredito==='string'&&/^\d+$/.test(payload.plazoCredito)&&Number(payload.plazoCredito)>0))issues.push('Indique el plazo de crédito en días.');
+  if(Array.isArray(payload.medioPago)){
+    const methods=payload.medioPago;
+    if(methods.some((item:any)=>item==='99'||(item?.tipo==='99'&&!item.otros)))issues.push('Describa el medio de pago 99.');
+    if(methods.length>1&&methods.some((item:any)=>typeof item?.monto!=='number'))issues.push('Indique el importe de cada medio de pago.');
+  }
+  if(payload.condicionVenta==='99'&&!payload.condicionVentaOtros)issues.push('Describa la otra condición de venta.');
+  if(['05','06','07'].includes(type)) {
+    if(type!=='05'&&!payload.detalleMensaje)issues.push('Indique el motivo para una respuesta parcial o rechazo.');
+    if(type==='06'){
+      if(payload.montoTotalImpuesto===undefined||payload.montoTotalDeGastoAplicable===undefined)issues.push('Indique el impuesto original y el gasto aplicable.');
+      if(Number(payload.montoTotalDeGastoAplicable)>Number(payload.totalFactura))issues.push('El gasto aplicable no puede superar el total del comprobante.');
+      if(Math.abs(Number(payload.montoTotalImpuesto??0)-Number(payload.montoTotalImpuestoAcreditar??0)-Number(payload.montoTotalImpuestoAplicarGastoCosto??0))>.005)
+        issues.push('La suma del IVA acreditable y el IVA aplicado a gasto debe coincidir con el impuesto original.');
+    }
+    if(type==='07'&&payload.montoTotalImpuesto!==undefined)issues.push('El mensaje de rechazo no puede incluir el total de impuesto.');
+    if(Number(payload.totalFactura)!==Number(source.total))issues.push('El total debe coincidir con la factura registrada.');
+    if(typeof payload.claveOriginal==='string'&&typeof payload.emisor?.numeroIdentificacion==='string'&&
+       payload.claveOriginal.slice(9,21)!==payload.emisor.numeroIdentificacion.padStart(12,'0'))issues.push('La identificación del proveedor no coincide con la clave original.');
+  } else if(Array.isArray(payload.detalle)) {
+    if(type!=='10'&&payload.detalle.length!==source.lines.length)issues.push('El detalle debe coincidir con las líneas registradas en Gentia.');
+    payload.detalle.forEach((line:ObjectData,index:number)=>{
+      if(!line||typeof line!=='object')return;
+      const original=source.lines[index];
+      if(type!=='10'&&original) {
+        if(Number(line.cantidad)!==Number(original.cantidad)||Number(line.precioUnitario)!==Number(original.precioUnitario))
+          issues.push('Línea '+(index+1)+': la cantidad y precio deben coincidir con Gentia.');
+        const taxes=Array.isArray(line.impuesto)?line.impuesto:[];
+        if(!taxes.some((tax:ObjectData)=>['01','07','08'].includes(tax?.codigo)))issues.push('Línea '+(index+1)+': indique un impuesto de la familia IVA, incluso si está exenta.');
+        const taxTotal=taxes.reduce((sum:number,tax:ObjectData)=>sum+Number(tax?.monto??0)-Number(tax?.exoneracion?.montoExoneracion??0),0);
+        if(Math.abs(taxTotal-Number(original.impuestoERP??0))>.005)issues.push('Línea '+(index+1)+': el impuesto neto debe coincidir con Gentia.');
+      }
+    });
+    if(type!=='10'){
+      const total=payload.detalle.reduce((sum:number,line:ObjectData)=>{
+        const gross=Number(line?.cantidad)*Number(line?.precioUnitario);
+        const discounts=(Array.isArray(line?.descuento)?line.descuento:[]).reduce((amount:number,item:ObjectData)=>amount+Number(item?.montoDescuento??0),0);
+        const taxes=(Array.isArray(line?.impuesto)?line.impuesto:[]).reduce((amount:number,item:ObjectData)=>amount+Number(item?.monto??0)-Number(item?.exoneracion?.montoExoneracion??0),0);
+        return sum+gross-discounts+taxes;
+      },0)+(Array.isArray(payload.otrosCargos)?payload.otrosCargos:[]).reduce((sum:number,item:ObjectData)=>sum+Number(item?.montoCargo??0),0)-Number(payload.totalIVADevuelto??0);
+      if(!Number.isFinite(total)||Math.abs(total-Number(source.total))>.01)issues.push('Las líneas, impuestos, descuentos y cargos deben cuadrar con el total de Gentia.');
+    }
+    if(type==='10') {
+      const applied=(source.related??[]).reduce((sum:number,r:ObjectData)=>sum+Number(r.amount),0);
+      const subtotal=payload.detalle.reduce((sum:number,l:ObjectData)=>sum+Number(l?.subtotal??0)+(Array.isArray(l?.impuesto)?l.impuesto:[]).reduce((tax:number,item:ObjectData)=>tax+Number(item?.monto??0),0),0);
+      if(!(applied>0)||Math.abs(subtotal-applied)>.005)issues.push('El detalle debe sumar el importe aplicado a facturas.');
+    }
+  }
+  return [...new Set(issues)].slice(0,60);
+}
+function validateToken(source:ObjectData,type:string,payload:ObjectData,expiry:number) {
+  const key=process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if(!key)fail(503,'No está disponible la firma de validación de Gentia.');
+  return createHmac('sha256',key).update(JSON.stringify([source.subsidiary_id,source.actor,source.kind,source.id,source.revision,type,payload,expiry])).digest('hex');
+}
+function canonical(value:any):any {
+  if(Array.isArray(value))return value.map(canonical);
+  if(value&&typeof value==='object')return Object.fromEntries(Object.keys(value).sort().map(key=>[key,canonical(value[key])]));
+  return value;
+}
+const allowedStates=new Set(['queued','processing','pending','signing','polling','accepted','rejected','error','sent','received']);
+export async function electronicInvoicing(auth:string,action:string,input:ObjectData) {
+  if(!/^Bearer\s+\S+$/i.test(auth??''))fail(401,'Inicie sesión en Gentia.');
+  const kind=String(input.kind??'');
+  if(action==='availability')return context(auth,'availability');
+  if(action==='company')return context(auth,'company');
+  if(action==='profiles')return context(auth,'profiles',kind,input.id===undefined?undefined:id(input.id));
+  if(action==='profile-save')return context(auth,'profile-save',kind,id(input.id),picked(input.data,profileFields[kind]??[]));
+  if(action==='connection') {
+    const company=await context(auth,'company');
+    return connection(id(company.id),company.data?.emisorLegalId??company.identification);
+  }
+  if(action==='sources'||action==='list')return context(auth,action,kind);
+  if(['status','pdf','xml','xml-respuesta'].includes(action)) {
+    const record=await context(auth,'document',kind,undefined,{id:input.id});
+    if(!record||!/^\w[\w-]{0,79}$/.test(record.providerId))fail(404,'Comprobante no disponible.');
+    const route='/documents/'+encodeURIComponent(record.providerId);
+    const reply=await provider(record.sid,route+(action==='status'?'':'/'+action));
+    if(!reply.ok)fail(reply.status===409?409:502,'El comprobante o archivo aún no está disponible en FacturaenCR.');
+    if(action==='status') {
+      const detail=await reply.json();
+      const state=String(detail.status??'');
+      if(allowedStates.has(state))await track('settle',{id:input.id,state});
+      return {state,haciendaStatus:detail.haciendaStatus??null,haciendaMessage:detail.haciendaMessage??null};
+    }
+    const mime=action==='pdf'?'application/pdf':'application/xml';
+    if(!(reply.headers.get('content-type')??'').startsWith(mime))fail(502,'El proveedor devolvió un formato inesperado.');
+    const data=Buffer.from(await reply.arrayBuffer());
+    if(data.length>15*1024*1024)fail(502,'El archivo supera el límite de descarga.');
+    return {mime,data,name:'comprobante-'+String(input.id)+'.'+(action==='pdf'?'pdf':'xml')};
+  }
+
+  const type=String(input.type??''), doc=documents[type];
+  if(!doc||doc[2]!==kind)fail(400,'Tipo de comprobante incompatible con la transacción.');
+  const source=await context(auth,action==='preview'?'source':'emit',kind,id(input.id),{type});
+  if(action==='preview')return {number:source.number,total:source.total,currency:source.currency,payload:draftPayload(type,source,source.draft),fields:properties(contract[doc[1]])};
+  const payload=canonical(draftPayload(type,source,input.payload));
+  if(action==='draft-save')return context(auth,'draft-save',kind,id(input.id),{type,payload});
+  if(action==='validate') {
+    const issues=prefixErrors(type,source,payload);
+    if(issues.length)return {issues};
+    const status=await connection(source.subsidiary_id,payload.emisorLegalId);
+    if(!status.active)return {issues:['Conexión: '+status.state]};
+    const codes=[...new Set((Array.isArray(payload.detalle)?payload.detalle:[]).map((line:ObjectData)=>line.codigoCabys).filter(Boolean))];
+    if(codes.length>150)return {issues:['El comprobante supera 150 códigos CABYS distintos.']};
+    for(const code of codes) {
+      const reply=await provider(source.subsidiary_id,'/catalogs/cabys?top=5&q='+encodeURIComponent(String(code)));
+      if(!reply.ok)fail(502,'No se pudo validar CABYS en FacturaenCR.');
+      const result=await reply.json();
+      if(!result.items?.some((item:ObjectData)=>String(item.codigo)===code))issues.push('CABYS '+code+': no encontrado en el catálogo.');
+    }
+    const expiry=Date.now()+10*60000;
+    return issues.length?{issues}:{issues,expiry,token:validateToken(source,type,payload,expiry)};
+  }
+  if(action!=='emit')fail(400,'Acción desconocida.');
+  const expiry=Number(input.expiry),token=String(input.token??'');
+  if(!Number.isSafeInteger(expiry)||expiry<Date.now()||expiry>Date.now()+10*60000||!/^[a-f0-9]{64}$/.test(token)||
+     !timingSafeEqual(Buffer.from(token,'hex'),Buffer.from(validateToken(source,type,payload,expiry),'hex')))fail(409,'Los datos cambiaron o la validación venció. Valide nuevamente.');
+  if(prefixErrors(type,source,payload).length)fail(409,'La transacción cambió. Valide nuevamente.');
+  const status=await connection(source.subsidiary_id,payload.emisorLegalId);
+  if(!status.active)fail(409,status.state);
+  const attempt=await track('reserve',{sid:source.subsidiary_id,kind,sourceId:source.id,revision:source.revision,type,number:source.number,payload,actor:source.actor});
+  if(!attempt)fail(409,'La transacción cambió o ya tiene un envío. Revise el listado y vuelva a validar los datos.');
+  let sent;
+  try {sent=await provider(source.subsidiary_id,'/documents/'+doc[0],'POST',payload,attempt.id);}
+  catch {await track('settle',{id:attempt.id,state:'unknown'});fail(502,'El proveedor no confirmó el envío. Revise su estado antes de volver a emitir.');}
+  const result=await sent.json().catch(()=>null);
+  if(sent.status!==202||!result?.documentId||result.environment!=='sandbox') {
+    if([400,401,403,413,422,429].includes(sent.status)) {
+      await track('discard',{id:attempt.id});
+      const code=/^[a-z0-9_]{1,90}$/i.test(result?.code??'')?' ('+result.code+')':'';
+      fail(422,'FacturaenCR rechazó la solicitud'+code+'. Revise los datos y valide nuevamente.');
+    }
+    await track('settle',{id:attempt.id,state:'unknown'});
+    fail(502,'El proveedor no confirmó el envío. Revise su estado antes de volver a emitir.');
+  }
+  await track('settle',{id:attempt.id,providerId:result.documentId,clave:result.clave,consecutivo:result.consecutivo,
+    state:allowedStates.has(result.status)?result.status:'queued'});
+  return {id:attempt.id,clave:result.clave,consecutivo:result.consecutivo,state:result.status};
+}
