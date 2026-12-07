@@ -7,7 +7,7 @@ La integración está restringida a las sociedades activas cuyo país es Costa R
 | Sociedad emisora | Identificación, razón social, código de actividad, correo, ubicación y teléfono, sucursal y terminal. La identidad firmante proviene del certificado vinculado al proveedor. |
 | Clientes y proveedores | Tipo y número de identificación, nombre fiscal, actividad, correo, ubicación nacional o señas del exterior y teléfono. La obligatoriedad depende del comprobante. |
 | Productos y servicios | CABYS y unidad de medida. |
-| Impuestos | Código de impuesto y tarifa IVA. Las exoneraciones y datos especiales se completan en los campos adicionales del comprobante. |
+| Impuestos | Código de impuesto y código de tarifa de IVA ante Hacienda. Para una exoneración, la ficha del impuesto conserva el código fiscal de la tarifa original aunque el impuesto registrado en Gentia represente solo el IVA neto. |
 
 | Origen finalizado en Gentia | Documentos y datos adicionales |
 | --- | --- |
@@ -20,6 +20,14 @@ La subficha **Ficha fiscal CR** se abre desde los catálogos o el detalle de la 
 
 El listado permite consultar el estado reportado por Hacienda y descargar el PDF, XML firmado y XML de respuesta cuando el proveedor los pone a disposición. Los datos se validan antes de emitir y se registra un identificador de idempotencia por intento. Un envío sin confirmación queda bloqueado para revisión con el proveedor antes de emitir nuevamente.
 
+## Exoneraciones y estado en la transacción
+
+En **Clientes → Ficha fiscal CR → Exoneraciones de IVA** registre el documento, la institución, la fecha de emisión, la vigencia, los puntos de IVA autorizados y la cobertura CABYS. Complete el artículo e inciso cuando correspondan. Gentia aplica las autorizaciones vigentes al IVA de las líneas cubiertas de facturas y tiquetes, y utiliza el comprobante original aceptado para conservar el tratamiento fiscal de las notas de ajuste. Los tipos de autorización reservados para notas se validan según el tipo de comprobante. Para los tipos 04 y 11 de autorización, la validación consulta EXONET; FacturaenCR documenta que la emisión SANDBOX puede devolver rechazo para esas autorizaciones aunque la consulta las encuentre vigentes.
+
+Gentia verifica que el IVA neto y el total del comprobante electrónico coincidan con la transacción contabilizada. Para una venta de 100 con IVA original del 13 % y 5 puntos exonerados, el comprobante declara 13 de IVA, 5 exonerados y 8 de IVA neto. Gentia debe tener contabilizados esos 8 para emitir. Exportación 09, recibo de pago 10 y mensajes de receptor 05–07 usan sus estructuras, sin un bloque de exoneración del cliente.
+
+**Estado de Hacienda** muestra el estado, el consecutivo y el mensaje en el detalle de ventas, notas, cobros y compras vinculados. **Actualizar estado** vuelve a consultar al proveedor. El estado y el mensaje más recientes permanecen disponibles al volver a abrir la transacción.
+
 ## Configuración por sociedad
 
 En el almacén privado de variables del servidor, crear el par `FACTURAENCR_SANDBOX_<ID>_API_KEY` y `FACTURAENCR_SANDBOX_<ID>_API_SECRET` para la sociedad asociada al certificado. El proveedor exige los dos valores y los permisos `documents:read` y `documents:write`. Por ejemplo, para una sociedad con ID 12, use el prefijo `FACTURAENCR_SANDBOX_12_`. La base de datos, los archivos públicos y Git no reciben el par de credenciales.
@@ -29,3 +37,4 @@ Como alternativa, el servidor puede montar una carpeta privada en `FACTURAENCR_S
 Configurar el emisor en **Fichas fiscales**, disponer de su certificado SANDBOX vigente en el portal de FacturaenCR y pulsar **Verificar conexión**. Gentia comprueba que el ambiente de la llave es SANDBOX y que el certificado corresponde a la cédula de la sociedad. No se debe reutilizar un emisor compartido para simular que una sociedad quedó conectada.
 
 Aplicar `scripts/gentia-fe-cr.sql` a la base que atiende la instancia de pruebas. La operación requiere el secreto de servicio de Supabase, ya utilizado por otros procesos internos de Gentia, para registrar los resultados del proveedor. Las sesiones de navegador solo acceden a los registros correspondientes a su sociedad y permisos.
+Aplicar después `scripts/gentia-fe-cr-exemptions-status.sql` para almacenar el estado de Hacienda en la transacción.

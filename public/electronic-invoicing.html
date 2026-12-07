@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Facturación electrónica | Gentia</title>
-<link rel="stylesheet" href="/electronic-invoicing.css?v=1">
-<script type="module" src="/electronic-invoicing.js?v=1"></script>
+<link rel="stylesheet" href="/electronic-invoicing.css?v=2">
+<script type="module" src="/electronic-invoicing.js?v=2"></script>
 </head>
 <body>
 <main>
@@ -37,12 +37,21 @@
     </section>
     <section id="documentos" hidden>
       <div class="fields"><label>Tipo de comprobante<select id="filterType"></select></label><button id="loadDocuments">Actualizar listado</button></div>
-      <div class="scroll"><table><thead><tr><th>Transacción</th><th>Tipo</th><th>Estado</th><th>Consecutivo electrónico</th><th>Archivos y estado</th></tr></thead><tbody id="rows"></tbody></table></div>
+      <div class="scroll"><table><thead><tr><th>Transacción</th><th>Tipo</th><th>Estado de Hacienda</th><th>Consecutivo electrónico</th><th>Archivos y estado</th></tr></thead><tbody id="rows"></tbody></table></div>
     </section>
     <section id="fichas" hidden>
       <div class="fields"><label>Entidad<select id="profileKind"><option value="company">Sociedad emisora</option><option value="customer">Cliente</option><option value="supplier">Proveedor</option><option value="product">Producto o servicio</option><option value="tax">Código de impuesto</option></select></label>
       <label>Registro<select id="profileId"></select></label></div>
-      <form id="profileForm" hidden><fieldset id="profileFields"><legend>Datos fiscales</legend></fieldset><button class="primary">Guardar ficha fiscal</button></form>
+      <form id="profileForm" hidden>
+        <fieldset id="profileFields"><legend>Datos fiscales</legend></fieldset>
+        <div id="customerExemptions" hidden>
+          <h2>Exoneraciones de IVA</h2>
+          <p>Registre la autorización y sus CABYS. Los puntos son los de la tarifa exonerada. Por ejemplo, una exoneración total del IVA del 13 % corresponde a 13 puntos.</p>
+          <div id="exemptionRows"></div>
+          <button type="button" id="addExemption">Agregar autorización</button>
+        </div>
+        <div class="actions"><button class="primary">Guardar ficha fiscal</button></div>
+      </form>
     </section>
     <section id="conexion" hidden>
       <h2>Conexión de la sociedad activa</h2><p id="companyName"></p>

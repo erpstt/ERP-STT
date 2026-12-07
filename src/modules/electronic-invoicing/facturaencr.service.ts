@@ -2,6 +2,7 @@ import {createHmac, timingSafeEqual} from 'node:crypto';
 import {readFileSync, realpathSync} from 'node:fs';
 import {isAbsolute, join, relative, resolve, sep} from 'node:path';
 import {contract} from './facturaencr-contract.js';
+import {applyCustomerExemptions,exemptionFields,normalizeExemption,validateAppliedExemptions} from './facturaencr-exemptions.js';
 import {fetchSupabase, getSupabaseConfig} from '../../core/database/supabase.client.js';
 
 type ObjectData = Record<string, any>;
@@ -54,6 +55,8 @@ async function db(name:string,payload:ObjectData,auth?:string) {
 const context=(auth:string,action:string,kind?:string,record?:number,data?:ObjectData)=>
   db('gentia_fe_cr_context',{p_action:action,p_kind:kind,p_id:record,p_data:data},auth);
 const track=(action:string,data:ObjectData)=>db('gentia_fe_cr_track',{p_action:action,p:data});
+const transactionDocuments=(auth:string,kind:string,record:number,original=false)=>
+  db('gentia_fe_cr_transaction_documents',{p_kind:kind,p_id:record,p_original:original},auth);
 function credentials(company:number) {
   const prefix='FACTURAENCR_SANDBOX_'+company;
   const key=process.env[prefix+'_API_KEY']?.trim(),secret=process.env[prefix+'_API_SECRET']?.trim();
@@ -137,6 +140,25 @@ function validateSchema(schema:Schema,value:any,path:string):string[] {
   for(const child of rule.allOf??[])errors.push(...validateSchema(child,value,path));
   return errors;
 }
+function profileData(kind:string,input:unknown) {
+  const data=picked(input,profileFields[kind]??[]);
+  const exemptions=asObject(input).exoneraciones;
+  if(kind!=='customer'||exemptions===undefined)return data;
+  if(!Array.isArray(exemptions)||exemptions.length>15)fail(400,'Ingrese hasta 15 autorizaciones de exoneración por cliente.');
+  const numbers=new Set<string>();
+  data.exoneraciones=exemptions.map((value,index)=>{
+    const prepared=normalizeExemption(asObject(value));
+    const label='Exoneración '+(index+1);
+    const errors=[...prepared.issues,...validateSchema(contract.Exoneracion,exemptionFields(prepared.data),label)];
+    if(errors.length)fail(400,label+'. '+errors[0]);
+    const number=String(prepared.data.numeroDocumento).trim().toUpperCase();
+    if(numbers.has(number))fail(400,'El número de autorización '+number+' está repetido.');
+    numbers.add(number);
+    return {...prepared.data,numeroDocumento:number};
+  });
+  if(Buffer.byteLength(JSON.stringify(data),'utf8')>15000)fail(400,'La ficha fiscal excede el espacio disponible. Reduzca los CABYS de las autorizaciones.');
+  return data;
+}
 const issuerFields=['emisorLegalId','codigoActividad','branchCode','terminalCode'];
 const serverFields=['certificateId','emisorLegalId','environment','clave','claveIntegrador','consecutivoNumero','codigoSeguridad','allowResend','pdfBase64','sustituye'];
 function basePayload(type:string,source:ObjectData) {
@@ -173,12 +195,13 @@ function basePayload(type:string,source:ObjectData) {
 function draftPayload(type:string,source:ObjectData,input:unknown) {
   const [,schema]=documents[type]!, keys=Object.keys(properties(contract[schema]));
   const edits=picked(input,keys.filter(key=>!serverFields.includes(key)));
-  const base=basePayload(type,source),payload={...base,...edits};
+  const base=basePayload(type,source),payload={...base,...structuredClone(edits)};
   if(['05','06','07'].includes(type))payload.mensaje=type;
-  return payload;
+  const exemptionIssues=applyCustomerExemptions(type,source,payload);
+  return {payload,exemptionIssues};
 }
 function prefixErrors(type:string,source:ObjectData,payload:ObjectData) {
-  const issues=validateSchema(contract[documents[type]![1]],payload,'Comprobante');
+  const issues=[...validateSchema(contract[documents[type]![1]],payload,'Comprobante'),...validateAppliedExemptions(type,source,payload)];
   if(!payload.emisorLegalId)issues.push('Configure la cédula del emisor en la ficha de la sociedad.');
   if(payload.currency&&payload.currency!==source.currency)issues.push('La moneda debe coincidir con la transacción de Gentia.');
   if(payload.currency&&payload.currency!=='CRC'&&!(payload.exchangeRate>0))issues.push('Indique el tipo de cambio del comprobante a colones.');
@@ -212,7 +235,7 @@ function prefixErrors(type:string,source:ObjectData,payload:ObjectData) {
         const taxes=Array.isArray(line.impuesto)?line.impuesto:[];
         if(!taxes.some((tax:ObjectData)=>['01','07','08'].includes(tax?.codigo)))issues.push('Línea '+(index+1)+': indique un impuesto de la familia IVA, incluso si está exenta.');
         const taxTotal=taxes.reduce((sum:number,tax:ObjectData)=>sum+Number(tax?.monto??0)-Number(tax?.exoneracion?.montoExoneracion??0),0);
-        if(Math.abs(taxTotal-Number(original.impuestoERP??0))>.005)issues.push('Línea '+(index+1)+': el impuesto neto debe coincidir con Gentia.');
+        if(Math.abs(taxTotal-Number(original.impuestoERP??0))>.005)issues.push('Línea '+(index+1)+': el impuesto neto debe coincidir con Gentia. Revise el impuesto registrado y los puntos exonerados.');
       }
     });
     if(type!=='10'){
@@ -232,6 +255,35 @@ function prefixErrors(type:string,source:ObjectData,payload:ObjectData) {
   }
   return [...new Set(issues)].slice(0,60);
 }
+async function checkExonet(company:number,payload:ObjectData) {
+  const groups=new Map<string,{authorization:ObjectData;cabys:Set<string>;points:number}>();
+  for(const line of Array.isArray(payload.detalle)?payload.detalle:[])for(const tax of Array.isArray(line?.impuesto)?line.impuesto:[]){
+    const authorization=tax?.exoneracion;
+    if(!['04','11'].includes(authorization?.tipoDocumento))continue;
+    const number=authorization.numeroDocumento as string;
+    const group=groups.get(number)??{authorization,cabys:new Set<string>(),points:0};
+    if(line.codigoCabys)group.cabys.add(line.codigoCabys);
+    group.points=Math.max(group.points,authorization.tarifaExonerada);
+    groups.set(number,group);
+  }
+  const issues:string[]=[];
+  for(const [number,{authorization,cabys,points}] of groups){
+    const query=cabys.size?'?'+new URLSearchParams({cabys:[...cabys].join(',')}):'';
+    const reply=await provider(company,'/exoneraciones/'+encodeURIComponent(number)+query);
+    if(!reply.ok){issues.push('No se pudo consultar la autorización '+number+' en EXONET.');continue;}
+    const result=await reply.json();
+    const recipient=String(payload.receptor?.numeroIdentificacion??'').replace(/[\s-]/g,'');
+    const date=String(authorization.fechaEmision).slice(0,10);
+    if(!result.encontrado||!result.vigente)issues.push('La autorización '+number+' no figura vigente en EXONET.');
+    else if(String(result.identificacionBeneficiario??'').replace(/[\s-]/g,'')!==recipient||
+      result.tipoDocumento!==authorization.tipoDocumento||String(result.fechaEmision??'').slice(0,10)!==date||
+      result.nombreInstitucion!==authorization.nombreInstitucion||!(points<=Number(result.tarifaExonerada)))
+      issues.push('La autorización '+number+' no coincide con el beneficiario, la fecha, la institución, el tipo o la tarifa registrada en EXONET.');
+    else if(result.poseeCabys&&[...cabys].some(code=>!result.cabysConsultados?.some((row:ObjectData)=>row.cabys===code&&row.cubierto===true)))
+      issues.push('La autorización '+number+' no cubre todos los CABYS de las líneas exoneradas.');
+  }
+  return issues;
+}
 function validateToken(source:ObjectData,type:string,payload:ObjectData,expiry:number) {
   const key=process.env.SUPABASE_SERVICE_ROLE_KEY;
   if(!key)fail(503,'No está disponible la firma de validación de Gentia.');
@@ -249,12 +301,13 @@ export async function electronicInvoicing(auth:string,action:string,input:Object
   if(action==='availability')return context(auth,'availability');
   if(action==='company')return context(auth,'company');
   if(action==='profiles')return context(auth,'profiles',kind,input.id===undefined?undefined:id(input.id));
-  if(action==='profile-save')return context(auth,'profile-save',kind,id(input.id),picked(input.data,profileFields[kind]??[]));
+  if(action==='profile-save')return context(auth,'profile-save',kind,id(input.id),profileData(kind,input.data));
   if(action==='connection') {
     const company=await context(auth,'company');
     return connection(id(company.id),company.data?.emisorLegalId??company.identification);
   }
   if(action==='sources'||action==='list')return context(auth,action,kind);
+  if(action==='transaction-status')return transactionDocuments(auth,kind,id(input.id));
   if(['status','pdf','xml','xml-respuesta'].includes(action)) {
     const record=await context(auth,'document',kind,undefined,{id:input.id});
     if(!record||!/^\w[\w-]{0,79}$/.test(record.providerId))fail(404,'Comprobante no disponible.');
@@ -264,8 +317,11 @@ export async function electronicInvoicing(auth:string,action:string,input:Object
     if(action==='status') {
       const detail=await reply.json();
       const state=String(detail.status??'');
-      if(allowedStates.has(state))await track('settle',{id:input.id,state});
-      return {state,haciendaStatus:detail.haciendaStatus??null,haciendaMessage:detail.haciendaMessage??null};
+      if(!allowedStates.has(state))fail(502,'FacturaenCR devolvió un estado de comprobante desconocido.');
+      const haciendaStatus=typeof detail.haciendaStatus==='string'?detail.haciendaStatus.slice(0,100):null;
+      const haciendaMessage=typeof detail.haciendaMessage==='string'?detail.haciendaMessage.slice(0,2000):null;
+      return await db('gentia_fe_cr_record_hacienda',{p_id:input.id,p_state:state,p_status:haciendaStatus,p_message:haciendaMessage})??
+        {state,haciendaStatus,haciendaMessage};
     }
     const mime=action==='pdf'?'application/pdf':'application/xml';
     if(!(reply.headers.get('content-type')??'').startsWith(mime))fail(502,'El proveedor devolvió un formato inesperado.');
@@ -277,11 +333,13 @@ export async function electronicInvoicing(auth:string,action:string,input:Object
   const type=String(input.type??''), doc=documents[type];
   if(!doc||doc[2]!==kind)fail(400,'Tipo de comprobante incompatible con la transacción.');
   const source=await context(auth,action==='preview'?'source':'emit',kind,id(input.id),{type});
-  if(action==='preview')return {number:source.number,total:source.total,currency:source.currency,payload:draftPayload(type,source,source.draft),fields:properties(contract[doc[1]])};
-  const payload=canonical(draftPayload(type,source,input.payload));
+  if(['credit','debit'].includes(kind))source.originalFiscal=await transactionDocuments(auth,kind,source.id,true);
+  const prepared=draftPayload(type,source,action==='preview'?source.draft:input.payload);
+  if(action==='preview')return {number:source.number,total:source.total,currency:source.currency,...prepared,fields:properties(contract[doc[1]])};
+  const payload=canonical(prepared.payload);
   if(action==='draft-save')return context(auth,'draft-save',kind,id(input.id),{type,payload});
   if(action==='validate') {
-    const issues=prefixErrors(type,source,payload);
+    const issues=[...prepared.exemptionIssues,...prefixErrors(type,source,payload)];
     if(issues.length)return {issues};
     const status=await connection(source.subsidiary_id,payload.emisorLegalId);
     if(!status.active)return {issues:['Conexión: '+status.state]};
@@ -293,6 +351,7 @@ export async function electronicInvoicing(auth:string,action:string,input:Object
       const result=await reply.json();
       if(!result.items?.some((item:ObjectData)=>String(item.codigo)===code))issues.push('CABYS '+code+': no encontrado en el catálogo.');
     }
+    issues.push(...await checkExonet(source.subsidiary_id,payload));
     const expiry=Date.now()+10*60000;
     return issues.length?{issues}:{issues,expiry,token:validateToken(source,type,payload,expiry)};
   }
@@ -300,7 +359,7 @@ export async function electronicInvoicing(auth:string,action:string,input:Object
   const expiry=Number(input.expiry),token=String(input.token??'');
   if(!Number.isSafeInteger(expiry)||expiry<Date.now()||expiry>Date.now()+10*60000||!/^[a-f0-9]{64}$/.test(token)||
      !timingSafeEqual(Buffer.from(token,'hex'),Buffer.from(validateToken(source,type,payload,expiry),'hex')))fail(409,'Los datos cambiaron o la validación venció. Valide nuevamente.');
-  if(prefixErrors(type,source,payload).length)fail(409,'La transacción cambió. Valide nuevamente.');
+  if(prepared.exemptionIssues.length||prefixErrors(type,source,payload).length)fail(409,'La transacción cambió. Valide nuevamente.');
   const status=await connection(source.subsidiary_id,payload.emisorLegalId);
   if(!status.active)fail(409,status.state);
   const attempt=await track('reserve',{sid:source.subsidiary_id,kind,sourceId:source.id,revision:source.revision,type,number:source.number,payload,actor:source.actor});

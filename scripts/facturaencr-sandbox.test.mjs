@@ -58,4 +58,30 @@ test('validates a finalized sale, signs the review and emits once in sandbox',as
   await assert.rejects(()=>electronicInvoicing(auth,'emit',{...input,...validation,payload}),error=>error.status===409&&error.message.includes('envío'));
   assert.equal(posts,1);
   assert.deepEqual(tracking,['reserve','settle','reserve']);
+
+  source.party.exoneraciones=[{
+    tipoDocumento:'03',numeroDocumento:'LEY-TEST',nombreInstitucion:'01',fechaEmision:'2026-01-01T08:00:00-06:00',
+    articulo:8,inciso:0,tarifaExonerada:5,vigenciaDesde:'2026-01-01',vigenciaHasta:'2038-01-01',
+    aplicaTodos:false,cabys:['8314300000000']
+  }];
+  source.total=108;
+  source.lines[0].impuestoERP=8;
+  source.lines[0].tarifa=8;
+  const exempt=await electronicInvoicing(auth,'preview',input);
+  const tax=exempt.payload.detalle[0].impuesto[0];
+  assert.deepEqual([tax.tarifa,tax.monto,tax.exoneracion.montoExoneracion],[13,13,5]);
+  assert.equal(tax.exoneracion.inciso,0);
+  assert.equal(tax.exoneracion.cabys,undefined);
+  assert.equal(tax.exoneracion.vigenciaHasta,undefined);
+  for(const [type,expected] of [['04',5],['09',undefined]]){
+    const result=await electronicInvoicing(auth,'preview',{...input,type});
+    assert.equal(result.payload.detalle[0].impuesto[0].exoneracion?.montoExoneracion,expected);
+  }
+  const exemptPayload={...exempt.payload,condicionVenta:'01',medioPago:['04']};
+  assert.deepEqual((await electronicInvoicing(auth,'validate',{...input,payload:exemptPayload})).issues,[]);
+  source.lines[0].impuestoERP=13;
+  assert.match((await electronicInvoicing(auth,'validate',{...input,payload:exemptPayload})).issues.join(),/impuesto neto/);
+  source.lines[0].impuestoERP=8;
+  source.party.exoneraciones[0].vigenciaHasta='2026-01-02';
+  assert.match((await electronicInvoicing(auth,'validate',{...input,payload:exemptPayload})).issues.join(),/no corresponde a la línea o a la fecha/);
 });

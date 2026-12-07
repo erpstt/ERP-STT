@@ -703,7 +703,7 @@ export const contract = {
       },
       "inciso": {
         "type": "integer",
-        "minimum": 1
+        "minimum": 0
       },
       "tipoDocumentoOTRO": {
         "type": "string",

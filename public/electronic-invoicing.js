@@ -1,3 +1,5 @@
+import {fiscalStatus} from './electronic-invoicing-status.js?v=1';
+
 const $ = id => document.getElementById(id);
 const params=new URLSearchParams(location.search);
 const embeddedProfile=params.get('embedded')==='1'&&params.get('page')==='fichas'&&/^\d+$/.test(params.get('entityId')??'');
@@ -16,7 +18,16 @@ const types={
   '08':['Factura electrónica de compra','purchase'],'09':['Factura electrónica de exportación','sale'],
   '10':['Recibo electrónico de pago','payment']
 };
-const states={sending:'Enviando',unknown:'Envío sin confirmar',queued:'En cola',signing:'Firmando',sent:'Enviado a Hacienda',polling:'Esperando a Hacienda',pending:'Pendiente',accepted:'Aceptado por Hacienda',rejected:'Rechazado por Hacienda',error:'Error del proveedor'};
+const exemptionTypes={
+  '01':'Compras autorizadas por Tributación','02':'Ventas a diplomáticos','03':'Ley especial','04':'Autorización local genérica',
+  '05':'Transitorio V','06':'Turismo inscrito ante el ICT','07':'Transitorio XVII','08':'Zona franca',
+  '09':'Servicios complementarios de exportación','10':'Órgano municipal','11':'Autorización local concreta','99':'Otro tipo'
+};
+const exemptionInstitutions={
+  '01':'Ministerio de Hacienda','02':'Relaciones Exteriores y Culto','03':'Agricultura y Ganadería','04':'Economía, Industria y Comercio',
+  '05':'Cruz Roja','06':'Bomberos','07':'Obras del Espíritu Santo','08':'Fecrunapa','09':'EARTH','10':'INCAE',
+  '11':'Junta de Protección Social','12':'Aresep','99':'Otra institución'
+};
 let validation=null, records=[], profile={}, draft=null, busy=false;
 function notify(message,error=false){
   $('notice').textContent=message;
@@ -58,14 +69,15 @@ function field(container,name,label,value,change,rule={}){
   let input;
   if(Array.isArray(rule.enum)){
     input=node('select');choose(input,'','Seleccione');
-    for(const code of rule.enum)choose(input,String(code),String(code));
+    for(const code of rule.enum)choose(input,String(code),rule.labels?.[code]??String(code));
   }else{
     input=node('input');
-    input.type=['integer','number'].includes(rule.type)?'number':'text';
+    input.type=rule.inputType??(['integer','number'].includes(rule.type)?'number':'text');
     if(input.type==='number')input.step='any';
   }
   input.value=value??'';
   input.name=name;
+  input.required=rule.required===true;
   const wrapper=node('label',label);
   wrapper.append(input);container.append(wrapper);
   input.addEventListener('input',()=>change(input.value===''?undefined:input.type==='number'?Number(input.value):input.value));
@@ -131,6 +143,10 @@ function draftFields(value){
         const target=p.detalle[index];target.impuesto??=[{}];
         if(next===undefined)delete target.impuesto[0][key];else target.impuesto[0][key]=next;
       }),{type:['tarifa','monto'].includes(key)?'number':'string'});
+    for(const tax of line.impuesto??[])if(tax?.exoneracion){
+      const {numeroDocumento,tarifaExonerada,montoExoneracion}=tax.exoneracion;
+      lineBlock.append(node('p','Exoneración '+numeroDocumento+' · '+tarifaExonerada+' puntos de IVA · '+Number(montoExoneracion).toLocaleString('es-CR')+' '+draft.currency));
+    }
     block.append(lineBlock);
   });
 }
@@ -152,7 +168,7 @@ async function loadDraft(){
   draft={...result,kind,type,id};
   $('sourceTitle').textContent=result.number+' · '+result.currency+' '+Number(result.total).toLocaleString('es-CR',{minimumFractionDigits:2});
   $('payload').value=JSON.stringify(result.payload,null,2);
-  $('issues').replaceChildren();
+  $('issues').replaceChildren(...(result.exemptionIssues??[]).map(issue=>node('li',issue)));
   draftFields(result.payload);
   $('draft').hidden=false;
 }
@@ -162,14 +178,14 @@ async function listDocuments(){
   if(type!==$('filterType').value)return;
   const body=$('rows');body.replaceChildren();
   for(const document of list.filter(item=>item.document_type===type)){
-    const row=node('tr'),action=node('td'),state=node('td',states[document.state]??document.state);
+    const row=node('tr'),action=node('td'),state=node('td',fiscalStatus(document));
     row.append(node('td',document.source_number),node('td',types[document.document_type]?.[0]),state,node('td',document.consecutivo??'—'),action);
     if(document.available){
       for(const [name,label] of [['status','Consultar estado'],['pdf','PDF'],['xml','XML firmado'],['xml-respuesta','XML Hacienda']]){
         const button=node('button',label);action.append(button);
         button.onclick=()=>run(button,async()=>{
           const result=await api(name,{kind,id:document.id},name!=='status');
-          if(name==='status'){state.textContent=states[result.state]??result.state;notify(result.haciendaMessage||state.textContent);}
+          if(name==='status'){state.textContent=fiscalStatus(result);notify(result.haciendaMessage||state.textContent);}
           else {
             const url=URL.createObjectURL(result), link=node('a');
             link.href=url;link.download=document.source_number+(name==='xml-respuesta'?'-hacienda':'')+(name==='pdf'?'.pdf':'.xml');
@@ -202,6 +218,7 @@ function profileForm(){
   if(!row)return;
   const kind=$('profileKind').value;
   profile={...row.data};
+  $('customerExemptions').hidden=kind!=='customer';
   if(['company','customer','supplier'].includes(kind)){
     const key=kind==='company'?'emisorLegalId':'numeroIdentificacion';
     profile[key]??=row.identification;
@@ -217,6 +234,58 @@ function profileForm(){
       field(block,'ubicacion.'+prop,label,profile.ubicacion?.[prop],next=>nested(profile,'ubicacion',prop,next));
     for(const [prop,label] of [['codigoPais','Código telefónico de país'],['numTelefono','Teléfono fiscal']])
       field(block,'telefono.'+prop,label,profile.telefono?.[prop],next=>nested(profile,'telefono',prop,next));
+  }
+  if(kind==='customer'){
+    profile.exoneraciones=Array.isArray(profile.exoneraciones)?profile.exoneraciones.map(item=>({...item})):[];
+    renderCustomerExemptions();
+  }
+}
+function renderCustomerExemptions(){
+  const list=$('exemptionRows');
+  const rows=profile.exoneraciones;
+  list.replaceChildren();
+  $('addExemption').disabled=rows.length>=15;
+  for(const [index,row] of rows.entries()){
+    const block=node('fieldset');
+    block.className='tax-exemption';
+    block.append(node('legend',row.numeroDocumento?'Autorización '+row.numeroDocumento:'Nueva autorización'));
+    function set(key,value){
+      if(value===undefined)delete row[key];else row[key]=value;
+    }
+    function input(key,label,rule={}){
+      return field(block,key,label,row[key],value=>set(key,value),rule);
+    }
+    const type=input('tipoDocumento','Tipo de autorización',{enum:Object.keys(exemptionTypes).sort(),labels:exemptionTypes,required:true});
+    input('numeroDocumento','Número de autorización',{required:true});
+    const institution=input('nombreInstitucion','Institución emisora',{enum:Object.keys(exemptionInstitutions).sort(),labels:exemptionInstitutions,required:true});
+    const otherType=input('tipoDocumentoOTRO','Descripción del otro tipo');
+    const otherInstitution=input('nombreInstitucionOtros','Nombre de la otra institución');
+    const conditions=()=>{
+      otherType.parentElement.hidden=type.value!=='99';otherType.required=type.value==='99';
+      otherInstitution.parentElement.hidden=institution.value!=='99';otherInstitution.required=institution.value==='99';
+    };
+    type.addEventListener('input',conditions);institution.addEventListener('input',conditions);conditions();
+    field(block,'fechaEmision','Emisión de la autorización (hora Costa Rica)',row.fechaEmision?.slice(0,19),
+      value=>set('fechaEmision',value?(value.length===16?value+':00':value)+'-06:00':undefined),{inputType:'datetime-local',required:true});
+    input('vigenciaDesde','Vigente desde',{inputType:'date'});
+    input('vigenciaHasta','Vigente hasta',{inputType:'date'});
+    const points=input('tarifaExonerada','Puntos de IVA exonerados',{type:'number',required:true});
+    points.min='.01';points.max='99.99';points.step='.01';
+    const article=input('articulo','Artículo de la norma',{type:'integer'});
+    article.min='1';article.step='1';
+    const inciso=input('inciso','Inciso (0 si no aplica)',{type:'integer'});
+    inciso.min='0';inciso.step='1';
+    const allLabel=node('label','Cubre todos los CABYS'), all=node('input');
+    all.type='checkbox';all.checked=row.aplicaTodos===true;allLabel.prepend(all);block.append(allLabel);
+    const cabys=field(block,'cabys','CABYS cubiertos, separados por comas',(row.cabys??[]).join(', '),
+      value=>set('cabys',value?value.split(/[\s,;]+/).filter(Boolean):[]));
+    const coverage=()=>{row.aplicaTodos=all.checked;cabys.parentElement.hidden=all.checked;cabys.required=!all.checked;};
+    all.onchange=coverage;coverage();
+    const remove=node('button','Quitar autorización');
+    remove.type='button';
+    remove.onclick=()=>{rows.splice(index,1);renderCustomerExemptions();};
+    block.append(remove);
+    list.append(block);
   }
 }
 async function showPage(page){
@@ -280,6 +349,11 @@ $('loadDocuments').onclick=()=>run($('loadDocuments'),listDocuments);
 $('filterType').onchange=()=>run(null,listDocuments);
 $('profileKind').onchange=()=>{$('profileForm').hidden=true;run(null,listProfiles);};
 $('profileId').onchange=profileForm;
+$('addExemption').onclick=()=>{
+  profile.exoneraciones.push({});
+  renderCustomerExemptions();
+  $('exemptionRows').lastElementChild?.querySelector('select')?.focus();
+};
 $('profileForm').onsubmit=event=>{
   event.preventDefault();run(event.submitter,async()=>{await api('profile-save',{kind:$('profileKind').value,id:$('profileId').value,data:profile});notify('Ficha fiscal guardada.');});
 };

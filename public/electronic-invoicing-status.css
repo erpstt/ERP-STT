@@ -1,0 +1,13 @@
+.fiscal-transaction-status{margin:12px 16px;padding:12px 16px;border:1px solid #ccdaeb;border-radius:9px;background:#f3f7fc;color:#15365e}
+.fiscal-transaction-status h2{margin:0 0 8px;font-size:15px;display:flex;align-items:center;gap:8px}
+.fiscal-transaction-status h2 small{font-size:10px;letter-spacing:.06em;color:#4e6685}
+.fiscal-transaction-status ul{list-style:none;padding:0;margin:0}
+.fiscal-transaction-status li{display:flex;gap:6px 12px;align-items:center;flex-wrap:wrap;min-height:22px;font-size:13px}
+.fiscal-transaction-status li+li{margin-top:9px;padding-top:9px;border-top:1px solid #dbe4ef}
+.fiscal-transaction-status p{margin:0;flex-basis:100%;overflow-wrap:anywhere}
+.fiscal-state{font-weight:700;padding:4px 8px;border-radius:5px;background:#e4eefb;color:#17447f}
+.fiscal-state[data-state="accepted"]{background:#dff4e9;color:#075d43}
+.fiscal-state:is([data-state="rejected"],[data-state="error"]){background:#fbe9e7;color:#922d23}
+.fiscal-transaction-status button{font:inherit;padding:4px 8px;border:1px solid #aac0dc;border-radius:5px;background:white;color:#173c70;cursor:pointer}
+.fiscal-transaction-status button:disabled{opacity:.56;cursor:wait}
+@media print{.fiscal-transaction-status{display:none!important}}
