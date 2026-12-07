@@ -1,4 +1,5 @@
 import {fiscalStatus} from './electronic-invoicing-status.js?v=1';
+import {getTerritorialCatalog,renderTerritory} from './electronic-invoicing-territory.js?v=1';
 
 const $ = id => document.getElementById(id);
 const params=new URLSearchParams(location.search);
@@ -11,6 +12,13 @@ const masterFields={
   product:[['codigoCabys','Código CABYS (13 dígitos)'],['unidadMedida','Unidad de medida de Hacienda']],
   tax:[['codigo','Código de impuesto de Hacienda'],['codigoTarifa','Código de tarifa IVA']]
 };
+const identificationNames={
+  '01':'Cédula física','02':'Cédula jurídica',
+  '03':'DIMEX (Documento de Identidad Migratorio para Extranjeros)',
+  '04':'NITE (Número de Identificación Tributaria Especial)',
+  '05':'Extranjero no domiciliado','06':'No contribuyente'
+};
+const fiscalParties=['company','customer','supplier'];
 const types={
   '01':['Factura electrónica','sale'],'02':['Nota de débito','debit'],'03':['Nota de crédito','credit'],
   '04':['Tiquete electrónico','sale'],'05':['Mensaje receptor – Aceptación','purchase'],
@@ -28,7 +36,7 @@ const exemptionInstitutions={
   '05':'Cruz Roja','06':'Bomberos','07':'Obras del Espíritu Santo','08':'Fecrunapa','09':'EARTH','10':'INCAE',
   '11':'Junta de Protección Social','12':'Aresep','99':'Otra institución'
 };
-let validation=null, records=[], profile={}, draft=null, busy=false;
+let validation=null, records=[], profile={}, draft=null, busy=false, territorialCatalog=null;
 function notify(message,error=false){
   $('notice').textContent=message;
   $('notice').hidden=!message;
@@ -77,6 +85,7 @@ function field(container,name,label,value,change,rule={}){
   }
   input.value=value??'';
   input.name=name;
+  input.setAttribute('aria-label',label);
   input.required=rule.required===true;
   const wrapper=node('label',label);
   wrapper.append(input);container.append(wrapper);
@@ -201,8 +210,12 @@ async function listDocuments(){
 async function listProfiles(){
   const kind=$('profileKind').value;
   const entityId=params.get('entity')===kind?params.get('entityId'):null;
-  const data=await api('profiles',{kind,...(embeddedProfile?{id:entityId}:{})});
+  const [data,catalog]=await Promise.all([
+    api('profiles',{kind,...(embeddedProfile?{id:entityId}:{})}),
+    fiscalParties.includes(kind)?getTerritorialCatalog():null
+  ]);
   if(kind!==$('profileKind').value)return;
+  territorialCatalog=catalog;
   records=data;
   $('profileId').replaceChildren();
   choose($('profileId'),'','Seleccione un registro');
@@ -218,26 +231,42 @@ function profileForm(){
   if(!row)return;
   const kind=$('profileKind').value;
   profile={...row.data};
+  $('taxpayerLookup').hidden=!fiscalParties.includes(kind);
+  $('lookupResult').textContent='';
   $('customerExemptions').hidden=kind!=='customer';
-  if(['company','customer','supplier'].includes(kind)){
+  if(fiscalParties.includes(kind)){
     const key=kind==='company'?'emisorLegalId':'numeroIdentificacion';
     profile[key]??=row.identification;
     profile.nombre??=row.name;
     profile.correoElectronico??=row.email?.split(/[;,]/)[0]?.trim();
   }
-  const block=$('profileFields');
-  block.replaceChildren(node('legend','Datos fiscales · '+row.name));
-  for(const [key,label] of masterFields[kind])field(block,key,label,profile[key],next=>next===undefined?delete profile[key]:profile[key]=next,
-    key==='tipoIdentificacion'?{enum:['01','02','03','04','05','06']}:undefined);
-  if(['company','customer','supplier'].includes(kind)){
-    for(const [prop,label] of [['provincia','Provincia'],['canton','Cantón'],['distrito','Distrito'],['barrio','Barrio'],['otrasSenas','Otras señas']])
-      field(block,'ubicacion.'+prop,label,profile.ubicacion?.[prop],next=>nested(profile,'ubicacion',prop,next));
-    for(const [prop,label] of [['codigoPais','Código telefónico de país'],['numTelefono','Teléfono fiscal']])
-      field(block,'telefono.'+prop,label,profile.telefono?.[prop],next=>nested(profile,'telefono',prop,next));
-  }
+  renderProfileFields(row,kind);
   if(kind==='customer'){
     profile.exoneraciones=Array.isArray(profile.exoneraciones)?profile.exoneraciones.map(item=>({...item})):[];
     renderCustomerExemptions();
+  }
+}
+function renderProfileFields(row,kind,activities=[]){
+  const block=$('profileFields');
+  block.replaceChildren(node('legend','Datos fiscales · '+row.name));
+  const identificationCodes=kind==='company'?['01','02','03','04']:Object.keys(identificationNames);
+  const activityNames=Object.fromEntries(activities.map(({code,name,primary})=>[code,code+' - '+name+(primary?' (principal)':'')]));
+  if(activities.length&&profile.codigoActividad&&!activityNames[profile.codigoActividad])
+    activityNames[profile.codigoActividad]=profile.codigoActividad+' (guardada)';
+  for(const [key,label] of masterFields[kind]){
+    let rule;
+    if(key==='tipoIdentificacion'){
+      if(profile[key]&&!identificationCodes.includes(profile[key]))identificationCodes.push(profile[key]);
+      rule={enum:identificationCodes,labels:Object.fromEntries(identificationCodes.map(code=>[code,code+' - '+(identificationNames[code]??'Valor guardado')]))};
+    }
+    if(key==='codigoActividad'&&activities.length)rule={enum:[...new Set([...activities.map(a=>a.code),...Object.keys(activityNames)])],labels:activityNames};
+    field(block,key,label,profile[key],next=>next===undefined?delete profile[key]:profile[key]=next,rule);
+  }
+  if(fiscalParties.includes(kind)){
+    renderTerritory(block,field,territorialCatalog,{...profile.ubicacion},(prop,next)=>nested(profile,'ubicacion',prop,next));
+    field(block,'ubicacion.otrasSenas','Otras señas',profile.ubicacion?.otrasSenas,next=>nested(profile,'ubicacion','otrasSenas',next));
+    for(const [prop,label] of [['codigoPais','Código telefónico de país'],['numTelefono','Teléfono fiscal']])
+      field(block,'telefono.'+prop,label,profile.telefono?.[prop],next=>nested(profile,'telefono',prop,next));
   }
 }
 function renderCustomerExemptions(){
@@ -349,13 +378,40 @@ $('loadDocuments').onclick=()=>run($('loadDocuments'),listDocuments);
 $('filterType').onchange=()=>run(null,listDocuments);
 $('profileKind').onchange=()=>{$('profileForm').hidden=true;run(null,listProfiles);};
 $('profileId').onchange=profileForm;
+$('lookupHacienda').onclick=()=>run($('lookupHacienda'),async()=>{
+  const kind=$('profileKind').value, id=$('profileId').value;
+  const row=records.find(item=>String(item.id)===id);
+  const identifier=kind==='company'?'emisorLegalId':'numeroIdentificacion';
+  const selected=profile, identification=selected[identifier];
+  if(!row||!identification)throw Error('Ingrese la identificación de la entidad.');
+  $('lookupResult').textContent='Consultando el padrón de Hacienda…';
+  try{
+    const result=await api('taxpayer-lookup',{kind,id,identification});
+    if(profile!==selected||profile[identifier]!==identification||$('profileKind').value!==kind||$('profileId').value!==id)return;
+    if(!result){$('lookupResult').textContent='Hacienda no devolvió un contribuyente para esta identificación.';return;}
+    if(result.type)profile.tipoIdentificacion=result.type;
+    const activities=result.activities;
+    if(!profile.codigoActividad)profile.codigoActividad=activities.find(item=>item.primary)?.code??(activities.length===1?activities[0].code:undefined);
+    renderProfileFields(row,kind,activities);
+    $('lookupResult').textContent=result.name+' · '+(activities.length?'Seleccione la actividad que corresponda y guarde la ficha.':'Hacienda no devolvió actividades económicas activas.');
+  }catch(error){
+    if(profile===selected)$('lookupResult').textContent=error.message;
+  }finally{
+    if(profile===selected&&$('lookupResult').textContent==='Consultando el padrón de Hacienda…')$('lookupResult').textContent='';
+  }
+});
 $('addExemption').onclick=()=>{
   profile.exoneraciones.push({});
   renderCustomerExemptions();
   $('exemptionRows').lastElementChild?.querySelector('select')?.focus();
 };
 $('profileForm').onsubmit=event=>{
-  event.preventDefault();run(event.submitter,async()=>{await api('profile-save',{kind:$('profileKind').value,id:$('profileId').value,data:profile});notify('Ficha fiscal guardada.');});
+  event.preventDefault();run(event.submitter,async()=>{
+    const id=$('profileId').value, row=records.find(item=>String(item.id)===id), data=structuredClone(profile);
+    await api('profile-save',{kind:$('profileKind').value,id,data});
+    if(row)row.data=data;
+    notify('Ficha fiscal guardada.');
+  });
 };
 $('checkConnection').onclick=()=>run($('checkConnection'),async()=>{
   $('connectionState').textContent='Verificando…';

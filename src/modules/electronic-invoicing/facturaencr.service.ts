@@ -2,6 +2,7 @@ import {createHmac, timingSafeEqual} from 'node:crypto';
 import {readFileSync, realpathSync} from 'node:fs';
 import {isAbsolute, join, relative, resolve, sep} from 'node:path';
 import {contract} from './facturaencr-contract.js';
+import {lookupCrTaxpayer,normalizeCrIdentification} from './cr-taxpayer.service.js';
 import {applyCustomerExemptions,exemptionFields,normalizeExemption,validateAppliedExemptions} from './facturaencr-exemptions.js';
 import {fetchSupabase, getSupabaseConfig} from '../../core/database/supabase.client.js';
 
@@ -302,6 +303,17 @@ export async function electronicInvoicing(auth:string,action:string,input:Object
   if(action==='company')return context(auth,'company');
   if(action==='profiles')return context(auth,'profiles',kind,input.id===undefined?undefined:id(input.id));
   if(action==='profile-save')return context(auth,'profile-save',kind,id(input.id),profileData(kind,input.data));
+  if(action==='taxpayer-lookup'){
+    if(!['company','customer','supplier'].includes(kind))fail(400,'Seleccione una sociedad, un cliente o un proveedor.');
+    const record=id(input.id);
+    const rows=await context(auth,'profiles',kind,record);
+    const row=Array.isArray(rows)?rows.find(item=>Number(item.id)===record):null;
+    if(!row)fail(403,'El registro no está disponible para la sociedad activa.');
+    const saved=normalizeCrIdentification(row.data?.[kind==='company'?'emisorLegalId':'numeroIdentificacion']??row.identification);
+    if(normalizeCrIdentification(input.identification)!==saved)
+      fail(409,'Guarde la identificación en la ficha fiscal antes de consultar Hacienda.');
+    return lookupCrTaxpayer(saved);
+  }
   if(action==='connection') {
     const company=await context(auth,'company');
     return connection(id(company.id),company.data?.emisorLegalId??company.identification);

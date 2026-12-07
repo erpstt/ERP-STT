@@ -73,3 +73,43 @@ test('records customer authorizations and shows Hacienda status on the source in
   await expect(status.getByText('Aceptado por Hacienda')).toBeVisible();
   await expect(status.getByText('Comprobante aceptado')).toBeVisible();
 });
+
+test('looks up fiscal activities and filters Costa Rica locations by the chosen district',async t=>{
+  const {page,baseURL}=await bankBrowserFixture(t);
+  await page.addInitScript(()=>localStorage.setItem('nexo_token','synthetic'));
+  let saved;
+  await page.route('**/api/electronic-invoicing/**',route=>{
+    const action=new URL(route.request().url()).pathname.split('/').at(-1);
+    const body=route.request().postDataJSON();
+    if(action==='taxpayer-lookup')assert.deepEqual(body,{kind:'company',id:'12',identification:'3101000042'});
+    if(action==='profile-save')saved=body.data;
+    const responses={
+      availability:{enabled:true,id:12},
+      profiles:[{id:12,name:'Sociedad de prueba',identification:'3101000042',data:{}}],
+      'taxpayer-lookup':{name:'SOCIEDAD DE PRUEBA',type:'02',activities:[
+        {code:'7830.0',name:'Recursos humanos',primary:true},{code:'8220.0',name:'Centros de llamadas',primary:false}
+      ]},
+      'profile-save':{ok:true}
+    };
+    return route.fulfill({json:responses[action]});
+  });
+  await page.goto(baseURL+'/electronic-invoicing.html?page=fichas&entity=company&entityId=12&embedded=1');
+  await expect(page.getByRole('option',{name:'01 - Cédula física',exact:true})).toBeAttached();
+  await page.getByRole('button',{name:'Consultar en Hacienda'}).click();
+  await expect(page.getByLabel('Tipo de identificación')).toHaveValue('02');
+  await expect(page.getByLabel('Actividad económica')).toHaveValue('7830.0');
+  await page.getByLabel('Actividad económica').selectOption({label:'8220.0 - Centros de llamadas'});
+  await page.getByLabel('Provincia',{exact:true}).selectOption({label:'1 - San José'});
+  await page.getByLabel('Cantón',{exact:true}).selectOption({label:'01 - San José'});
+  await page.getByLabel('Distrito',{exact:true}).selectOption({label:'01 - Carmen'});
+  await expect(page.locator('#fiscalNeighborhoods option[value="Otoya"]')).toBeAttached();
+  await page.getByLabel('Barrio o localidad').fill('Otoya');
+  await page.getByRole('button',{name:'Guardar ficha fiscal'}).click();
+  await expect(page.getByText('Ficha fiscal guardada.')).toBeVisible();
+  assert.equal(saved.tipoIdentificacion,'02');
+  assert.equal(saved.codigoActividad,'8220.0');
+  assert.deepEqual(saved.ubicacion,{provincia:'1',canton:'01',distrito:'01',barrio:'Otoya'});
+  await page.getByLabel('Provincia',{exact:true}).selectOption({label:'2 - Alajuela'});
+  await expect(page.getByLabel('Cantón',{exact:true})).toHaveValue('');
+  await expect(page.getByLabel('Barrio o localidad')).toHaveValue('');
+});

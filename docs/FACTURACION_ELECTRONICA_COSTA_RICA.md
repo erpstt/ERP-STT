@@ -18,6 +18,10 @@ La integración está restringida a las sociedades activas cuyo país es Costa R
 
 La subficha **Ficha fiscal CR** se abre desde los catálogos o el detalle de la entidad. Al abrir una transacción contabilizada, **Facturación electrónica** carga sus datos.
 
+**Consultar en Hacienda** recupera el tipo de identificación y las actividades económicas activas de la identificación guardada. Permite revisar la actividad principal y elegir una secundaria. Conserve la actividad que corresponda a la operación. La consulta no modifica la ficha hasta que se guarde. [API pública de Hacienda](https://api.hacienda.go.cr/docs)
+
+**Provincia**, **Cantón**, **Distrito** y las sugerencias de **Barrio o localidad** usan el catálogo territorial de Gentia derivado de los datos del IGN de 2026. Los códigos de cantón y distrito se guardan con dos dígitos y el barrio se guarda por nombre. Las opciones de barrio se limitan a localidades registradas en el distrito elegido y admiten texto manual. El padrón por cédula no informa el domicilio. [División territorial 2026](https://www.snitcr.go.cr/pdfs/ign_repositorio/DTA-TABLA%20POR%20PROVINCIA-CANT%C3%93N-DISTRITO%202026.pdf) [Localidades 2026](https://www.snitcr.go.cr/pdfs/repositorio_especializado/Centros%20Poblados%20y%20Localidades%20%282026%29.pdf)
+
 El listado permite consultar el estado reportado por Hacienda y descargar el PDF, XML firmado y XML de respuesta cuando el proveedor los pone a disposición. Los datos se validan antes de emitir y se registra un identificador de idempotencia por intento. Un envío sin confirmación queda bloqueado para revisión con el proveedor antes de emitir nuevamente.
 
 ## Exoneraciones y estado en la transacción

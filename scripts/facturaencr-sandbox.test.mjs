@@ -85,3 +85,42 @@ test('validates a finalized sale, signs the review and emits once in sandbox',as
   source.party.exoneraciones[0].vigenciaHasta='2026-01-02';
   assert.match((await electronicInvoicing(auth,'validate',{...input,payload:exemptPayload})).issues.join(),/no corresponde a la línea o a la fecha/);
 });
+
+test('Hacienda lookup uses only the current fiscal record and caches active activities',async t=>{
+  const env={SUPABASE_URL:'https://supabase.example.test',SUPABASE_ANON_KEY:'test-anon'};
+  for(const [key,value] of Object.entries(env))process.env[key]=value;
+  const original=globalThis.fetch;
+  t.after(()=>{globalThis.fetch=original;for(const key of Object.keys(env))delete process.env[key];});
+  const json=(value,status=200)=>new Response(JSON.stringify(value),{status,headers:{'Content-Type':'application/json'}});
+  let queries=0;
+  globalThis.fetch=async (input,init)=>{
+    const url=new URL(input);
+    if(url.hostname==='supabase.example.test'){
+      assert.equal(url.pathname,'/rest/v1/rpc/gentia_fe_cr_context');
+      const request=JSON.parse(init.body);
+      assert.equal(request.p_action,'profiles');
+      assert.equal(request.p_kind,'company');
+      return json(request.p_id===41?[{id:41,identification:'3-101-000042',data:{}}]:[]);
+    }
+    assert.equal(url.origin,'https://api.hacienda.go.cr');
+    assert.equal(url.pathname,'/fe/ae');
+    assert.equal(url.searchParams.get('identificacion'),'3101000042');
+    assert.equal(init.headers.Authorization,undefined);
+    queries++;
+    return json({nombre:'SOCIEDAD DE PRUEBA',tipoIdentificacion:'02',actividades:[
+      {codigo:'7830.0',descripcion:'Recursos humanos',estado:'A',tipo:'P'},
+      {codigo:'8220.0',descripcion:'Centros de llamadas',estado:'A',tipo:'S'},
+      {codigo:'5300.0',descripcion:'Actividad inactiva',estado:'I',tipo:'S'}
+    ],situacion:{administracionTributaria:'San José'}});
+  };
+  const auth='Bearer test-user',input={kind:'company',id:41,identification:'3-101-000042'};
+  await assert.rejects(()=>electronicInvoicing(auth,'taxpayer-lookup',{...input,id:44}),error=>error.status===403);
+  await assert.rejects(()=>electronicInvoicing(auth,'taxpayer-lookup',{...input,identification:'3101000043'}),error=>error.status===409);
+  assert.equal(queries,0);
+  const result=await electronicInvoicing(auth,'taxpayer-lookup',input);
+  assert.deepEqual(result,{type:'02',name:'SOCIEDAD DE PRUEBA',activities:[
+    {code:'7830.0',name:'Recursos humanos',primary:true},{code:'8220.0',name:'Centros de llamadas',primary:false}
+  ]});
+  assert.deepEqual(await electronicInvoicing(auth,'taxpayer-lookup',input),result);
+  assert.equal(queries,1);
+});

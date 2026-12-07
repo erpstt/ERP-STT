@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Facturación electrónica | Gentia</title>
-<link rel="stylesheet" href="/electronic-invoicing.css?v=2">
-<script type="module" src="/electronic-invoicing.js?v=2"></script>
+<link rel="stylesheet" href="/electronic-invoicing.css?v=3">
+<script type="module" src="/electronic-invoicing.js?v=3"></script>
 </head>
 <body>
 <main>
@@ -43,6 +43,10 @@
       <div class="fields"><label>Entidad<select id="profileKind"><option value="company">Sociedad emisora</option><option value="customer">Cliente</option><option value="supplier">Proveedor</option><option value="product">Producto o servicio</option><option value="tax">Código de impuesto</option></select></label>
       <label>Registro<select id="profileId"></select></label></div>
       <form id="profileForm" hidden>
+        <div id="taxpayerLookup" class="taxpayer-lookup" hidden>
+          <button type="button" id="lookupHacienda">Consultar en Hacienda</button>
+          <p id="lookupResult" role="status"></p>
+        </div>
         <fieldset id="profileFields"><legend>Datos fiscales</legend></fieldset>
         <div id="customerExemptions" hidden>
           <h2>Exoneraciones de IVA</h2>
