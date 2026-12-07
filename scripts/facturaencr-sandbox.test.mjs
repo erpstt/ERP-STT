@@ -124,3 +124,44 @@ test('Hacienda lookup uses only the current fiscal record and caches active acti
   assert.deepEqual(await electronicInvoicing(auth,'taxpayer-lookup',input),result);
   assert.equal(queries,1);
 });
+
+test('reads a subsidiary’s Vault pair on the server and skips provider calls for an incomplete pair',async t=>{
+  const env={SUPABASE_URL:'https://supabase.example.test',SUPABASE_ANON_KEY:'test-anon',SUPABASE_SERVICE_ROLE_KEY:'test-service'};
+  for(const [key,value] of Object.entries(env))process.env[key]=value;
+  const original=globalThis.fetch;
+  t.after(()=>{globalThis.fetch=original;for(const key of Object.keys(env))delete process.env[key];});
+  const json=value=>new Response(JSON.stringify(value),{headers:{'Content-Type':'application/json'}});
+  let pair={key:'vault-test-key'}, environment='sandbox', external=0, reads=0;
+  globalThis.fetch=async (input,init)=>{
+    const url=new URL(input);
+    const headers=new Headers(init.headers);
+    if(url.hostname==='supabase.example.test'){
+      if(url.pathname.endsWith('/gentia_fe_cr_context')){
+        assert.equal(headers.get('Authorization'),'Bearer test-user');
+        return json({id:29,identification:'3101000000',data:{}});
+      }
+      assert.ok(url.pathname.endsWith('/gentia_fe_cr_vault_credentials'));
+      assert.equal(headers.get('Authorization'),'Bearer test-service');
+      assert.deepEqual(JSON.parse(init.body),{p_subsidiary_id:29});
+      reads++;
+      return json(pair);
+    }
+    assert.equal(url.hostname,'api.facturaencr.com');
+    assert.equal(headers.get('X-API-Key'),'vault-test-key');
+    assert.equal(headers.get('X-API-Secret'),'vault-test-secret');
+    external++;
+    if(url.pathname.endsWith('/auth/verify'))return json({ok:true,apiKey:{environment,scopes:['documents:write','documents:read']}});
+    assert.ok(url.pathname.endsWith('/certificates'));
+    return json({items:[{environment:'sandbox',status:'active',notAfter:'2038-01-01',emisor:{numeroIdentificacion:'3101000000'}}]});
+  };
+  const verify=()=>electronicInvoicing('Bearer test-user','connection',{});
+  assert.deepEqual(await verify(),{state:'FALTA X-API-SECRET',active:false,environment:'sandbox'});
+  assert.equal(external,0);
+  pair={...pair,secret:'vault-test-secret'};
+  assert.deepEqual(await verify(),{state:'ACTIVA EN SANDBOX',active:true,environment:'sandbox'});
+  assert.equal(external,2);
+  assert.equal(reads,2);
+  environment='production';
+  assert.equal((await verify()).active,false);
+  assert.equal(external,3);
+});

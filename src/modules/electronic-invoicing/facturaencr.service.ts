@@ -58,35 +58,52 @@ const context=(auth:string,action:string,kind?:string,record?:number,data?:Objec
 const track=(action:string,data:ObjectData)=>db('gentia_fe_cr_track',{p_action:action,p:data});
 const transactionDocuments=(auth:string,kind:string,record:number,original=false)=>
   db('gentia_fe_cr_transaction_documents',{p_kind:kind,p_id:record,p_original:original},auth);
-function credentials(company:number) {
+type CredentialParts = {key?:string;secret?:string};
+type Credentials = Required<CredentialParts>;
+function localCredentials(company:number):CredentialParts {
   const prefix='FACTURAENCR_SANDBOX_'+company;
   const key=process.env[prefix+'_API_KEY']?.trim(),secret=process.env[prefix+'_API_SECRET']?.trim();
-  if(key||secret) return key&&secret?{key,secret}:null;
+  if(key||secret)return {key,secret};
   const folder=process.env.FACTURAENCR_SANDBOX_SECRET_DIR;
-  if(!folder||!isAbsolute(folder)||!Number.isSafeInteger(company)||company<=0)return null;
+  if(!folder||!isAbsolute(folder))return {};
   try {
     const file=realpathSync(join(folder,company+'.json'));
     const publicDirectory=realpathSync(resolve('public'));
     const publicRelative=relative(publicDirectory,file);
-    if(!publicRelative||(!publicRelative.startsWith('..'+sep)&&!isAbsolute(publicRelative)))return null;
+    if(!publicRelative||(!publicRelative.startsWith('..'+sep)&&!isAbsolute(publicRelative)))return {};
     const value=JSON.parse(readFileSync(file,'utf8'));
-    if(typeof value.apiKey==='string'&&value.apiKey.trim()&&typeof value.apiSecret==='string'&&value.apiSecret.trim())
-      return {key:value.apiKey.trim(),secret:value.apiSecret.trim()};
+    return {key:typeof value.apiKey==='string'?value.apiKey.trim():undefined,
+      secret:typeof value.apiSecret==='string'?value.apiSecret.trim():undefined};
   }catch{}
-  return null;
+  return {};
 }
-async function provider(company:number,path:string,method='GET',payload?:ObjectData,attempt?:string) {
-  const config=credentials(company);
-  if(!config)fail(503,'Configure la llave y el secreto SANDBOX para esta sociedad.');
+const isComplete=(parts:CredentialParts):parts is Credentials=>Boolean(parts.key&&parts.secret);
+async function credentials(company:number):Promise<CredentialParts> {
+  const companyId=id(company);
+  const local=localCredentials(companyId);
+  if(isComplete(local))return local;
+  const saved=await db('gentia_fe_cr_vault_credentials',{p_subsidiary_id:companyId});
+  const key=typeof saved?.key==='string'?saved.key.trim():undefined;
+  const secret=typeof saved?.secret==='string'?saved.secret.trim():undefined;
+  return key||secret?{key,secret}:local;
+}
+function requiredCredentials(config:CredentialParts) {
+  if(!isComplete(config))fail(503,'Configure la llave y el secreto SANDBOX para esta sociedad.');
+  return config;
+}
+async function provider(config:Credentials,path:string,method='GET',payload?:ObjectData,attempt?:string) {
   return fetch(providerBase+path,{method,redirect:'error',signal:AbortSignal.timeout(15000),
     headers:{'X-API-Key':config.key,'X-API-Secret':config.secret,
       ...(payload?{'Content-Type':'application/json'}:{}),...(attempt?{'Idempotency-Key':attempt}:{})},
     ...(payload?{body:JSON.stringify(payload)}:{})
   });
 }
-async function connection(company:number,legalId:unknown) {
-  if(!credentials(company))return {state:'SIN CREDENCIALES',active:false,environment:'sandbox'};
-  const auth=await provider(company,'/auth/verify','POST');
+async function connection(config:CredentialParts,legalId:unknown) {
+  if(!isComplete(config)){
+    const state=config.key?'FALTA X-API-SECRET':config.secret?'FALTA X-API-KEY':'SIN CREDENCIALES';
+    return {state,active:false,environment:'sandbox'};
+  }
+  const auth=await provider(config,'/auth/verify','POST');
   if(!auth.ok)return {state:auth.status===401?'CREDENCIALES INVÁLIDAS':'PROVEEDOR NO DISPONIBLE',active:false,environment:'sandbox'};
   const info=await auth.json();
   if(info?.ok!==true||info.apiKey?.environment!=='sandbox')return {state:'CREDENCIAL AJENA A SANDBOX',active:false,environment:'sandbox'};
@@ -95,7 +112,7 @@ async function connection(company:number,legalId:unknown) {
     return {state:'FALTAN PERMISOS EN FACTURAENCR',active:false,environment:'sandbox'};
   if(info.integrator?.status==='suspended')return {state:'CUENTA DEL PROVEEDOR SUSPENDIDA',active:false,environment:'sandbox'};
   if(!legalId)return {state:'FALTA CÉDULA DEL EMISOR',active:false,environment:'sandbox'};
-  const certificates=await provider(company,'/certificates');
+  const certificates=await provider(config,'/certificates');
   if(!certificates.ok)return {state:'NO SE PUDO VERIFICAR EL CERTIFICADO',active:false,environment:'sandbox'};
   const {items}=await certificates.json();
   const certificate=Array.isArray(items)&&items.find((item:ObjectData)=>item.environment==='sandbox'&&!item.shared&&
@@ -256,7 +273,7 @@ function prefixErrors(type:string,source:ObjectData,payload:ObjectData) {
   }
   return [...new Set(issues)].slice(0,60);
 }
-async function checkExonet(company:number,payload:ObjectData) {
+async function checkExonet(config:Credentials,payload:ObjectData) {
   const groups=new Map<string,{authorization:ObjectData;cabys:Set<string>;points:number}>();
   for(const line of Array.isArray(payload.detalle)?payload.detalle:[])for(const tax of Array.isArray(line?.impuesto)?line.impuesto:[]){
     const authorization=tax?.exoneracion;
@@ -270,7 +287,7 @@ async function checkExonet(company:number,payload:ObjectData) {
   const issues:string[]=[];
   for(const [number,{authorization,cabys,points}] of groups){
     const query=cabys.size?'?'+new URLSearchParams({cabys:[...cabys].join(',')}):'';
-    const reply=await provider(company,'/exoneraciones/'+encodeURIComponent(number)+query);
+    const reply=await provider(config,'/exoneraciones/'+encodeURIComponent(number)+query);
     if(!reply.ok){issues.push('No se pudo consultar la autorización '+number+' en EXONET.');continue;}
     const result=await reply.json();
     const recipient=String(payload.receptor?.numeroIdentificacion??'').replace(/[\s-]/g,'');
@@ -316,7 +333,7 @@ export async function electronicInvoicing(auth:string,action:string,input:Object
   }
   if(action==='connection') {
     const company=await context(auth,'company');
-    return connection(id(company.id),company.data?.emisorLegalId??company.identification);
+    return connection(await credentials(company.id),company.data?.emisorLegalId??company.identification);
   }
   if(action==='sources'||action==='list')return context(auth,action,kind);
   if(action==='transaction-status')return transactionDocuments(auth,kind,id(input.id));
@@ -324,7 +341,8 @@ export async function electronicInvoicing(auth:string,action:string,input:Object
     const record=await context(auth,'document',kind,undefined,{id:input.id});
     if(!record||!/^\w[\w-]{0,79}$/.test(record.providerId))fail(404,'Comprobante no disponible.');
     const route='/documents/'+encodeURIComponent(record.providerId);
-    const reply=await provider(record.sid,route+(action==='status'?'':'/'+action));
+    const config=requiredCredentials(await credentials(record.sid));
+    const reply=await provider(config,route+(action==='status'?'':'/'+action));
     if(!reply.ok)fail(reply.status===409?409:502,'El comprobante o archivo aún no está disponible en FacturaenCR.');
     if(action==='status') {
       const detail=await reply.json();
@@ -353,17 +371,19 @@ export async function electronicInvoicing(auth:string,action:string,input:Object
   if(action==='validate') {
     const issues=[...prepared.exemptionIssues,...prefixErrors(type,source,payload)];
     if(issues.length)return {issues};
-    const status=await connection(source.subsidiary_id,payload.emisorLegalId);
+    const parts=await credentials(source.subsidiary_id);
+    const status=await connection(parts,payload.emisorLegalId);
     if(!status.active)return {issues:['Conexión: '+status.state]};
+    const config=requiredCredentials(parts);
     const codes=[...new Set((Array.isArray(payload.detalle)?payload.detalle:[]).map((line:ObjectData)=>line.codigoCabys).filter(Boolean))];
     if(codes.length>150)return {issues:['El comprobante supera 150 códigos CABYS distintos.']};
     for(const code of codes) {
-      const reply=await provider(source.subsidiary_id,'/catalogs/cabys?top=5&q='+encodeURIComponent(String(code)));
+      const reply=await provider(config,'/catalogs/cabys?top=5&q='+encodeURIComponent(String(code)));
       if(!reply.ok)fail(502,'No se pudo validar CABYS en FacturaenCR.');
       const result=await reply.json();
       if(!result.items?.some((item:ObjectData)=>String(item.codigo)===code))issues.push('CABYS '+code+': no encontrado en el catálogo.');
     }
-    issues.push(...await checkExonet(source.subsidiary_id,payload));
+    issues.push(...await checkExonet(config,payload));
     const expiry=Date.now()+10*60000;
     return issues.length?{issues}:{issues,expiry,token:validateToken(source,type,payload,expiry)};
   }
@@ -372,12 +392,14 @@ export async function electronicInvoicing(auth:string,action:string,input:Object
   if(!Number.isSafeInteger(expiry)||expiry<Date.now()||expiry>Date.now()+10*60000||!/^[a-f0-9]{64}$/.test(token)||
      !timingSafeEqual(Buffer.from(token,'hex'),Buffer.from(validateToken(source,type,payload,expiry),'hex')))fail(409,'Los datos cambiaron o la validación venció. Valide nuevamente.');
   if(prepared.exemptionIssues.length||prefixErrors(type,source,payload).length)fail(409,'La transacción cambió. Valide nuevamente.');
-  const status=await connection(source.subsidiary_id,payload.emisorLegalId);
+  const parts=await credentials(source.subsidiary_id);
+  const status=await connection(parts,payload.emisorLegalId);
   if(!status.active)fail(409,status.state);
+  const config=requiredCredentials(parts);
   const attempt=await track('reserve',{sid:source.subsidiary_id,kind,sourceId:source.id,revision:source.revision,type,number:source.number,payload,actor:source.actor});
   if(!attempt)fail(409,'La transacción cambió o ya tiene un envío. Revise el listado y vuelva a validar los datos.');
   let sent;
-  try {sent=await provider(source.subsidiary_id,'/documents/'+doc[0],'POST',payload,attempt.id);}
+  try {sent=await provider(config,'/documents/'+doc[0],'POST',payload,attempt.id);}
   catch {await track('settle',{id:attempt.id,state:'unknown'});fail(502,'El proveedor no confirmó el envío. Revise su estado antes de volver a emitir.');}
   const result=await sent.json().catch(()=>null);
   if(sent.status!==202||!result?.documentId||result.environment!=='sandbox') {

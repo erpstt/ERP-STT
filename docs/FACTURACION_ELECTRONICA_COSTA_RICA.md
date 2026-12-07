@@ -34,7 +34,9 @@ Gentia verifica que el IVA neto y el total del comprobante electrónico coincida
 
 ## Configuración por sociedad
 
-En el almacén privado de variables del servidor, crear el par `FACTURAENCR_SANDBOX_<ID>_API_KEY` y `FACTURAENCR_SANDBOX_<ID>_API_SECRET` para la sociedad asociada al certificado. El proveedor exige los dos valores y los permisos `documents:read` y `documents:write`. Por ejemplo, para una sociedad con ID 12, use el prefijo `FACTURAENCR_SANDBOX_12_`. La base de datos, los archivos públicos y Git no reciben el par de credenciales.
+En **Supabase Vault** cree los secretos `facturaencr_sandbox_<ID>_api_key` y `facturaencr_sandbox_<ID>_api_secret` de la sociedad. En Vault, cada campo **Secret** recibe únicamente el valor correspondiente. El alias de FacturaenCR puede anotarse en la descripción. Gentia lee el par desde el servidor, con una función de acceso exclusivo a `service_role`. Para GBS Data Corporation, el ID de Gentia es 29. [Supabase Vault](https://supabase.com/docs/guides/database/vault)
+
+La configuración por variables del servidor conserva prioridad si el par completo está disponible. Para usar esa opción, defina `FACTURAENCR_SANDBOX_<ID>_API_KEY` y `FACTURAENCR_SANDBOX_<ID>_API_SECRET`. Gentia toma el par de una sola fuente. FacturaenCR exige ambos valores y los permisos `documents:read` y `documents:write`. [Autenticación de FacturaenCR](https://facturaencr.com/docs)
 
 Como alternativa, el servidor puede montar una carpeta privada en `FACTURAENCR_SANDBOX_SECRET_DIR`. Debe ser una ruta absoluta fuera de `public` con permisos de lectura limitados a la cuenta del ERP. Cada archivo `<ID>.json` contiene los campos `apiKey` y `apiSecret`.
 
@@ -42,3 +44,4 @@ Configurar el emisor en **Fichas fiscales**, disponer de su certificado SANDBOX 
 
 Aplicar `scripts/gentia-fe-cr.sql` a la base que atiende la instancia de pruebas. La operación requiere el secreto de servicio de Supabase, ya utilizado por otros procesos internos de Gentia, para registrar los resultados del proveedor. Las sesiones de navegador solo acceden a los registros correspondientes a su sociedad y permisos.
 Aplicar después `scripts/gentia-fe-cr-exemptions-status.sql` para almacenar el estado de Hacienda en la transacción.
+Aplicar `scripts/gentia-fe-cr-vault.sql` para habilitar la lectura del par desde Vault.
