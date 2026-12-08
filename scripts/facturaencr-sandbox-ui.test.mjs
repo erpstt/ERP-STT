@@ -13,7 +13,14 @@ test('a finalized invoice links to the fiscal draft, validates it and lists the 
     calls.push([action,body]);
     const responses={
       availability:{enabled:true,id:12},sources:[{id:42,number:'FAC-PRUEBA',date:'2026-12-07'}],
-      preview:{number:'FAC-PRUEBA',total:113,currency:'CRC',payload:{currency:'CRC',condicionVenta:'01',medioPago:['04'],detalle:[]},fields:{condicionVenta:{enum:['01','02']},medioPago:{}}},
+      preview:{
+        number:'FAC-PRUEBA',date:'2026-12-07',total:113,currency:'CRC',saleTerms:{name:'Neto 30',days:30},
+        payload:{currency:'CRC',condicionVenta:'02',plazoCredito:'30',medioPago:['04'],codigoActividadReceptor:'6201.0',
+          receptor:{nombre:'Cliente de prueba',tipoIdentificacion:'02',numeroIdentificacion:'3101000001',codigoActividad:'6920.0',
+            correoElectronico:'cliente@example.test',ubicacion:{provincia:'1',canton:'01',distrito:'01',otrasSenas:'Dirección registrada'}},
+          detalle:[{detalle:'Servicio de prueba',codigoCabys:'8314300000000',unidadMedida:'Sp',impuesto:[{codigo:'01',codigoTarifa:'08',tarifa:13,monto:13}]}]},
+        fields:{condicionVenta:{enum:['01','02','99']},plazoCredito:{},condicionVentaOtros:{},exchangeRate:{},medioPago:{},receptor:{}}
+      },
       validate:{issues:[],token:'synthetic-proof',expiry:Date.now()+10000},
       emit:{consecutivo:'00100001010000000042',state:'queued'},
       list:[{id:'example',source_number:'FAC-PRUEBA',document_type:'01',state:'queued',consecutivo:'00100001010000000042',available:true}]
@@ -22,9 +29,27 @@ test('a finalized invoice links to the fiscal draft, validates it and lists the 
   });
   await page.goto(baseURL+'/electronic-invoicing.html?type=01&id=42');
   await expect(page.getByRole('heading',{name:/FAC-PRUEBA/})).toBeVisible();
+  await expect(page.getByText(/Neto 30/)).toBeVisible();
+  const condition=page.getByLabel('Condición de venta',{exact:true});
+  await expect(condition.locator('option:checked')).toHaveText('02 · Crédito');
+  await expect(page.getByLabel('Nombre fiscal',{exact:true})).toHaveValue('Cliente de prueba');
+  await expect(page.getByLabel('Actividad económica',{exact:true})).toHaveCount(1);
+  await expect(page.getByLabel('Actividad económica',{exact:true})).toHaveValue('6201.0');
+  await page.getByLabel('Actividad económica',{exact:true}).fill('6920.0');
+  await page.getByText('Dirección y teléfono fiscales',{exact:true}).click();
+  await expect(page.getByLabel('Otras señas',{exact:true})).toHaveValue('Dirección registrada');
+  await condition.selectOption('01');
+  await expect(page.getByLabel('Plazo de crédito en días')).toBeHidden();
+  await condition.selectOption('02');
+  await expect(page.getByLabel('Plazo de crédito en días')).toHaveValue('30');
+  await page.setViewportSize({width:390,height:844});
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await expect(page.getByRole('button',{name:'Emitir en SANDBOX'})).toBeDisabled();
   await page.getByRole('button',{name:'Validar comprobante'}).click();
   await expect(page.getByRole('button',{name:'Emitir en SANDBOX'})).toBeEnabled();
+  const command=calls.find(([action])=>action==='validate')[1];
+  assert.equal(command.payload.codigoActividadReceptor,undefined);
+  assert.equal(command.payload.receptor.codigoActividad,'6920.0');
   page.once('dialog',dialog=>dialog.accept());
   await page.getByRole('button',{name:'Emitir en SANDBOX'}).click();
   await expect(page.getByText('En cola en FacturaenCR',{exact:true})).toBeVisible();

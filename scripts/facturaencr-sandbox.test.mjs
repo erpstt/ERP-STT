@@ -13,7 +13,8 @@ test('validates a finalized sale, signs the review and emits once in sandbox',as
   const source={
     id:9,revision:'101',actor:4,kind:'sale',number:'FAC-TEST',subsidiary_id:24, date:'2026-12-07',total:113,currency:'CRC',functionalCurrency:'CRC',
     company:{emisorLegalId:'3101000000',codigoActividad:'6201.0'},
-    party:{nombre:'Cliente de prueba',tipoIdentificacion:'02',numeroIdentificacion:'3101000001',correoElectronico:'cliente@example.test'},
+    party:{nombre:'Cliente de prueba',tipoIdentificacion:'02',numeroIdentificacion:'3101000001',correoElectronico:'cliente@example.test',codigoActividad:'6920.0'},
+    saleTerms:{name:'Neto 30',days:30},
     lines:[{cantidad:1,precioUnitario:100,detalle:'Servicio de ejemplo',tarifa:13,impuestoERP:13,producto:{codigoCabys:'8314300000000',unidadMedida:'Sp'},impuesto:{codigo:'01',codigoTarifa:'08'}}],
     related:[]
   };
@@ -38,21 +39,32 @@ test('validates a finalized sale, signs the review and emits once in sandbox',as
       const body=JSON.parse(init.body);
       assert.equal(body.environment,'sandbox');
       assert.equal(body.emisorLegalId,'3101000000');
+      assert.equal(body.condicionVenta,'02');
+      assert.equal(body.plazoCredito,'30');
+      assert.equal(body.receptor.codigoActividad,'6920.0');
+      assert.equal(body.codigoActividadReceptor,undefined);
       assert.equal(headers.get('Idempotency-Key'),'attempt-1');
       return json({documentId:'123abc',environment:'sandbox',clave:'test-clave',consecutivo:'test-number',status:'queued'},202);
     }
     throw Error('Unexpected request: '+url.pathname);
   };
   const input={kind:'sale',type:'01',id:9};
-  source.draft={detalle:[{cantidad:1,precioUnitario:100,detalle:'Servicio de ejemplo',codigoCabys:'8314300000000',unidadMedida:'Sp'}]};
+  source.draft={condicionVenta:'01',codigoActividadReceptor:'6201.0',receptor:{correoElectronico:'fiscal@example.test'},detalle:[{cantidad:1,precioUnitario:100,detalle:'Servicio de ejemplo',codigoCabys:'8314300000000',unidadMedida:'Sp'}]};
   const reopened=await electronicInvoicing(auth,'preview',input);
   assert.deepEqual(reopened.payload.detalle[0].impuesto,[{codigo:'01',codigoTarifa:'08',tarifa:13,monto:13}]);
+  assert.equal(reopened.payload.plazoCredito,undefined);
+  assert.equal(reopened.payload.receptor.nombre,'Cliente de prueba');
+  assert.equal(reopened.payload.receptor.correoElectronico,'fiscal@example.test');
+  assert.equal(reopened.payload.receptor.codigoActividad,'6201.0');
+  assert.equal(reopened.payload.codigoActividadReceptor,undefined);
   source.draft.detalle[0].impuesto=[{codigo:'01',codigoTarifa:'03',tarifa:2,monto:2}];
   const manual=await electronicInvoicing(auth,'preview',input);
   assert.equal(manual.payload.detalle[0].impuesto[0].codigoTarifa,'03');
   delete source.draft;
   const draft=await electronicInvoicing(auth,'preview',input);
-  const payload={...draft.payload,condicionVenta:'01',medioPago:['04'],environment:'production',emisorLegalId:'111111111'};
+  assert.equal(draft.payload.condicionVenta,'02');
+  assert.equal(draft.payload.plazoCredito,'30');
+  const payload={...draft.payload,medioPago:['04'],environment:'production',emisorLegalId:'111111111'};
   const bad=await electronicInvoicing(auth,'validate',{...input,payload:{...payload,detalle:[{...payload.detalle[0],precioUnitario:50}]}});
   assert.ok(bad.issues.some(x=>x.includes('precio')));
   const wrongTariff={...payload.detalle[0].impuesto[0],codigoTarifa:'03'};
@@ -87,7 +99,7 @@ test('validates a finalized sale, signs the review and emits once in sandbox',as
     const result=await electronicInvoicing(auth,'preview',{...input,type});
     assert.equal(result.payload.detalle[0].impuesto[0].exoneracion?.montoExoneracion,expected);
   }
-  const exemptPayload={...exempt.payload,condicionVenta:'01',medioPago:['04']};
+  const exemptPayload={...exempt.payload,medioPago:['04']};
   assert.deepEqual((await electronicInvoicing(auth,'validate',{...input,payload:exemptPayload})).issues,[]);
   source.lines[0].impuestoERP=13;
   assert.match((await electronicInvoicing(auth,'validate',{...input,payload:exemptPayload})).issues.join(),/impuesto neto/);

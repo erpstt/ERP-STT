@@ -199,9 +199,15 @@ function basePayload(type:string,source:ObjectData) {
     codigo:type==='10'?'17':'01',razon:type==='10'?'Pago a comprobante electrónico':'Ajuste de comprobante electrónico'
   }));
   const result:ObjectData={...picked(company,Object.keys(props)),environment:'sandbox',currency:source.currency};
+  const days=source.saleTerms?.days;
+  const saleCondition=days===0?'01':'02';
+  if(documents[type]![2]==='sale'&&Number.isInteger(days)&&days>=0&&days<=99999&&props.condicionVenta?.enum?.includes(saleCondition)){
+    result.condicionVenta=saleCondition;
+    if(days>0&&props.plazoCredito)result.plazoCredito=String(days);
+  }
   if(source.currency!=='CRC'&&source.functionalCurrency==='CRC')result.exchangeRate=Number(source.exchange_rate);
   if(type==='10') {
-    result.receptor=picked(party,['tipoIdentificacion','numeroIdentificacion','nombre','correoElectronico','codigoActividad']);
+    result.receptor=picked(party,['tipoIdentificacion','numeroIdentificacion','nombre','correoElectronico']);
     result.detalle=(source.related??[]).map((item:ObjectData)=>({detalle:'Pago de '+item.number,subtotal:Number(item.amount)}));
   } else {
     if(type==='08')result.receptor=party;
@@ -218,6 +224,13 @@ function draftPayload(type:string,source:ObjectData,input:unknown,preview=false)
   const [,schema]=documents[type]!, keys=Object.keys(properties(contract[schema]));
   const edits=picked(input,keys.filter(key=>!serverFields.includes(key)));
   const base=basePayload(type,source),payload={...base,...structuredClone(edits)};
+  if(preview&&base.receptor&&payload.receptor)payload.receptor={...base.receptor,...payload.receptor};
+  if(edits.condicionVenta&&!['02','10'].includes(edits.condicionVenta)&&!Object.hasOwn(edits,'plazoCredito'))delete payload.plazoCredito;
+  // FacturaenCR accepts a header alias for the same receiver field used by the nested schema.
+  if(payload.codigoActividadReceptor&&payload.receptor){
+    payload.receptor.codigoActividad=payload.codigoActividadReceptor;
+    delete payload.codigoActividadReceptor;
+  }
   if(preview&&Array.isArray(edits.detalle)&&Array.isArray(base.detalle)&&edits.detalle.length===base.detalle.length){
     // Older drafts may predate the fiscal mapping. Reuse it only for the matching ledger line.
     for(const [index,line] of payload.detalle.entries()){
@@ -235,7 +248,7 @@ function prefixErrors(type:string,source:ObjectData,payload:ObjectData) {
   if(!payload.emisorLegalId)issues.push('Configure la cédula del emisor en la ficha de la sociedad.');
   if(payload.currency&&payload.currency!==source.currency)issues.push('La moneda debe coincidir con la transacción de Gentia.');
   if(payload.currency&&payload.currency!=='CRC'&&!(payload.exchangeRate>0))issues.push('Indique el tipo de cambio del comprobante a colones.');
-  if(payload.condicionVenta==='02'&&!(typeof payload.plazoCredito==='string'&&/^\d+$/.test(payload.plazoCredito)&&Number(payload.plazoCredito)>0))issues.push('Indique el plazo de crédito en días.');
+  if(['02','10'].includes(payload.condicionVenta)&&!(typeof payload.plazoCredito==='string'&&/^\d{1,5}$/.test(payload.plazoCredito)&&Number(payload.plazoCredito)>0))issues.push('Indique el plazo de crédito en días.');
   if(Array.isArray(payload.medioPago)){
     const methods=payload.medioPago;
     if(methods.some((item:any)=>item==='99'||(item?.tipo==='99'&&!item.otros)))issues.push('Describa el medio de pago 99.');
@@ -382,7 +395,7 @@ export async function electronicInvoicing(auth:string,action:string,input:Object
   const source=await context(auth,action==='preview'?'source':'emit',kind,id(input.id),{type});
   if(['credit','debit'].includes(kind))source.originalFiscal=await transactionDocuments(auth,kind,source.id,true);
   const prepared=draftPayload(type,source,action==='preview'?source.draft:input.payload,action==='preview');
-  if(action==='preview')return {number:source.number,total:source.total,currency:source.currency,...prepared,fields:properties(contract[doc[1]])};
+  if(action==='preview')return {number:source.number,date:source.date,total:source.total,currency:source.currency,saleTerms:source.saleTerms,...prepared,fields:properties(contract[doc[1]])};
   const payload=canonical(prepared.payload);
   if(action==='draft-save')return context(auth,'draft-save',kind,id(input.id),{type,payload});
   if(action==='validate') {
