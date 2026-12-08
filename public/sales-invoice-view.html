@@ -4,21 +4,34 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Factura de venta</title>
-  <link rel="stylesheet" href="/sales-invoice-view.css?v=20261204-void-zero-values">
+  <link rel="stylesheet" href="/sales-invoice-view.css?v=20261208-fiscal-files">
   <link rel="stylesheet" href="/sales-invoice-print.css?v=20260928-sales-email">
 <link rel="stylesheet" href="/gentia-page-header.css?v=20261201-integrated-navigation-3"><link rel="stylesheet" href="/electronic-invoicing-status.css?v=1"></head>
 <body>
-  <header class="gentia-page-header gentia-document-banner" data-gentia-screen-header><div class="gentia-header-logo" aria-hidden="true"><img src="/gentia-logo-reversed.svg" alt="" width="128" height="56"></div><div class="gentia-header-copy"><p class="gentia-header-eyebrow">VENTAS · FACTURAS</p><h1>Factura de venta</h1><p>Consulte el detalle y las opciones disponibles para este documento.</p></div></header><nav class="toolbar">
+<div class="invoice-view-layout">
+  <header class="gentia-page-header gentia-document-banner" data-gentia-screen-header><div class="gentia-header-logo" aria-hidden="true"><img src="/gentia-logo-reversed.svg" alt="" width="128" height="56"></div><div class="gentia-header-copy"><p class="gentia-header-eyebrow">VENTAS · FACTURAS</p><h1>Factura de venta</h1></div></header>
+  <nav class="toolbar invoice-view-toolbar" aria-label="Acciones de la factura">
     <button id="back" type="button">Volver</button>
-    <a id="edit" href="#">Editar</a>
-    <button id="sendEmail" type="button">Enviar por correo</button>
-    <button id="print" class="primary" type="button">Descargar PDF</button>
+    <div class="invoice-toolbar-actions">
+      <a id="edit" href="#">Editar</a>
+      <button id="sendEmail" type="button">Enviar por correo</button>
+      <button id="print" class="primary" type="button">Descargar PDF de Gentia</button>
+    </div>
   </nav>
+  <section id="fiscalDocuments" class="invoice-fiscal-card" aria-labelledby="invoiceFiscalTitle" hidden>
+    <header class="invoice-fiscal-header">
+      <div><h2 id="invoiceFiscalTitle">Comprobantes electrónicos</h2><span class="invoice-fiscal-environment">SANDBOX</span></div>
+      <a id="invoiceFiscalWorkspace" hidden>Ir a facturación electrónica</a>
+    </header>
+    <p id="invoiceFiscalMessage" role="status" hidden></p>
+    <button id="invoiceFiscalRetry" type="button" hidden>Volver a consultar</button>
+    <div id="invoiceFiscalDocuments"></div>
+  </section>
   <main id="invoice" class="invoice" hidden>
     <header class="document-header">
       <div class="company-copy">
         <img id="logo" class="logo" alt="Logo de la subsidiaria" hidden>
-        <div><h1 id="companyName"></h1><p id="companyAddress"></p></div>
+        <div><h2 id="companyName"></h2><p id="companyAddress"></p></div>
       </div>
       <div class="document-identity"><small>FACTURA DE VENTA</small><strong id="invoiceNumber"></strong><span id="status">CONTABILIZADA</span></div>
     </header>
@@ -31,7 +44,8 @@
         <div><dt>Moneda</dt><dd id="currency"></dd></div>
       </dl>
     </section>
-    <section class="lines-section">
+    <h2 class="invoice-lines-title" id="invoiceLinesTitle">Líneas de la factura</h2>
+    <section class="lines-section" aria-labelledby="invoiceLinesTitle" tabindex="0">
       <table><thead><tr><th>Producto / descripción</th><th>País de servicio</th><th>Mes de servicio</th><th class="number">Cantidad</th><th class="number">Precio unitario</th><th class="number">Subtotal</th><th class="number">Impuesto</th><th class="number">Total</th></tr></thead><tbody id="lines"></tbody></table>
     </section>
     <section class="closing">
@@ -45,6 +59,21 @@
     <header><div><small>DOCUMENTOS RELACIONADOS</small><h2>Archivos de respaldo</h2><p>Los archivos se adjuntan al correo; los enlaces se incluyen dentro del mensaje.</p></div><span id="viewSupportCount">0</span></header>
     <div id="viewSupports" class="invoice-support-list"></div>
   </section>
+  <details id="invoiceAudit" class="invoice-audit-card" hidden>
+    <summary>Autoría del registro</summary>
+    <div data-record-audit-panel></div>
+  </details>
+  <p id="error" class="error" role="alert"></p>
+</div>
+  <dialog id="invoiceFiscalPreview" class="invoice-fiscal-preview" aria-labelledby="invoiceFiscalPreviewTitle">
+    <header>
+      <div><h2 id="invoiceFiscalPreviewTitle"></h2><p id="invoiceFiscalPreviewNumber"></p></div>
+      <form method="dialog"><button type="submit" autofocus>Cerrar</button></form>
+    </header>
+    <p id="invoiceFiscalPreviewStatus" role="status"></p>
+    <div id="invoiceFiscalPreviewContent"></div>
+    <footer><button id="invoiceFiscalPreviewDownload" type="button" hidden>Descargar archivo</button></footer>
+  </dialog>
   <dialog id="emailDialog" class="email-dialog">
     <form method="dialog">
       <button id="closeEmailDialog" class="dialog-close" value="cancel" aria-label="Cerrar">×</button>
@@ -60,7 +89,6 @@
     </form>
   </dialog>
   <div id="actionMessage" class="action-message" hidden role="status"></div>
-  <p id="error" class="error"></p>
-  <script type="module" src="/sales-invoice-view.js?v=20261204-void-zero-values"></script>
-<script type="module" src="/electronic-invoicing-link.js?v=2"></script></body>
+  <script type="module" src="/sales-invoice-view.js?v=20261208-fiscal-files"></script>
+</body>
 </html>

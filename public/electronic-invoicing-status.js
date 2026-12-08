@@ -4,6 +4,20 @@ export const fiscalTypes={
   '08':'Factura electrónica de compra','09':'Factura electrónica de exportación','10':'Recibo electrónico de pago'
 };
 
+export async function requestFiscal(action,data,{binary=false,signal}={}){
+  const token=localStorage.getItem('nexo_token')||sessionStorage.getItem('nexo_token');
+  const device=localStorage.getItem('nexo_device_token')||sessionStorage.getItem('nexo_device_token');
+  if(!token)throw Error('Inicie sesión en Gentia.');
+  const response=await fetch('/api/electronic-invoicing/'+action,{
+    method:'POST',signal,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json',...(device?{'X-Device-Token':device}:{})},
+    body:JSON.stringify(data)
+  });
+  if(binary&&response.ok)return response.blob();
+  const body=await response.json().catch(()=>null);
+  if(!response.ok)throw Error(body?.error?.message||(binary?'No se pudo abrir el archivo electrónico.':'No se pudo consultar el estado de Hacienda.'));
+  return body;
+}
+
 export function fiscalStatus(document){
   const hacienda=String(document.haciendaStatus??'').trim().toLowerCase();
   if(['aceptado','accepted'].includes(hacienda)||document.state==='accepted')return 'Aceptado por Hacienda';

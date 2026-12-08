@@ -2,6 +2,7 @@ import {parseCustomerEmailRecipients} from './customer-email-recipients.js?v=202
 import {escapeHtml as htmlText,configureImage,configureAttachmentLink} from './html-safety.js?v=20261102-a03-media';
 import { createIndexedLookup } from './frontend-performance.js?v=20261023-second-pass-v3';
 import {readRouteId} from './route-id.js?v=20261103-route-id-guard';
+import {loadInvoiceFiscalDocuments} from './sales-invoice-fiscal.js?v=20261208-fiscal-files';
 
 const routeId=readRouteId(location.search);
 if(routeId===null){
@@ -144,11 +145,17 @@ try{
   document.title=`Factura ${invoice.invoice_number}`;
   $('invoice').hidden=false;
   renderSupports(invoiceSupports);
+  $('invoiceAudit').hidden=false;
 
   $('edit').href=`/sales-invoice-entry.html?id=${encodeURIComponent(invoiceId)}`;
   $('edit').hidden=Boolean(invoice.voided_at)||context.access?.canEdit!==true||invoice.is_opening_balance===true||invoice.sales_delivery_document_id!=null;
   $('back').onclick=()=>history.length>1?history.back():window.location.assign('/');
   $('print').onclick=()=>downloadInvoicePdf(invoice.invoice_number);
+  const country=find(countries,'country_id',subsidiary.country_id);
+  void loadInvoiceFiscalDocuments({
+    id:invoiceId,invoiceNumber:invoice.invoice_number,
+    costaRican:(subsidiary.country_code_iso2??country?.country_code_iso2)==='CR',downloadBlob,safeName
+  });
 
   let recipients=[];try{recipients=parseCustomerEmailRecipients(customer.email);}catch{}
   const validEmail=!invoice.voided_at&&context.access?.canEdit===true&&recipients.length>0;

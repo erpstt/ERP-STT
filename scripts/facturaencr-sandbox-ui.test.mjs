@@ -2,6 +2,7 @@
 import {test} from 'node:test';
 import {expect} from '@playwright/test';
 import {bankBrowserFixture} from './lib/bank-browser-fixture.mjs';
+import {contentSecurityPolicy} from '../dist/core/security/content-security-policy.js';
 
 test('a finalized invoice links to the fiscal draft, validates it and lists the sandbox document',async t=>{
   const {page,baseURL}=await bankBrowserFixture(t);
@@ -95,10 +96,28 @@ test('a finalized invoice links to the fiscal draft, validates it and lists the 
 test('records customer authorizations and shows Hacienda status on the source invoice',async t=>{
   const {page,baseURL}=await bankBrowserFixture(t);
   await page.addInitScript(()=>localStorage.setItem('nexo_token','synthetic'));
+  const requestedFiles=[];
+  const signedXml='<?xml version="1.0"?><FacturaElectronica><Clave>123</Clave></FacturaElectronica>';
+  const answerXml='<?xml version="1.0"?><MensajeHacienda><DetalleMensaje>Aceptado</DetalleMensaje></MensajeHacienda>';
+  await page.route('**/sales-invoice-view.html?*',async route=>{
+    const response=await route.fetch();
+    await route.fulfill({response,headers:{...response.headers(),'content-security-policy':contentSecurityPolicy('/sales-invoice-view.html?id=42')}});
+  });
+  await page.route('**/api/sales/invoice-context?**',route=>route.fulfill({json:{
+    invoices:[{invoice_id:42,invoice_number:'FAC-PRUEBA',customer_id:42,currency_id:1,invoice_date:'2026-12-07',total_amount:113}],
+    invoiceLines:[],withholdings:[],customers:[{customer_id:42,company_name:'Cliente de prueba'}],products:[],taxes:[],terms:[],
+    currencies:[{currency_id:1,currency_code:'CRC'}],countries:[{country_id:1,country_code_iso2:'CR'}],supports:[],subsidiaries:[{name:'Empresa de prueba',country_id:1}]
+  }}));
   let saved;
   await page.route('**/api/electronic-invoicing/**',route=>{
     const action=new URL(route.request().url()).pathname.split('/').at(-1);
     if(action==='profile-save')saved=route.request().postDataJSON().data;
+    if(['pdf','xml','xml-respuesta'].includes(action)){
+      assert.deepEqual(route.request().postDataJSON(),{kind:'sale',id:'doc'});
+      assert.equal(route.request().headers().authorization,'Bearer synthetic');
+      requestedFiles.push(action);
+      return route.fulfill({contentType:action==='pdf'?'application/pdf':'application/xml',body:action==='pdf'?'%PDF-1.4\n%%EOF':action==='xml'?signedXml:answerXml});
+    }
     const responses={
       availability:{enabled:true,id:12},
       profiles:[{id:42,name:'Cliente de prueba',identification:'3101000001',data:{}}],
@@ -127,11 +146,31 @@ test('records customer authorizations and shows Hacienda status on the source in
   assert.equal(saved.exoneraciones[0].inciso,0);
 
   await page.goto(baseURL+'/sales-invoice-view.html?id=42');
-  const status=page.getByRole('region',{name:'Estado de Hacienda'});
+  const status=page.getByRole('region',{name:'Comprobantes electrónicos'});
   await expect(status.getByText('Enviado a Hacienda')).toBeVisible();
+  await expect(status.getByText('Pendiente de respuesta')).toBeVisible();
   await status.getByRole('button',{name:'Actualizar estado'}).click();
   await expect(status.getByText('Aceptado por Hacienda')).toBeVisible();
   await expect(status.getByText('Comprobante aceptado')).toBeVisible();
+  const preview=page.locator('#invoiceFiscalPreview');
+  await status.getByRole('button',{name:'Ver XML firmado'}).click();
+  await expect(preview.locator('pre')).toHaveText(signedXml);
+  const signedDownload=page.waitForEvent('download');
+  await preview.getByRole('button',{name:'Descargar archivo'}).click();
+  assert.equal((await signedDownload).suggestedFilename(),'FAC-PRUEBA-00100001010000000042-firmado.xml');
+  await preview.getByRole('button',{name:'Cerrar'}).click();
+  await status.getByRole('button',{name:'Ver Respuesta de Hacienda'}).click();
+  await expect(preview.locator('pre')).toHaveText(answerXml);
+  await page.keyboard.press('Escape');
+  await status.getByRole('button',{name:'Ver PDF electrónico'}).click();
+  if(await page.evaluate(()=>navigator.pdfViewerEnabled===false)){
+    await expect(preview.getByText('Descargue el PDF para abrirlo en su visor.')).toBeVisible();
+    await expect(preview.getByRole('button',{name:'Descargar archivo'})).toBeVisible();
+  }else await expect(preview.locator('iframe')).toHaveAttribute('src',/^blob:/);
+  await preview.getByRole('button',{name:'Cerrar'}).click();
+  assert.deepEqual(requestedFiles,['xml','xml-respuesta','pdf']);
+  await page.setViewportSize({width:390,height:844});
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
 });
 
 test('looks up fiscal activities and filters Costa Rica locations by the chosen district',async t=>{

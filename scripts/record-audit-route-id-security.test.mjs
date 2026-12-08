@@ -40,10 +40,10 @@ function fixture({page='index.html',search='',handoff=null,respond}={}){
   close(){this.open=false;}
   remove(){this.isConnected=false;this.disconnectedCallback?.();}
  }
- const main=new Element('main'),body=new Element('body');main.isConnected=body.isConnected=true;
- document={body,main,addEventListener(name,callback){if(!listeners.has(name))listeners.set(name,[]);listeners.get(name).push(callback);},
+ const main=new Element('main'),body=new Element('body'),auditPanel=new Element('div');main.isConnected=body.isConnected=auditPanel.isConnected=true;
+ document={body,main,auditPanel,addEventListener(name,callback){if(!listeners.has(name))listeners.set(name,[]);listeners.get(name).push(callback);},
   createElement(tag){const Class=registry.get(tag),element=Class?new Class():new Element(tag);element.tagName=tag.toUpperCase();created.push(element);return element;},
-  querySelector(selector){assert.ok(['main','#entry'].includes(selector));return main;},
+  querySelector(selector){if(selector==='[data-record-audit-panel]')return page==='sales-invoice-view.html'?auditPanel:null;assert.ok(['main','#entry'].includes(selector));return main;},
   querySelectorAll(selector){assert.equal(selector,'record-audit');return created.filter(element=>element.tagName==='RECORD-AUDIT'&&element.isConnected);}};
  const session=new Map(handoff===null?[]:[['nexo_view_supplier_invoice',handoff]]);
  const storage=area=>({getItem(key){reads.push({area,key});return key==='nexo_view_supplier_invoice'?session.get(key)??null:key==='nexo_token'?'synthetic-audit-token':key==='nexo_device_token'?'synthetic-audit-device':null;},
@@ -71,7 +71,7 @@ test('private classic decimal route guard stays in parity with the real shared h
  const queries=[...invalidQueries,'?id=1','?id=42','?id=%34%32','?id=9007199254740991'];
  for(const search of queries){const f=fixture({page:'sales-invoice-view.html',search});await f.ready();const expected=readRouteId(search);
   assert.equal(f.calls.length,expected===null?0:1,search.slice(0,100));
-  if(expected!==null)assert.equal(f.calls[0].id,expected);else assert.equal(f.reads.length,0);
+  if(expected!==null){assert.equal(f.calls[0].id,expected);assert.deepEqual(f.document.auditPanel.children,[f.panel()]);}else assert.equal(f.reads.length,0);
  }
 });
 test('all numeric document pages reject malformed or duplicate query IDs before fallback, credential reads, author requests or page handlers',async()=>{

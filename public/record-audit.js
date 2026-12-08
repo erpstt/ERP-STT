@@ -155,5 +155,5 @@
     if (handoff !== null && id === null) return;
   }
   if (id === null && page.endsWith('-view.html')) return;
-  document.addEventListener('DOMContentLoaded', () => window.NexoRecordAudit.show(pages[page], id, document.querySelector('main') || document.body), { once: true });
+  document.addEventListener('DOMContentLoaded', () => window.NexoRecordAudit.show(pages[page], id, document.querySelector('[data-record-audit-panel]') || document.querySelector('main') || document.body), { once: true });
 })();

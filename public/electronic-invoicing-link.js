@@ -1,8 +1,7 @@
 import {readRouteId} from './route-id.js?v=20261103-route-id-guard';
-import {fiscalStatus,fiscalTypes} from './electronic-invoicing-status.js?v=1';
+import {fiscalStatus,fiscalTypes,requestFiscal as request} from './electronic-invoicing-status.js?v=20261208-fiscal-files';
 
 const targets={
-  '/sales-invoice-view.html':['01','sale'],
   '/sales-note-view.html':new URLSearchParams(location.search).get('kind')==='DEBIT'?['02','debit']:['03','credit'],
   '/customer-payment-view.html':['10','payment'],
   '/supplier-invoice-view.html':['05','purchase'],
@@ -10,18 +9,6 @@ const targets={
 };
 const source=targets[location.pathname], record=readRouteId(location.search);
 const element=(tag,value)=>{const node=document.createElement(tag);node.textContent=value;return node;};
-async function request(action,data){
-  const token=localStorage.getItem('nexo_token')||sessionStorage.getItem('nexo_token');
-  const device=localStorage.getItem('nexo_device_token')||sessionStorage.getItem('nexo_device_token');
-  if(!token)throw Error('Inicie sesión en Gentia.');
-  const response=await fetch('/api/electronic-invoicing/'+action,{
-    method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json',...(device?{'X-Device-Token':device}:{})},
-    body:JSON.stringify(data)
-  });
-  const body=await response.json().catch(()=>null);
-  if(!response.ok)throw Error(body?.error?.message||'No se pudo consultar el estado de Hacienda.');
-  return body;
-}
 async function showStatus([type,kind],id){
   const {eligible,documents}=await request('transaction-status',{kind,id});
   if(!eligible&&!documents.length)return;
