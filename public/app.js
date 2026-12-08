@@ -4,7 +4,7 @@ import {emptyInvoiceFilters,invoiceFilterError,filterInvoiceRows,invoiceEntityOp
 import {salesFiscalCatalogRows} from './electronic-invoicing-status.js?v=20261208-sales-fiscal-catalog';
 import {paginationWindow} from './pagination-window.js?v=20261110-list-pagination';
 import {bankContext} from './bank-ui.js?v=20261105-banking-functional';
-import {render} from '/generated/index-render.js?v=20261208-sales-fiscal-entry';
+import {render} from '/generated/index-render.js?v=20261208-tax-code-editor';
 import {safeNavigationUrl,safeImageUrl,configureImage} from './html-safety.js?v=20261102-a03-media';
 import {csvCell as protectedCsvCell} from '/spreadsheet-safety.js?v=20261102-a03-spreadsheet';
 import { createApp } from "/assets/vue.js?v=20261102-a03-csp";
@@ -368,6 +368,7 @@ const app = createApp({render,
     formFields(){const fields=(this.activeCatalog?.fields??[]).filter(field=>!field.hiddenForm&&(!field.createOnly||!this.recordDialog.id)&&(!this.isEntitySectioned()||!this.isEntityBankAccountField(field.key)));if(this.isEntitySectioned())return fields.sort((a,b)=>a.key==='payment_beneficiary_name'?-1:b.key==='payment_beneficiary_name'?1:0);if(this.activeCatalog?.slug!=='accounting-periods')return fields;return this.recordDialog.id?fields.filter(field=>field.key!=='subsidiary_ids'):fields.filter(field=>['fiscal_year_id','subsidiary_ids'].includes(field.key));},
     productEditor(){return this.activeCatalog?.slug==='products'&&this.recordDialog.mode==='form'&&Boolean(this.recordDialog.id);},
     customerEditor(){return this.activeCatalog?.slug==='customers'&&this.recordDialog.mode==='form'&&Boolean(this.recordDialog.id);},
+    taxCodeEditor(){return this.activeCatalog?.slug==='tax-codes'&&this.recordDialog.mode==='form'&&Boolean(this.recordDialog.id);},
     customerEditorTabs(){
       const tabs=[{id:'details',label:'Datos del cliente'}];
       if(this.electronicFiscalUrl(this.recordDialog.id))tabs.push({id:'fiscal',label:'Ficha fiscal CR'});
@@ -375,6 +376,16 @@ const app = createApp({render,
       return tabs;
     },
     recordFormGroups(){
+      if(this.taxCodeEditor){
+        const calculationKeys=['rate_percentage','tax_treatment','is_withholding','withholding_calculation_base',
+          'withholding_application_moment','is_purchase_creditable','is_import_tax'];
+        const fields=this.formFields.filter(field=>this.fieldVisible(field));
+        return [
+          {id:'identity',title:'Identificación fiscal',fields:fields.filter(field=>field.key!=='subsidiary_ids'&&!calculationKeys.includes(field.key))},
+          {id:'calculation',title:'Cálculo y aplicación',fields:calculationKeys.map(key=>fields.find(field=>field.key===key)).filter(Boolean)},
+          {id:'coverage',fields:fields.filter(field=>field.key==='subsidiary_ids')}
+        ];
+      }
       if(this.customerEditor){
         const sections=[
           {id:'credit',title:'Crédito y operación',keys:['payment_term_id','credit_limit','sales_representative_id','department_id','is_intercompany','envio_estado_cuenta_auto','applies_withholding']},
@@ -1094,7 +1105,13 @@ const app = createApp({render,
     async loadSubsidiaryLogo(files){if(this.dialogSaving||!this.recordDialog.open)return;const selected=Array.from(files||[]),dialog=this.recordDialog,scope=bankContext(),sequence=++this.subsidiaryLogoSequence;this.subsidiaryLogoBusy=true;this.subsidiaryLogoError='';try{if(selected.length!==1)throw Error('Seleccione un solo archivo para el logo de la empresa.');const value=await readSubsidiaryLogo(selected[0]);if(this.recordDialog!==dialog||!dialog.open||scope!==bankContext()||sequence!==this.subsidiaryLogoSequence)return;this.recordDialog.values.logo_url=value;this.subsidiaryLogoName=selected[0].name;}catch(error){if(this.recordDialog===dialog&&dialog.open&&sequence===this.subsidiaryLogoSequence)this.subsidiaryLogoError=error.message||'No fue posible leer el logo.';}finally{if(sequence===this.subsidiaryLogoSequence)this.subsidiaryLogoBusy=false;}},
     updateCompanyLogo(){const logo=safeImageUrl(this.activeCompany?.logoUrl);document.querySelectorAll('.company-badge').forEach(badge=>{badge.style.backgroundImage=logo?`url("${logo}")`:'';badge.style.backgroundSize='contain';badge.style.backgroundPosition='center';badge.style.backgroundRepeat='no-repeat';badge.style.color=logo?'transparent':'';});},
     allReferenceSelected(field) { const options=this.filteredReferenceOptions(field); return options.length>0&&this.recordDialog.values[field.key]?.length===options.length; },
-    displayedReferenceOptions(field){const options=this.filteredReferenceOptions(field),hasSubsidiarySearch=['chart-accounts','user-subsidiaries','products'].includes(this.activeCatalog?.slug)&&field.key==='subsidiary_ids';if(!hasSubsidiarySearch)return options;const search=String(this.accountSubsidiarySearch||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es').trim();return search?options.filter(option=>this.referenceLabel(option).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es').includes(search)):options;},
+    hasSubsidiarySearch(field){return field.key==='subsidiary_ids'&&(this.taxCodeEditor||['chart-accounts','user-subsidiaries','products'].includes(this.activeCatalog?.slug));},
+    displayedReferenceOptions(field){
+      const options=this.filteredReferenceOptions(field);
+      if(!this.hasSubsidiarySearch(field))return options;
+      const search=this.normalizeCatalogSearch(this.accountSubsidiarySearch);
+      return search?options.filter(option=>this.normalizeCatalogSearch(this.referenceLabel(option)).includes(search)):options;
+    },
     selectedReferenceCount(field){return Array.isArray(this.recordDialog.values[field.key])?this.recordDialog.values[field.key].length:0;},
     chartAccountScopeIds(){if(this.activeCatalog?.slug==='subsidiaries'){const id=Number(this.recordDialog.id);return Number.isSafeInteger(id)&&id>0?[id]:[];}const hasMultiple=(this.activeCatalog?.fields??[]).some(field=>field.key==='subsidiary_ids');if(hasMultiple){return [...new Set((this.recordDialog.values.subsidiary_ids??[]).map(Number).filter(id=>Number.isSafeInteger(id)&&id>0))];}const selected=Number(this.recordDialog.values.subsidiary_id);if(Number.isSafeInteger(selected)&&selected>0)return[selected];const active=Number(this.activeCompany?.subsidiaryId);return Number.isSafeInteger(active)&&active>0?[active]:[];},
     chartAccountAvailable(account){if(!account||account.is_inactive||account.accepts_entries===false)return false;const scope=this.chartAccountScopeIds();if(!scope.length)return true;const enabled=(account.subsidiary_ids??[]).map(Number);return scope.every(id=>enabled.includes(id));},
