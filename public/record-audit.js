@@ -10,6 +10,14 @@
     return decimalId(text) ?? (/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(text) ? text : null);
   };
   const actorNames = { HUMAN: 'Usuario humano', AI_AGENT: 'Agente IA / LLM', SYSTEM_JOB: 'Proceso de sistema', EXTERNAL_API: 'API externa' };
+  const auditHeading = 'Autoría del registro';
+  const element = (tag, text, className) => {
+    const node = document.createElement(tag);
+    if (text !== undefined) node.textContent = text;
+    if (className) node.className = className;
+    return node;
+  };
+
   class RecordAudit extends HTMLElement {
     static observedAttributes = ['table', 'record-id'];
     constructor() { super(); this.attachShadow({ mode: 'open' }); }
@@ -22,15 +30,33 @@
       queueMicrotask(() => { this.queued = false; if (this.isConnected) void this.load(); });
     }
     frame() {
+      const hasHeading = this.closest?.('[data-record-audit-panel], [data-record-audit-heading]');
       this.shadowRoot.innerHTML = `<style>
-        :host{display:block;margin:12px 0;grid-column:1/-1;color:#253d4c;font:13px/1.5 Arial,sans-serif}
-        section{border:1px solid #d6e4e8;border-radius:8px;background:#f5f9fa;padding:14px 16px}
-        h3{font-size:13px;margin:0 0 10px;color:#315362} .actors{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-        h4{margin:0 0 4px;font-size:12px;font-weight:400;color:#526875}strong,span{display:block;overflow-wrap:anywhere}
-        strong{font-size:14px}small{display:block;color:#526875}p{margin:0}details{margin-top:10px}summary{cursor:pointer;color:#315362}
-        button{margin-left:8px;padding:4px 8px;cursor:pointer}.error{color:#9b3029}
-        @media(max-width:600px){.actors{grid-template-columns:1fr}}@media print{:host{display:none}}
-      </style><section aria-label="Autoría del registro"><h3>Autoría del registro</h3><div class="content" aria-live="polite"></div></section>`;
+        :host{display:block;min-width:0;margin:12px 0;grid-column:1/-1;color:#233d59;font:13px/1.45 "DM Sans",system-ui,sans-serif}
+        *,*::before,*::after{box-sizing:border-box}
+        section{min-width:0;padding:14px;border:1px solid #dce7f1;border-radius:12px;background:#f5f8fc}
+        h3,h4,p,dl,dd{margin:0}
+        h3{margin-bottom:12px;color:#123462;font-size:15px;font-weight:750}
+        :host([hide-heading]) h3{display:none}
+        .actors{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}
+        .actor{min-width:0;padding:12px 14px;border:1px solid #dce7f1;border-radius:9px;background:#fff}
+        .actor h4{margin-bottom:6px;color:#46627e;font-size:12px;font-weight:700}
+        .actor strong{display:block;color:#122f52;font-size:14px;overflow-wrap:anywhere}
+        .secondary{margin-top:3px;color:#4f657d;overflow-wrap:anywhere}
+        .actor-kind{display:inline-block;margin-top:8px;padding:2px 8px;border-radius:6px;background:#eaf1fa;color:#294c72;font-size:11px;font-weight:650;overflow-wrap:anywhere}
+        details{margin-top:10px;border:1px solid #dce7f1;border-radius:8px;background:#fff}
+        summary{padding:8px 12px;color:#174375;cursor:pointer;font-weight:650}
+        summary:focus-visible,.retry:focus-visible{outline:2px solid #1763ad;outline-offset:2px;border-radius:5px}
+        .origins{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:9px 16px;padding:10px 12px 12px;border-top:1px solid #e6edf5}
+        .origin{min-width:0}
+        dt{color:#4f657d;font-size:12px}
+        dt:not(:first-child){margin-top:8px}
+        dd{margin-top:2px;overflow-wrap:anywhere;color:#1d3c60}
+        .reference{font-family:ui-monospace,Consolas,monospace;font-size:12px}
+        .error{color:#a02a30}
+        .retry{margin:6px 0 0 8px;padding:5px 10px;border:1px solid #d1ddeb;border-radius:6px;background:#fff;color:#174375;font:inherit;font-weight:650;cursor:pointer}
+        @media print{:host{display:none}}
+      </style><section aria-label="${auditHeading}">${hasHeading ? '' : `<h3>${auditHeading}</h3>`}<div class="content" aria-live="polite"></div></section>`;
       return this.shadowRoot.querySelector('.content');
     }
     async load() {
@@ -61,39 +87,52 @@
         if (!current()) return;
         content.textContent = error.message;
         content.classList.add('error');
-        const retry = document.createElement('button'); retry.type = 'button'; retry.textContent = 'Reintentar';
+        const retry = element('button', 'Reintentar', 'retry');
+        retry.type = 'button';
         retry.onclick = () => this.load(); content.append(retry);
       }
     }
     render(content, row) {
       content.replaceChildren();
-      const actors = document.createElement('div'); actors.className = 'actors';
+      const actors = element('div', undefined, 'actors');
+      const origins = element('div', undefined, 'origins');
       const legacy = row.created_by_email === 'legacy-unknown@nexo.invalid';
       for (const update of [false, true]) {
-        const box = document.createElement('div'), label = document.createElement('h4');
-        label.textContent = update ? 'Última modificación por' : 'Creado por'; box.append(label);
+        const box = element('div', undefined, 'actor');
+        box.append(element('h4', update ? 'Última modificación por' : 'Creado por'));
         const name = row[update ? 'updated_by_name' : 'created_by_name'];
         const email = row[update ? 'updated_by_email' : 'created_by_email'];
         const kind = row[update ? 'updated_actor_type' : 'actor_type'];
+        const actorKind = Object.hasOwn(actorNames, kind) ? actorNames[kind] : kind;
         if (!update && legacy) {
-          const note = document.createElement('p'); note.textContent = 'Autor original no disponible. Registro anterior a la activación de la auditoría.'; box.append(note);
-        } else if (!name && !email) {
-          const note = document.createElement('p'); note.textContent = legacy ? 'Sin modificaciones registradas desde la activación de la auditoría.' : 'Sin modificaciones registradas.'; box.append(note);
+          box.append(element('strong', 'Autor original no disponible.'),
+            element('p', 'Registro anterior a la activación de la auditoría.', 'secondary'));
+        } else if (name || email) {
+          const identity = name || email;
+          box.append(element('strong', identity));
+          if (email && email !== identity) box.append(element('p', email, 'secondary'));
+          if (actorKind && actorKind !== identity) box.append(element('span', actorKind, 'actor-kind'));
         } else {
-          const title = document.createElement('strong'), mail = document.createElement('span'), type = document.createElement('small');
-          title.textContent = name || email; mail.textContent = email || ''; type.textContent = actorNames[kind] || kind || '';
-          box.append(title, mail, type);
+          const empty = update
+            ? (legacy ? 'Sin modificaciones registradas desde la activación de la auditoría.' : 'Sin modificaciones registradas.')
+            : 'Autor original no disponible.';
+          box.append(element('p', empty, 'secondary'));
         }
         actors.append(box);
+        const origin = element('dl', undefined, 'origin');
+        const source = row[update ? 'updated_actor_source' : 'actor_source'];
+        const reference = row[update ? 'updated_execution_context_id' : 'execution_context_id'];
+        if (source) origin.append(element('dt', update ? 'Origen de modificación' : 'Origen de creación'), element('dd', source));
+        if (reference) origin.append(element('dt', update ? 'Referencia de modificación' : 'Referencia de creación'),
+          element('dd', reference, 'reference'));
+        if (origin.children.length) origins.append(origin);
       }
       content.append(actors);
-      const details = document.createElement('details'), summary = document.createElement('summary');
-      summary.textContent = 'Ver origen de la operación'; details.append(summary);
-      for (const [label, key] of [['Origen de creación', 'actor_source'], ['Origen de modificación', 'updated_actor_source'], ['Referencia de creación', 'execution_context_id'], ['Referencia de modificación', 'updated_execution_context_id']]) {
-        if (!row[key]) continue;
-        const line = document.createElement('span'); line.textContent = `${label}: ${row[key]}`; details.append(line);
+      if (origins.children.length) {
+        const details = element('details');
+        details.append(element('summary', 'Origen y referencias de la operación'), origins);
+        content.append(details);
       }
-      content.append(details);
     }
   }
   customElements.define('record-audit', RecordAudit);
@@ -120,12 +159,26 @@
     const id = recordId(button.dataset.recordAuditId);
     if (!auditTable(button.dataset.recordAuditTable) || id === null || id === '') return;
     event.preventDefault();
-    const dialog = document.createElement('dialog');
-    dialog.style.cssText = 'width:min(680px,90vw);border:1px solid #d6e4e8;border-radius:10px;padding:20px';
-    const title = document.createElement('h2'); title.textContent = 'Autoría del registro'; title.style.cssText = 'font:18px Arial,sans-serif';
-    const body = document.createElement('div'), close = document.createElement('button');
-    close.type = 'button'; close.textContent = 'Cerrar'; close.onclick = () => dialog.close();
-    dialog.append(title, body, close); document.body.append(dialog);
+    const dialog = element('dialog', undefined, 'record-audit-dialog');
+    dialog.setAttribute('aria-labelledby', 'record-audit-dialog-title');
+    dialog.setAttribute('data-record-audit-heading', '');
+    const styles = element('style', `
+      .record-audit-dialog{box-sizing:border-box;width:min(700px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:0;overflow:auto;border:1px solid #d6e2ef;border-radius:14px;color:#123462;background:#fff;font:14px "DM Sans",system-ui,sans-serif;box-shadow:0 20px 65px #0c264335}
+      .record-audit-dialog::backdrop{background:#11294088}
+      .record-audit-dialog header{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 16px;border-bottom:1px solid #e0e8f1;background:#f5f8fc}
+      .record-audit-dialog h2{margin:0;font-size:17px}
+      .record-audit-dialog button{min-height:36px;padding:5px 12px;border:1px solid #cad8e8;border-radius:7px;color:#173d69;background:#fff;font:inherit;cursor:pointer}
+      .record-audit-dialog button:focus-visible{outline:2px solid #1763ad;outline-offset:2px}
+      .record-audit-dialog .audit-dialog-body{padding:0 14px 2px}
+    `);
+    const header = element('header'), title = element('h2', auditHeading);
+    title.id = 'record-audit-dialog-title';
+    const body = element('div', undefined, 'audit-dialog-body'), close = element('button', 'Cerrar');
+    close.type = 'button';
+    close.onclick = () => dialog.close();
+    header.append(title, close);
+    dialog.append(styles, header, body);
+    document.body.append(dialog);
     dialog.addEventListener('close', () => dialog.remove(), { once: true });
     window.NexoRecordAudit.show(button.dataset.recordAuditTable, id, body);
     dialog.showModal();

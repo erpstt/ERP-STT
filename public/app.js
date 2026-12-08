@@ -4,7 +4,7 @@ import {emptyInvoiceFilters,invoiceFilterError,filterInvoiceRows,invoiceEntityOp
 import {salesFiscalCatalogRows} from './electronic-invoicing-status.js?v=20261208-sales-fiscal-catalog';
 import {paginationWindow} from './pagination-window.js?v=20261110-list-pagination';
 import {bankContext} from './bank-ui.js?v=20261105-banking-functional';
-import {render} from '/generated/index-render.js?v=20261208-tax-code-editor';
+import {render} from '/generated/index-render.js?v=20261208-record-audit';
 import {safeNavigationUrl,safeImageUrl,configureImage} from './html-safety.js?v=20261102-a03-media';
 import {csvCell as protectedCsvCell} from '/spreadsheet-safety.js?v=20261102-a03-spreadsheet';
 import { createApp } from "/assets/vue.js?v=20261102-a03-csp";

@@ -541,7 +541,7 @@ const _hoisted_263 = {
   class: "record-fiscal-profile"
 }
 const _hoisted_264 = ["src"]
-const _hoisted_265 = ["table", "record-id"]
+const _hoisted_265 = ["hide-heading", "table", "record-id"]
 const _hoisted_266 = ["id", "role", "aria-labelledby", "novalidate"]
 const _hoisted_267 = { class: "record-form-content" }
 const _hoisted_268 = {
@@ -2796,6 +2796,7 @@ export function render(_ctx, _cache) {
                     (_ctx.customerEditor && _ctx.activeCatalog.allowAudit!==false)
                       ? _withDirectives((_openBlock(), _createElementBlock("section", _hoisted_261, [
                           _createElementVNode("record-audit", {
+                            "hide-heading": "",
                             table: _ctx.activeCatalog.table,
                             "record-id": _ctx.recordDialog.id
                           }, null, 8 /* PROPS */, _hoisted_262)
@@ -2816,6 +2817,7 @@ export function render(_ctx, _cache) {
                     (!_ctx.productEditor && !_ctx.customerEditor && !_ctx.taxCodeEditor && _ctx.recordDialog.mode !== 'delete' && _ctx.activeCatalog.allowAudit !== false)
                       ? (_openBlock(), _createElementBlock("record-audit", {
                           key: 4,
+                          "hide-heading": _ctx.recordDialog.mode === 'audit' ? '' : null,
                           table: _ctx.activeCatalog.table,
                           "record-id": _ctx.recordDialog.id
                         }, null, 8 /* PROPS */, _hoisted_265))
@@ -3747,6 +3749,7 @@ export function render(_ctx, _cache) {
                                     ? (_openBlock(), _createElementBlock("details", _hoisted_391, [
                                         _cache[279] || (_cache[279] = _createElementVNode("summary", null, "Autoría del registro", -1 /* CACHED */)),
                                         _createElementVNode("record-audit", {
+                                          "hide-heading": "",
                                           table: _ctx.activeCatalog.table,
                                           "record-id": _ctx.recordDialog.id
                                         }, null, 8 /* PROPS */, _hoisted_392)

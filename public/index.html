@@ -657,13 +657,13 @@
         </section>
         <section v-if="customerEditor && activeCatalog.allowAudit!==false" v-show="customerEditorTab==='audit'" id="customer-editor-panel-audit"
           class="customer-editor-audit" role="tabpanel" aria-labelledby="customer-editor-tab-audit">
-          <record-audit :table="activeCatalog.table" :record-id="recordDialog.id"></record-audit>
+          <record-audit hide-heading :table="activeCatalog.table" :record-id="recordDialog.id"></record-audit>
         </section>
         <details v-if="!productEditor && !customerEditor && !taxCodeEditor && ['view','form'].includes(recordDialog.mode) && electronicFiscalUrl(recordDialog.id)" class="record-fiscal-profile">
           <summary>Ficha fiscal CR</summary>
           <iframe :src="electronicFiscalUrl(recordDialog.id,true)" loading="lazy" title="Ficha fiscal CR"></iframe>
         </details>
-        <record-audit v-if="!productEditor && !customerEditor && !taxCodeEditor && recordDialog.mode !== 'delete' && activeCatalog.allowAudit !== false" :table="activeCatalog.table" :record-id="recordDialog.id"></record-audit>
+        <record-audit v-if="!productEditor && !customerEditor && !taxCodeEditor && recordDialog.mode !== 'delete' && activeCatalog.allowAudit !== false" :hide-heading="recordDialog.mode === 'audit' ? '' : null" :table="activeCatalog.table" :record-id="recordDialog.id"></record-audit>
         <form v-if="recordDialog.mode === 'form'" v-show="!customerEditor || customerEditorTab==='details'"
           :id="customerEditor ? 'customer-editor-panel-details' : null" :role="customerEditor ? 'tabpanel' : null" :aria-labelledby="customerEditor ? 'customer-editor-tab-details' : null"
           :novalidate="activeCatalog.slug==='subsidiaries' || isEntitySectioned()" @submit.prevent="submitRecord">
@@ -836,7 +836,7 @@
   </details>
   <details v-if="activeCatalog.allowAudit !== false">
     <summary>Autoría del registro</summary>
-    <record-audit :table="activeCatalog.table" :record-id="recordDialog.id"></record-audit>
+    <record-audit hide-heading :table="activeCatalog.table" :record-id="recordDialog.id"></record-audit>
   </details>
 </div>
 </div>
@@ -901,7 +901,7 @@
 </div>
 <script defer src="/gentia-brand.js?v=20260929"></script>
 <script type="module" src="/i18n.js?v=20261107-auto-template-rates"></script>
-<script type="module" src="/app.js?v=20261208-tax-code-editor">
+<script type="module" src="/app.js?v=20261208-record-audit">
 </script>
 <script src="/approval-notifications.js?v=20261101-c04-approval-inbox"></script></body>
 </html>
