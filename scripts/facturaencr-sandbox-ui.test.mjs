@@ -4,6 +4,57 @@ import {expect} from '@playwright/test';
 import {bankBrowserFixture} from './lib/bank-browser-fixture.mjs';
 import {contentSecurityPolicy} from '../dist/core/security/content-security-policy.js';
 
+test('credit note protects sourced fields and describes the reference reason',async t=>{
+  const {page,baseURL}=await bankBrowserFixture(t);
+  await page.addInitScript(()=>localStorage.setItem('nexo_token','synthetic'));
+  const draft={
+    number:'NC-PRUEBA',date:'2026-12-08',total:113,currency:'CRC',
+    payload:{condicionVenta:'02',plazoCredito:'30',medioPago:['04'],
+      receptor:{tipoIdentificacion:'02',numeroIdentificacion:'3101000001',nombre:'Cliente de prueba'},
+      referencia:[{tipoDocumento:'01',numero:'506'+'1'.repeat(47),fechaEmision:'2026-12-07T10:00:00-06:00'}],
+      detalle:[{detalle:'Servicio',codigoCabys:'8314300000000',unidadMedida:'Sp',impuesto:[{codigo:'01',codigoTarifa:'08',tarifa:13,monto:13}]}]},
+    fields:{condicionVenta:{enum:['01','02','99']},plazoCredito:{},medioPago:{},receptor:{}},
+    lockedFields:['condicionVenta','plazoCredito','medioPago.0','receptor.tipoIdentificacion','receptor.numeroIdentificacion',
+      'receptor.nombre','referencia.0.tipoDocumento','referencia.0.numero','referencia.0.fechaEmision',
+      'detalle.0.codigoCabys','detalle.0.unidadMedida','detalle.0.impuesto.0.codigo','detalle.0.impuesto.0.codigoTarifa',
+      'detalle.0.impuesto.0.tarifa','detalle.0.impuesto.0.monto']
+  };
+  let issued=false;
+  await page.route('**/api/electronic-invoicing/**',route=>{
+    const action=new URL(route.request().url()).pathname.split('/').at(-1);
+    const responses={availability:{enabled:true,id:29},sources:[{id:72,number:'NC-PRUEBA',date:draft.date}],preview:draft};
+    if(action==='preview'&&issued){
+      return route.fulfill({json:{...draft,issuedCredit:{state:'accepted',consecutivo:'00100001030000000001'},
+        payload:{...draft.payload,referencia:[{...draft.payload.referencia[0],codigo:'01',razon:'Anulación de la venta'}]}}});
+    }
+    return route.fulfill({json:responses[action]});
+  });
+
+  await page.goto(baseURL+'/electronic-invoicing.html?type=03&id=72');
+  await expect(page.getByLabel('Condición de venta',{exact:true})).toHaveValue('02');
+  await expect(page.getByLabel('Condición de venta',{exact:true})).toBeDisabled();
+  await expect(page.getByLabel('Medio de pago',{exact:true})).toHaveValue('04');
+  await expect(page.getByLabel('Medio de pago',{exact:true})).toBeDisabled();
+  await expect(page.getByLabel('Plazo de crédito en días')).not.toBeEditable();
+  await expect(page.getByLabel('Clave o número del comprobante original')).not.toBeEditable();
+  await expect(page.getByLabel('CABYS',{exact:true})).not.toBeEditable();
+  await expect(page.getByLabel('Importe del impuesto')).not.toBeEditable();
+  const code=page.getByLabel('Código de referencia',{exact:true});
+  await expect(code).toHaveValue('');
+  await code.selectOption('02');
+  await expect(code.locator('option:checked')).toHaveText('02 · Corrige monto');
+  await page.getByLabel('Razón de referencia',{exact:true}).fill('Devolución parcial');
+  await page.getByText('Detalle y campos adicionales',{exact:true}).click();
+  await expect(page.getByLabel('Datos fiscales enviados al proveedor')).not.toBeEditable();
+
+  issued=true;
+  await page.reload();
+  await expect(page.getByText('Aceptado por Hacienda · 00100001030000000001')).toBeVisible();
+  await expect(code.locator('option:checked')).toHaveText('01 · Anula documento de referencia');
+  await expect(code).toBeDisabled();
+  await expect(page.getByRole('button',{name:'Validar comprobante'})).toBeHidden();
+});
+
 test('a finalized invoice links to the fiscal draft, validates it and lists the sandbox document',async t=>{
   const {page,baseURL}=await bankBrowserFixture(t);
   await page.addInitScript(()=>localStorage.setItem('nexo_token','synthetic'));

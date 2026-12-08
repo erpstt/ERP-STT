@@ -2,6 +2,71 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {electronicInvoicing} from '../dist/modules/electronic-invoicing/facturaencr.service.js';
 
+test('credit notes restore original fiscal data, including at validation and emission',async t=>{
+  const env={SUPABASE_URL:'https://supabase.example.test',SUPABASE_ANON_KEY:'test-anon',SUPABASE_SERVICE_ROLE_KEY:'test-service',
+    FACTURAENCR_SANDBOX_24_API_KEY:'test-key',FACTURAENCR_SANDBOX_24_API_SECRET:'test-secret'};
+  const previousFetch=globalThis.fetch;
+  for(const [key,value] of Object.entries(env))process.env[key]=value;
+  t.after(()=>{globalThis.fetch=previousFetch;for(const key of Object.keys(env))delete process.env[key];});
+
+  const originalKey='506'+'1'.repeat(47);
+  const sale={condicionVenta:'02',plazoCredito:'30',medioPago:[{tipo:'04',monto:200},{tipo:'02',monto:26}],
+    fechaEmision:'2026-12-07T09:30:00-06:00',total:226};
+  const source={id:72,revision:'101',actor:4,kind:'credit',number:'NC-TEST',subsidiary_id:24,date:'2026-12-08',
+    total:113,currency:'CRC',functionalCurrency:'CRC',company:{emisorLegalId:'3101000000',codigoActividad:'6201.0'},
+    party:{nombre:'Cliente original',tipoIdentificacion:'02',numeroIdentificacion:'3101000001'},
+    lines:[{cantidad:1,precioUnitario:100,detalle:'Servicio',tarifa:13,impuestoERP:13,producto:{codigoCabys:'8314300000000',unidadMedida:'Sp'},impuesto:{codigo:'01',codigoTarifa:'08'}}],
+    related:[{type:'01',date:'2026-12-07',key:originalKey,originalSale:sale}]};
+  const json=(value,status=200)=>new Response(JSON.stringify(value),{status});
+  const emissions=[];
+  globalThis.fetch=async(input,init)=>{
+    const url=new URL(input);
+    if(url.pathname.endsWith('/gentia_fe_cr_context'))return json(source);
+    if(url.pathname.endsWith('/gentia_fe_cr_transaction_documents'))return json({detalle:[]});
+    if(url.pathname.endsWith('/gentia_fe_cr_track'))return json({id:'attempt-credit'});
+    if(url.pathname.endsWith('/auth/verify'))return json({ok:true,apiKey:{environment:'sandbox',scopes:['documents:read','documents:write']}});
+    if(url.pathname.endsWith('/certificates'))return json({items:[{environment:'sandbox',status:'active',estadoFirma:'usable',notAfter:'2038-01-01',emisor:{numeroIdentificacion:'3101000000'}}]});
+    if(url.pathname.endsWith('/catalogs/cabys'))return json({items:[{codigo:'8314300000000'}]});
+    if(url.pathname.endsWith('/documents/nota-credito')){
+      emissions.push(JSON.parse(init.body));
+      return json({documentId:'credit-id',environment:'sandbox',status:'queued'},202);
+    }
+    throw Error('Unexpected request: '+url.pathname);
+  };
+  const run=(action,values={})=>electronicInvoicing('Bearer test-user',action,{kind:'credit',type:'03',id:72,...values});
+  const preview=await run('preview');
+  assert.equal(preview.payload.condicionVenta,'02');
+  assert.equal(preview.payload.plazoCredito,'30');
+  assert.deepEqual(preview.payload.medioPago,[{tipo:'04'},{tipo:'02'}]);
+  assert.equal(preview.payload.referencia[0].codigo,undefined);
+  assert.ok(preview.lockedFields.includes('medioPago.0.tipo'));
+  assert.ok(!preview.lockedFields.includes('medioPago.0.monto'));
+  assert.ok(preview.lockedFields.includes('detalle.0.impuesto.0.monto'));
+
+  const edited={...preview.payload,condicionVenta:'01',plazoCredito:'7',receptor:{nombre:'Nombre cambiado'},
+    medioPago:[{tipo:'01',monto:90},{tipo:'03',monto:23}],
+    detalle:[{...preview.payload.detalle[0],precioUnitario:1}],
+    referencia:[{numero:'9'.repeat(50),fechaEmision:'2026-12-08T00:00:00-06:00',codigo:'02',razon:'Ajuste parcial'}]};
+  const validated=await run('validate',{payload:edited});
+  assert.deepEqual(validated.issues,[]);
+  assert.equal(validated.payload.receptor.nombre,'Cliente original');
+  assert.equal(validated.payload.detalle[0].precioUnitario,100);
+  assert.equal(validated.payload.referencia[0].numero,originalKey);
+  assert.equal(validated.payload.referencia[0].fechaEmision,sale.fechaEmision);
+  assert.equal(validated.payload.referencia[0].codigo,'02');
+  await run('emit',{payload:edited,token:validated.token,expiry:validated.expiry});
+  assert.deepEqual(emissions[0].medioPago,[{tipo:'04',monto:90},{tipo:'02',monto:23}]);
+  assert.equal(emissions[0].condicionVenta,'02');
+
+  delete sale.medioPago;
+  assert.equal((await run('preview')).payload.medioPago,undefined);
+  source.issuedCredit={state:'accepted',consecutivo:'00100001030000000001',payload:emissions[0]};
+  assert.equal((await run('preview')).issuedCredit.state,'accepted');
+  assert.deepEqual((await run('preview')).payload,emissions[0]);
+  await assert.rejects(()=>run('validate',{payload:edited}),{status:409});
+  await assert.rejects(()=>run('draft-save',{payload:edited}),{status:409});
+});
+
 test('validates a finalized sale, signs the review and emits once in sandbox',async t=>{
   const env={
     SUPABASE_URL:'https://supabase.example.test',SUPABASE_ANON_KEY:'test-anon',SUPABASE_SERVICE_ROLE_KEY:'test-service',

@@ -31,6 +31,14 @@ const paymentMethodNames={
   '01':'Efectivo','02':'Tarjeta','03':'Cheque','04':'Transferencia o depósito bancario',
   '05':'Recaudado por terceros','06':'SINPE Móvil','07':'Plataforma digital','99':'Otro medio de pago'
 };
+const referenceCodeNames={
+  '01':'Anula documento de referencia','02':'Corrige monto','04':'Referencia a otro documento',
+  '05':'Sustituye comprobante provisional por contingencia','06':'Devolución de mercancía',
+  '07':'Sustituye comprobante electrónico','08':'Factura endosada','09':'Nota de crédito financiera',
+  '10':'Nota de débito financiera','11':'Proveedor no domiciliado','12':'Nota de crédito financiera por exoneración posterior',
+  '13':'Anula documento por error material','14':'Corrige monto por error material',
+  '15':'Sustituye comprobante por error material','16':'Sustituye comprobante rechazado','99':'Otro motivo'
+};
 const codeLabels=names=>Object.fromEntries(Object.entries(names).map(([code,name])=>[code,code+' · '+name]));
 // Hacienda v4.4, notas 8 y 8.1.
 const taxCodeNames={
@@ -126,10 +134,12 @@ function field(container,name,label,value,change,rule={}){
   input.value=value??'';
   input.name=name;
   input.setAttribute('aria-label',label);
-  input.required=rule.required===true;
+  input.required=rule.required===true&&!rule.locked;
   const wrapper=node('label',label);
   wrapper.append(input);container.append(wrapper);
-  input.addEventListener('input',()=>change(input.value===''?undefined:input.type==='number'?Number(input.value):input.value));
+  if(rule.locked){
+    if(input.tagName==='SELECT')input.disabled=true;else input.readOnly=true;
+  }else input.addEventListener('input',()=>change(input.value===''?undefined:input.type==='number'?Number(input.value):input.value));
   return input;
 }
 function nested(target,key,prop,value){
@@ -157,11 +167,51 @@ function issueGroup(container,title){
   group.append(node('legend',title),fields);container.append(group);
   return fields;
 }
+function renderCreditPayments(container,value,makeField,locked){
+  const methods=value.medioPago?.length?value.medioPago:[null];
+  methods.forEach((raw,index)=>{
+    const method=typeof raw==='string'?{tipo:raw}:raw??{};
+    const prefix='medioPago.'+index;
+    const suffix=methods.length>1?' '+(index+1):'';
+    const update=(key,next)=>fieldChange(p=>{
+      const item=p.medioPago?.[index];
+      const current=typeof item==='string'?{tipo:item}:{...item};
+      if(next===undefined)delete current[key];else current[key]=next;
+      if(key==='tipo'&&next!=='99')delete current.otros;
+      if(!current.tipo){
+        p.medioPago?.splice(index,1);
+        if(!p.medioPago?.length)delete p.medioPago;
+        return;
+      }
+      p.medioPago??=[];
+      p.medioPago[index]=current;
+    });
+    const selector=makeField(container,prefix+'.tipo','Medio de pago'+suffix,method.tipo,next=>{
+      const updated=update('tipo',next);
+      if(!next&&methods.length>1&&updated){draftFields(updated);return;}
+      other.parentElement.hidden=next!=='99';
+      if(next!=='99')other.value='';
+    },{enum:Object.keys(paymentMethodNames),labels:codeLabels(paymentMethodNames),locked:locked.has(prefix)});
+    const other=makeField(container,prefix+'.otros','Descripción del medio de pago'+suffix,
+      method.otros,next=>update('otros',next));
+    other.parentElement.hidden=method.tipo!=='99';
+    if(methods.length>1||method.monto!==undefined)
+      makeField(container,prefix+'.monto','Importe del medio de pago'+suffix,method.monto,next=>update('monto',next),{type:'number'});
+    if(!method.tipo&&!draft.issuedCredit){
+      const hint=node('small','La factura original no tiene un medio de pago registrado.');
+      hint.className='issue-rate-help';hint.id='creditPaymentHelp';
+      selector.setAttribute('aria-describedby',hint.id);selector.parentElement.append(hint);
+    }
+  });
+}
 function draftFields(value){
   const block=$('documentFields');
   block.replaceChildren();
   const commercial=issueGroup(block,'Datos del comprobante');
   const type=draft.type;
+  const locked=new Set(draft.lockedFields??[]);
+  const documentField=(container,name,label,initial,change,rule={})=>
+    field(container,name,label,initial,change,{...rule,locked:Boolean(draft.issuedCredit)||locked.has(name)||rule.locked});
   const setValue=(name,next)=>fieldChange(p=>next===undefined?delete p[name]:p[name]=next);
   const labels={
     condicionVenta:'Condición de venta',condicionVentaOtros:'Otra condición de venta',plazoCredito:'Plazo de crédito en días',
@@ -183,7 +233,7 @@ function draftFields(value){
     if(!draft.fields[name])continue;
     if(name==='exchangeRate'&&draft.fiscalExchange){
       const quote=draft.fiscalExchange;
-      const input=field(commercial,name,label,quote.rate,()=>{},draft.fields[name]);
+      const input=documentField(commercial,name,label,quote.rate,()=>{},draft.fields[name]);
       const hint=node('small',quote.source?[quote.source,quote.date].filter(Boolean).join(' · '):'Cotización pendiente de verificar');
       hint.id='fiscalExchangeHelp';hint.className='issue-rate-help';
       input.readOnly=true;input.setAttribute('aria-describedby',hint.id);
@@ -192,7 +242,7 @@ function draftFields(value){
     }
     if(name==='exchangeRate'&&draft.currency==='CRC'&&value.exchangeRate===undefined)continue;
     const rule=name==='condicionVenta'?{...draft.fields[name],labels:codeLabels(saleConditionNames),required:true}:draft.fields[name];
-    const input=field(commercial,name,label,value[name],next=>{
+    const input=documentField(commercial,name,label,value[name],next=>{
       if(name!=='condicionVenta'){setValue(name,next);return;}
       const updated=fieldChange(p=>{
         if(next)p.condicionVenta=next;else delete p.condicionVenta;
@@ -205,13 +255,16 @@ function draftFields(value){
       toggleConditionFields(next);
     },rule);
     if(Object.hasOwn(conditional,name))conditional[name]=input;
-    if(name==='plazoCredito'){input.inputMode='numeric';input.maxLength=5;input.required=true;}
+    if(name==='plazoCredito'){input.inputMode='numeric';input.maxLength=5;input.required=!input.readOnly;}
   }
   toggleConditionFields(value.condicionVenta);
   if(draft.fields.medioPago){
-    const current=value.medioPago?.[0];
-    const select=field(commercial,'paymentMethod','Medio de pago',typeof current==='string'?current:current?.tipo,next=>fieldChange(p=>next?p.medioPago=[next]:delete p.medioPago),{enum:Object.keys(paymentMethodNames),labels:codeLabels(paymentMethodNames)});
-    select.title='Para pagos mixtos o código 99, complete el detalle en campos adicionales.';
+    if(type==='03')renderCreditPayments(commercial,value,documentField,locked);
+    else {
+      const current=value.medioPago?.[0];
+      const select=documentField(commercial,'paymentMethod','Medio de pago',typeof current==='string'?current:current?.tipo,next=>fieldChange(p=>next?p.medioPago=[next]:delete p.medioPago),{enum:Object.keys(paymentMethodNames),labels:codeLabels(paymentMethodNames)});
+      select.title='Para pagos mixtos o código 99, complete el detalle en campos adicionales.';
+    }
   }
   const partyName=draft.fields.emisor?'emisor':draft.fields.receptor?'receptor':null;
   if(partyName){
@@ -222,7 +275,7 @@ function draftFields(value){
       if(key==='codigoActividad'&&type==='10')continue;
       const rule=key==='tipoIdentificacion'?{enum:Object.keys(identificationNames).filter(code=>isReceiver||code!=='06'),labels:codeLabels(identificationNames)}:key==='correoElectronico'?{inputType:'email'}:{};
       const initial=key==='codigoActividad'?value.codigoActividadReceptor??party[key]:party[key];
-      field(partyBlock,partyName+'.'+key,label,initial,next=>fieldChange(p=>{
+      documentField(partyBlock,partyName+'.'+key,label,initial,next=>fieldChange(p=>{
         if(key==='codigoActividad')delete p.codigoActividadReceptor;
         nested(p,partyName,key,next);
       }),rule);
@@ -235,27 +288,55 @@ function draftFields(value){
         ['ubicacion','provincia','Provincia'],['ubicacion','canton','Cantón'],['ubicacion','distrito','Distrito'],
         ['ubicacion','barrio','Barrio o localidad'],['ubicacion','otrasSenas','Otras señas'],
         ['telefono','codigoPais','Código telefónico de país'],['telefono','numTelefono','Teléfono fiscal']
-      ])field(moreFields,`${partyName}.${group}.${key}`,label,party[group]?.[key],next=>fieldChange(p=>{
+      ])documentField(moreFields,`${partyName}.${group}.${key}`,label,party[group]?.[key],next=>fieldChange(p=>{
         p[partyName]??={};nested(p[partyName],group,key,next);
       }));
-      if(type!=='08')field(moreFields,'receptor.otrasSenasExtranjero','Dirección en el exterior',party.otrasSenasExtranjero,next=>fieldChange(p=>nested(p,partyName,'otrasSenasExtranjero',next)));
+      if(type!=='08')documentField(moreFields,'receptor.otrasSenasExtranjero','Dirección en el exterior',party.otrasSenasExtranjero,next=>fieldChange(p=>nested(p,partyName,'otrasSenasExtranjero',next)));
     }
   }
   if(['02','03','08','10'].includes(type)){
     const reference=issueGroup(block,'Referencia del comprobante');
     const labels={tipoDocumento:'Tipo del comprobante original',numero:'Clave o número del comprobante original',fechaEmision:'Fecha y hora del original',codigo:'Código de referencia',razon:'Razón de referencia'};
-    for(const [key,label] of Object.entries(labels))field(reference,'reference.'+key,label,value.referencia?.[0]?.[key],next=>fieldChange(p=>{
+    const firstReference=value.referencia?.[0];
+    const setReference=(key,next)=>fieldChange(p=>{
       p.referencia??=[{}];p.referencia[0]??={};if(next===undefined)delete p.referencia[0][key];else p.referencia[0][key]=next;
-    }));
+      if(type==='03'&&key==='codigo'&&next!=='99')delete p.referencia[0].codigoReferenciaOTRO;
+    });
+    let otherReason;
+    for(const [key,label] of Object.entries(labels)){
+      const isReasonCode=type==='03'&&key==='codigo';
+      const docTypes=Object.fromEntries(Object.entries(types).map(([code,[name]])=>[code,name]));
+      const rule=isReasonCode?{enum:Object.keys(referenceCodeNames),labels:codeLabels(referenceCodeNames),required:true}
+        :type==='03'&&key==='tipoDocumento'&&firstReference?.tipoDocumento&&(draft.issuedCredit||locked.has('referencia.0.tipoDocumento'))
+          ?{enum:[firstReference.tipoDocumento],labels:codeLabels({...docTypes,'19':'Factura de exportación','20':'Recibo de pago'})}
+          :{};
+      const control=documentField(reference,'referencia.0.'+key,label,firstReference?.[key],next=>{
+        setReference(key,next);
+        if(isReasonCode&&otherReason){
+          otherReason.parentElement.hidden=next!=='99';
+          if(next!=='99')otherReason.value='';
+        }
+      },rule);
+      if(isReasonCode){
+        const help=node('small','Motivo fiscal de la nota. 01 corresponde a anulación y 02 a corrección de monto.');
+        help.id='creditReferenceCodeHelp';help.className='issue-rate-help';
+        control.setAttribute('aria-describedby',help.id);control.parentElement.append(help);
+      }
+    }
+    if(type==='03'){
+      otherReason=documentField(reference,'referencia.0.codigoReferenciaOTRO','Descripción del otro motivo',
+        firstReference?.codigoReferenciaOTRO,next=>setReference('codigoReferenciaOTRO',next));
+      otherReason.parentElement.hidden=firstReference?.codigo!=='99';
+    }
   }
   if(type!=='10'&&Array.isArray(value.detalle))value.detalle.forEach((line,index)=>{
     const lineBlock=issueGroup(block,'Línea '+(index+1)+(line.detalle?' · '+line.detalle:''));
     lineBlock.classList.add('issue-line-fields');
     const lineLabels={codigoCabys:'CABYS',unidadMedida:'Unidad de medida',...(type==='09'?{partidaArancelaria:'Partida arancelaria'}:{})};
     for(const [key,label] of Object.entries(lineLabels))
-      field(lineBlock,key,label,line[key],next=>fieldChange(p=>next===undefined?delete p.detalle[index][key]:p.detalle[index][key]=next));
+      documentField(lineBlock,`detalle.${index}.${key}`,label,line[key],next=>fieldChange(p=>next===undefined?delete p.detalle[index][key]:p.detalle[index][key]=next));
     for(const [key,label] of Object.entries({codigo:'Código de impuesto',codigoTarifa:'Código de tarifa IVA',tarifa:'Tarifa',monto:'Importe del impuesto'}))
-      field(lineBlock,key,label,line.impuesto?.[0]?.[key],next=>fieldChange(p=>{
+      documentField(lineBlock,`detalle.${index}.impuesto.0.${key}`,label,line.impuesto?.[0]?.[key],next=>fieldChange(p=>{
         const target=p.detalle[index];target.impuesto??=[{}];
         if(next===undefined)delete target.impuesto[0][key];else target.impuesto[0][key]=next;
       }),{type:['tarifa','monto'].includes(key)?'number':'string'});
@@ -276,21 +357,35 @@ async function listSources(){
   for(const row of values)choose($('source'),row.id,row.number+' · '+row.date);
   if(values.some(row=>String(row.id)===$('sourceId').value))$('source').value=$('sourceId').value;
 }
-async function loadDraft(){
+async function loadDraft(additionalPayload){
   const kind=sourceKind(),type=typeOf(),id=$('sourceId').value;
-  invalidate();$('draft').hidden=true;
-  const result=await api('preview',{kind,type,id});
+  invalidate();
+  if(additionalPayload===undefined)$('draft').hidden=true;
+  const result=await api('preview',{kind,type,id,...(additionalPayload===undefined?{}:{payload:additionalPayload})});
   if(kind!==sourceKind()||type!==typeOf()||id!==$('sourceId').value)return;
   draft={...result,kind,type,id};
   $('sourceTitle').textContent=result.number;
   $('sourceMeta').textContent=[types[type][0],result.date,result.saleTerms?.name].filter(Boolean).join(' · ');
   $('sourceTotal').textContent=result.currency+' '+Number(result.total).toLocaleString('es-CR',{minimumFractionDigits:2,maximumFractionDigits:2});
   $('payload').value=JSON.stringify(result.payload,null,2);
+  $('payload').readOnly=type==='03';
+  $('creditSupplement').hidden=type!=='03'||Boolean(result.issuedCredit);
+  $('creditSupplementData').value='';
+  $('issueActions').hidden=Boolean(result.issuedCredit);
+  $('creditFiscalStatus').hidden=!result.issuedCredit;
+  $('creditFiscalStatus').textContent=result.issuedCredit
+    ?[fiscalStatus(result.issuedCredit),result.issuedCredit.consecutivo].filter(Boolean).join(' · '):'';
   const issues=[...(result.exemptionIssues??[])];
   if(result.fiscalExchange?.issue)issues.push(result.fiscalExchange.issue);
   $('issues').replaceChildren(...issues.map(issue=>node('li',issue)));
   draftFields(result.payload);
   $('draft').hidden=false;
+}
+function addFiscalDetails(current,addition){
+  if(Array.isArray(addition))return addition.map((item,index)=>addFiscalDetails(current?.[index],item));
+  if(addition&&typeof addition==='object')
+    return {...current,...Object.fromEntries(Object.entries(addition).map(([key,value])=>[key,addFiscalDetails(current?.[key],value)]))};
+  return addition;
 }
 async function listDocuments(){
   const type=$('filterType').value, kind=types[type][1];
@@ -508,16 +603,32 @@ $('documentType').onchange=()=>{
 };
 $('source').onchange=()=>{$('sourceId').value=$('source').value;$('draft').hidden=true;invalidate();};
 $('sourceId').oninput=()=>{$('draft').hidden=true;invalidate();};
-$('loadSource').onclick=()=>run($('loadSource'),loadDraft);
+$('loadSource').onclick=()=>run($('loadSource'),()=>loadDraft());
+$('applyCreditSupplement').onclick=()=>run($('applyCreditSupplement'),()=>{
+  if(draft?.type!=='03'||draft.issuedCredit)return;
+  let addition;
+  try{addition=JSON.parse($('creditSupplementData').value);}
+  catch{throw Error('Ingrese un objeto JSON válido para los datos adicionales.');}
+  if(!addition||typeof addition!=='object'||Array.isArray(addition))throw Error('Ingrese un objeto JSON válido para los datos adicionales.');
+  return loadDraft(addFiscalDetails(payload(),addition));
+});
 $('payload').oninput=invalidate;
 $('payload').onchange=()=>{try{draftFields(payload());}catch{notify('Revise la estructura de los datos adicionales.',true);}};
 $('saveDraft').onclick=()=>run($('saveDraft'),async()=>{await api('draft-save',{kind:draft.kind,type:draft.type,id:draft.id,payload:payload()});notify('Datos fiscales guardados.');});
 $('draft').onsubmit=event=>{
   event.preventDefault();invalidate();
+  if(draft?.issuedCredit)return;
   run(event.submitter,async()=>{
-    const values=payload(),snapshot=JSON.stringify(values);
+    let values=payload();
+    const snapshot=JSON.stringify(values);
     const result=await api('validate',{kind:draft.kind,type:draft.type,id:draft.id,payload:values});
     if(snapshot!==JSON.stringify(payload())||draft.type!==typeOf()||draft.id!==$('sourceId').value)return;
+    if(draft.type==='03'&&result.payload){
+      values=result.payload;
+      draft.lockedFields=result.lockedFields??[];
+      $('payload').value=JSON.stringify(values,null,2);
+      draftFields(values);
+    }
     if(result.fiscalExchange){
       const changed=JSON.stringify(draft.fiscalExchange)!==JSON.stringify(result.fiscalExchange);
       draft.fiscalExchange=result.fiscalExchange;

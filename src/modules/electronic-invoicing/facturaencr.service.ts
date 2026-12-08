@@ -224,8 +224,8 @@ function basePayload(type:string,source:ObjectData) {
     fechaEmisionDoc:source.date+'T00:00:00-06:00',emisor:picked(party,['tipoIdentificacion','numeroIdentificacion','nombre'])
   };
   const references=(source.related??[]).filter((item:ObjectData)=>item.key).map((item:ObjectData)=>({
-    tipoDocumento:item.type,numero:item.key,fechaEmision:item.date+'T00:00:00-06:00',
-    codigo:type==='10'?'17':'01',razon:type==='10'?'Pago a comprobante electrónico':'Ajuste de comprobante electrónico'
+    tipoDocumento:item.type,numero:item.key,fechaEmision:item.originalSale?.fechaEmision||item.date+'T00:00:00-06:00',
+    ...(type==='03'?{}:{codigo:type==='10'?'17':'01',razon:type==='10'?'Pago a comprobante electrónico':'Ajuste de comprobante electrónico'})
   }));
   const result:ObjectData={...picked(company,Object.keys(props)),environment:'sandbox',currency:source.currency};
   const days=source.saleTerms?.days;
@@ -233,6 +233,15 @@ function basePayload(type:string,source:ObjectData) {
   if(documents[type]![2]==='sale'&&Number.isInteger(days)&&days>=0&&days<=99999&&props.condicionVenta?.enum?.includes(saleCondition)){
     result.condicionVenta=saleCondition;
     if(days>0&&props.plazoCredito)result.plazoCredito=String(days);
+  }
+  if(type==='03'&&source.related?.[0]?.originalSale){
+    const original=source.related[0].originalSale;
+    Object.assign(result,picked(original,['condicionVenta','condicionVentaOtros','plazoCredito']));
+    if(Array.isArray(original.medioPago)&&original.medioPago.length){
+      const sameTotal=Number(original.total)===Number(source.total);
+      result.medioPago=original.medioPago.map((method:unknown)=>typeof method==='string'?method:
+        picked(method,sameTotal?['tipo','otros','monto']:['tipo','otros']));
+    }
   }
   if(source.currency!=='CRC'&&source.functionalCurrency==='CRC')result.exchangeRate=Number(source.exchange_rate);
   if(type==='10') {
@@ -249,16 +258,37 @@ function basePayload(type:string,source:ObjectData) {
   if(references.length)result.referencia=references;
   return result;
 }
+function restoreCreditFields(authoritative:unknown,edits:unknown,locked:string[],path=''):any {
+  if(Array.isArray(authoritative)){
+    const values=Array.isArray(edits)?edits:[];
+    return authoritative.map((value,index)=>restoreCreditFields(value,values[index],locked,path+'.'+index));
+  }
+  if(authoritative&&typeof authoritative==='object'){
+    const result={...asObject(edits)};
+    for(const [key,value] of Object.entries(authoritative))
+      result[key]=restoreCreditFields(value,result[key],locked,path?path+'.'+key:key);
+    return result;
+  }
+  if(authoritative===undefined||authoritative===null||authoritative==='')return edits??authoritative;
+  locked.push(path);
+  return authoritative;
+}
 function draftPayload(type:string,source:ObjectData,input:unknown,preview=false) {
   const [,schema]=documents[type]!, keys=Object.keys(properties(contract[schema]));
   const edits=picked(input,keys.filter(key=>!serverFields.includes(key)));
-  const base=basePayload(type,source),payload={...base,...structuredClone(edits)};
+  const base=basePayload(type,source),lockedFields:string[]=[];
+  const copy=structuredClone(edits);
+  if(type==='03'&&preview&&input===source.draft&&copy.referencia?.[0]?.codigo==='01'&&copy.referencia[0].razon==='Ajuste de comprobante electrónico'){
+    delete copy.referencia[0].codigo;
+    delete copy.referencia[0].razon;
+  }
+  const payload=type==='03'?restoreCreditFields(base,copy,lockedFields):{...base,...copy};
   if(fiscalInvoiceTypes.has(type))delete payload.exchangeRate;
   if(preview&&base.receptor&&payload.receptor)payload.receptor={...base.receptor,...payload.receptor};
-  if(edits.condicionVenta&&!['02','10'].includes(edits.condicionVenta)&&!Object.hasOwn(edits,'plazoCredito'))delete payload.plazoCredito;
+  if(edits.condicionVenta&&!['02','10'].includes(payload.condicionVenta)&&!Object.hasOwn(edits,'plazoCredito'))delete payload.plazoCredito;
   // FacturaenCR accepts a header alias for the same receiver field used by the nested schema.
   if(payload.codigoActividadReceptor&&payload.receptor){
-    payload.receptor.codigoActividad=payload.codigoActividadReceptor;
+    if(!lockedFields.includes('receptor.codigoActividad'))payload.receptor.codigoActividad=payload.codigoActividadReceptor;
     delete payload.codigoActividadReceptor;
   }
   if(preview&&Array.isArray(edits.detalle)&&Array.isArray(base.detalle)&&edits.detalle.length===base.detalle.length){
@@ -271,7 +301,7 @@ function draftPayload(type:string,source:ObjectData,input:unknown,preview=false)
   }
   if(['05','06','07'].includes(type))payload.mensaje=type;
   const exemptionIssues=applyCustomerExemptions(type,source,payload);
-  return {payload,exemptionIssues};
+  return {payload,exemptionIssues,...(type==='03'?{lockedFields}:{})};
 }
 function prefixErrors(type:string,source:ObjectData,payload:ObjectData,fiscalExchange?:FiscalExchange) {
   const issues=[...validateSchema(contract[documents[type]![1]],payload,'Comprobante'),...validateAppliedExemptions(type,source,payload)];
@@ -284,7 +314,11 @@ function prefixErrors(type:string,source:ObjectData,payload:ObjectData,fiscalExc
     const methods=payload.medioPago;
     if(methods.some((item:any)=>item==='99'||(item?.tipo==='99'&&!item.otros)))issues.push('Describa el medio de pago 99.');
     if(methods.length>1&&methods.some((item:any)=>typeof item?.monto!=='number'))issues.push('Indique el importe de cada medio de pago.');
+    if(type==='03'&&methods.length>1&&methods.every((item:any)=>Number.isFinite(item?.monto))&&
+      Math.abs(methods.reduce((sum:number,item:any)=>sum+item.monto,0)-Number(source.total))>.005)
+      issues.push('La suma de los medios de pago debe coincidir con el total de la nota de crédito.');
   }
+  if(type==='03'&&payload.condicionVenta==='01'&&!payload.medioPago?.length)issues.push('Indique el medio de pago para la nota de contado.');
   if(payload.condicionVenta==='99'&&!payload.condicionVentaOtros)issues.push('Describa la otra condición de venta.');
   if(['05','06','07'].includes(type)) {
     if(type!=='05'&&!payload.detalleMensaje)issues.push('Indique el motivo para una respuesta parcial o rechazo.');
@@ -424,22 +458,31 @@ export async function electronicInvoicing(auth:string,action:string,input:Object
   const type=String(input.type??''), doc=documents[type];
   if(!doc||doc[2]!==kind)fail(400,'Tipo de comprobante incompatible con la transacción.');
   const source=await context(auth,action==='preview'?'source':'emit',kind,id(input.id),{type});
+  const previewData={number:source.number,date:source.date,total:source.total,currency:source.currency,
+    saleTerms:source.saleTerms,fields:properties(contract[doc[1]])};
+  if(type==='03'&&source.issuedCredit){
+    if(action!=='preview')fail(409,'Esta nota de crédito ya tiene un envío electrónico. Consulte el comprobante.');
+    const {payload,...issuedCredit}=source.issuedCredit;
+    return {...previewData,payload,issuedCredit};
+  }
   if(['credit','debit'].includes(kind))source.originalFiscal=await transactionDocuments(auth,kind,source.id,true);
-  const prepared=draftPayload(type,source,action==='preview'?source.draft:input.payload,action==='preview');
+  const useStoredDraft=action==='preview'&&(type!=='03'||!Object.hasOwn(input,'payload'));
+  const prepared=draftPayload(type,source,useStoredDraft?source.draft:input.payload,action==='preview');
   const fiscalExchange=fiscalInvoiceTypes.has(type)&&action!=='draft-save'?await invoiceFiscalExchange(source,prepared.payload):undefined;
   if(fiscalExchange?.rate!==undefined)prepared.payload.exchangeRate=fiscalExchange.rate;
-  if(action==='preview')return {number:source.number,date:source.date,total:source.total,currency:source.currency,saleTerms:source.saleTerms,fiscalExchange,...prepared,fields:properties(contract[doc[1]])};
+  if(action==='preview')return {...previewData,fiscalExchange,...prepared};
   const payload=canonical(prepared.payload);
   if(action==='draft-save')return context(auth,'draft-save',kind,id(input.id),{type,payload});
   if(action==='validate') {
     const issues=[...prepared.exemptionIssues,...prefixErrors(type,source,payload,fiscalExchange)];
-    if(issues.length)return {issues,fiscalExchange};
+    const validation={issues,fiscalExchange,...(type==='03'?{payload,lockedFields:prepared.lockedFields}:{})};
+    if(issues.length)return validation;
     const parts=await credentials(source.subsidiary_id);
     const status=await connection(parts,payload.emisorLegalId);
-    if(!status.active)return {issues:['Conexión: '+status.state],fiscalExchange};
+    if(!status.active)return {...validation,issues:['Conexión: '+status.state]};
     const config=requiredCredentials(parts);
     const codes=[...new Set((Array.isArray(payload.detalle)?payload.detalle:[]).map((line:ObjectData)=>line.codigoCabys).filter(Boolean))];
-    if(codes.length>150)return {issues:['El comprobante supera 150 códigos CABYS distintos.'],fiscalExchange};
+    if(codes.length>150)return {...validation,issues:['El comprobante supera 150 códigos CABYS distintos.']};
     for(const code of codes) {
       const reply=await provider(config,'/catalogs/cabys?top=5&q='+encodeURIComponent(String(code)));
       if(!reply.ok)fail(502,'No se pudo validar CABYS en FacturaenCR.');
@@ -448,7 +491,7 @@ export async function electronicInvoicing(auth:string,action:string,input:Object
     }
     issues.push(...await checkExonet(config,payload));
     const expiry=Date.now()+10*60000;
-    return issues.length?{issues,fiscalExchange}:{issues,fiscalExchange,expiry,token:validateToken(source,type,payload,expiry)};
+    return issues.length?validation:{...validation,expiry,token:validateToken(source,type,payload,expiry)};
   }
   if(action!=='emit')fail(400,'Acción desconocida.');
   const expiry=Number(input.expiry),token=String(input.token??'');

@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Facturación electrónica | Gentia</title>
-<link rel="stylesheet" href="/electronic-invoicing.css?v=20261207-emit-dialog">
-<script type="module" src="/electronic-invoicing.js?v=20261207-emit-dialog"></script>
+<link rel="stylesheet" href="/electronic-invoicing.css?v=20261208-credit-prefill">
+<script type="module" src="/electronic-invoicing.js?v=20261208-credit-prefill"></script>
 </head>
 <body>
 <main>
@@ -33,12 +33,19 @@
           <div><h2 id="sourceTitle"></h2><p id="sourceMeta"></p></div>
           <div class="issue-summary-total"><span>Total de la transacción</span><strong id="sourceTotal"></strong></div>
         </header>
+        <p id="creditFiscalStatus" class="issue-fiscal-status" hidden></p>
         <div id="documentFields" class="issue-document-fields"></div>
         <details id="advanced"><summary>Detalle y campos adicionales</summary>
           <label>Datos fiscales enviados al proveedor<textarea id="payload" rows="14" spellcheck="false"></textarea></label>
+          <div id="creditSupplement" class="issue-supplement" hidden>
+            <label>Datos adicionales de la nota <small>Complete los datos faltantes en formato JSON.</small>
+              <textarea id="creditSupplementData" rows="5" spellcheck="false"></textarea>
+            </label>
+            <button type="button" id="applyCreditSupplement">Aplicar datos adicionales</button>
+          </div>
         </details>
         <ul id="issues" aria-live="polite"></ul>
-        <footer class="issue-actions">
+        <footer class="issue-actions" id="issueActions">
           <button type="button" id="saveDraft">Guardar datos fiscales</button>
           <div class="issue-action-buttons"><button type="submit" class="primary">Validar comprobante</button><button type="button" class="issue-emit" id="emit" aria-haspopup="dialog" disabled>Emitir en SANDBOX</button></div>
         </footer>
