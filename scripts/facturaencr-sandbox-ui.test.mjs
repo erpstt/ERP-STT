@@ -48,12 +48,38 @@ test('credit note protects sourced fields and describes the reference reason',as
   };
   let issued=false;
   let originalUnavailable=false;
+  let rejected=false;
+  let replaced=false;
+  const rejectedId='cb2d5225-6056-407b-9320-e85016b38dc0';
+  const oldConsecutive='00100001030000000001',newConsecutive='00100001030000000002';
   await page.route('**/api/electronic-invoicing/**',route=>{
     const action=new URL(route.request().url()).pathname.split('/').at(-1);
     const responses={availability:{enabled:true,id:29},sources:[{id:72,number:'NC-PRUEBA',date:draft.date}],preview:draft};
     if(action==='preview'&&issued){
-      return route.fulfill({json:{...draft,issuedDocument:{type:'03',state:'accepted',consecutivo:'00100001030000000001'},
+      if(rejected&&route.request().postDataJSON().replaceId===rejectedId)
+        return route.fulfill({json:{...draft,replacement:{id:rejectedId,consecutivo:oldConsecutive}}});
+      return route.fulfill({json:{...draft,issuedDocument:{id:rejectedId,type:'03',state:rejected?'rejected':'accepted',
+        consecutivo:oldConsecutive,canReplace:rejected},
         payload:{...draft.payload,referencia:[{...draft.payload.referencia[0],codigo:'01',razon:'Anulación de la venta'}]}}});
+    }
+    if(action==='validate'){
+      const body=route.request().postDataJSON();
+      assert.equal(body.replaceId,rejectedId);
+      return route.fulfill({json:{issues:[],token:'synthetic',expiry:Date.now()+60000,payload:body.payload,lockedFields:draft.lockedFields}});
+    }
+    if(action==='emit'){
+      const body=route.request().postDataJSON();
+      assert.equal(body.replaceId,rejectedId);
+      assert.equal(body.id,'72');
+      replaced=true;
+      return route.fulfill({json:{consecutivo:newConsecutive,state:'queued'}});
+    }
+    if(action==='list'){
+      assert.equal(replaced,true);
+      return route.fulfill({json:[
+        {source_number:'NC-PRUEBA',document_type:'03',state:'queued',consecutivo:newConsecutive},
+        {source_number:'NC-PRUEBA',document_type:'03',state:'rejected',consecutivo:oldConsecutive,historical:true},
+      ]});
     }
     if(action==='preview'&&originalUnavailable){
       return route.fulfill({json:{...draft,referenceIssue:'No se pudo verificar la fecha y hora del comprobante original.',
@@ -105,6 +131,21 @@ test('credit note protects sourced fields and describes the reference reason',as
   await expect(code.locator('option:checked')).toHaveText('01 · Anula documento de referencia');
   await expect(code).toBeDisabled();
   await expect(page.getByRole('button',{name:'Validar comprobante'})).toBeHidden();
+
+  rejected=true;
+  await page.reload();
+  await page.getByRole('button',{name:'Corregir y volver a emitir'}).click();
+  await expect(page.locator('#creditReplacementSummary')).toContainText(oldConsecutive);
+  await expect(referenceDate).toHaveValue('2026-12-08T12:12:20-06:00');
+  await code.selectOption('01');
+  await page.getByRole('button',{name:'Validar comprobante'}).click();
+  await page.getByRole('button',{name:'Emitir sustitución en SANDBOX'}).click();
+  const confirmation=page.getByRole('dialog',{name:'Confirmar sustitución'});
+  await expect(confirmation).toContainText(oldConsecutive);
+  await confirmation.locator('#confirmEmit').click();
+  await expect(page.getByRole('row').filter({hasText:oldConsecutive})).toContainText('Intento anterior');
+  await expect(page.getByRole('row').filter({hasText:newConsecutive})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Corregir y volver a emitir'})).toBeHidden();
 });
 
 test('accepted invoices stay out of the selector and open as read-only by ID',async t=>{

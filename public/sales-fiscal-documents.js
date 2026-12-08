@@ -154,7 +154,7 @@ function renderDocument(doc,number,preview,request){
     card.append(files);
   }
   function renderStatus(){
-    status.textContent=fiscalStatus(doc);
+    status.textContent=fiscalStatus(doc)+(doc.historical?' · Intento anterior':'');
     status.dataset.state=doc.state;
     checked.textContent=Number.isFinite(Date.parse(doc.checkedAt))?'Consultado '+fiscalDate.format(new Date(doc.checkedAt)):'';
     renderHaciendaResponse(detail,doc);
@@ -186,9 +186,11 @@ export async function loadSalesFiscalDocuments({kind,type,id,number,costaRican})
     if(costaRican){section.hidden=false;showMessage(message,'Consultando comprobantes electrónicos…');}
     try{
       const {eligible,documents=[]}=await request('transaction-status',id);
+      const rejected=documents.find(doc=>doc.canReplace);
       section.hidden=!eligible&&!documents.length;
       workspace.hidden=!eligible;
-      workspace.href='/electronic-invoicing.html?'+new URLSearchParams({type:documents[0]?.type??type,id});
+      workspace.href='/electronic-invoicing.html?'+new URLSearchParams({type:documents[0]?.type??type,id,...(rejected?{replace:rejected.id}:{})});
+      if(kind==='credit')workspace.textContent=rejected?'Corregir y volver a emitir':'Ir a facturación electrónica';
       list.replaceChildren(...documents.map(doc=>renderDocument(doc,number,preview,request)));
       showMessage(message,eligible&&!documents.length?'Pendiente de emisión electrónica.':'');
     }catch(error){

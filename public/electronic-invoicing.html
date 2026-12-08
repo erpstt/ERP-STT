@@ -6,7 +6,7 @@
 <title>Facturación electrónica | Gentia</title>
 <link rel="stylesheet" href="/electronic-invoicing.css?v=20261208-credit-prefill">
 <link rel="stylesheet" href="/electronic-invoicing-status.css?v=20261208-hacienda-diagnostics">
-<script type="module" src="/electronic-invoicing.js?v=20261208-credit-reference-xml"></script>
+<script type="module" src="/electronic-invoicing.js?v=20261208-credit-replacement"></script>
 </head>
 <body>
 <main>
@@ -35,6 +35,8 @@
           <div class="issue-summary-total"><span>Total de la transacción</span><strong id="sourceTotal"></strong></div>
         </header>
         <p id="issuedFiscalStatus" class="issue-fiscal-status" hidden></p>
+        <button type="button" id="prepareCreditReplacement" hidden>Corregir y volver a emitir</button>
+        <p id="creditReplacementSummary" class="issue-fiscal-status" hidden></p>
         <div id="documentFields" class="issue-document-fields"></div>
         <details id="advanced"><summary>Detalle y campos adicionales</summary>
           <label>Datos fiscales enviados al proveedor<textarea id="payload" rows="14" spellcheck="false"></textarea></label>

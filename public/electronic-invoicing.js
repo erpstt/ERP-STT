@@ -373,11 +373,12 @@ async function listSources(){
   for(const row of values)choose($('source'),row.id,row.number+' · '+row.date);
   if(values.some(row=>String(row.id)===$('sourceId').value))$('source').value=$('sourceId').value;
 }
-async function loadDraft(additionalPayload){
+async function loadDraft(additionalPayload,replaceId){
   const kind=sourceKind(),type=typeOf(),id=$('sourceId').value;
+  const replacementId=replaceId??(draft?.id===id&&draft?.type===type?draft.replacement?.id:undefined);
   invalidate();
   if(additionalPayload===undefined)$('draft').hidden=true;
-  const result=await api('preview',{kind,type,id,...(additionalPayload===undefined?{}:{payload:additionalPayload})});
+  const result=await api('preview',{kind,type,id,replaceId:replacementId,...(additionalPayload===undefined?{}:{payload:additionalPayload})});
   if(kind!==sourceKind()||type!==typeOf()||id!==$('sourceId').value)return;
   const documentType=result.issuedDocument?.type??type;
   draft={...result,kind,type:documentType,id};
@@ -392,6 +393,12 @@ async function loadDraft(additionalPayload){
   $('issuedFiscalStatus').hidden=!result.issuedDocument;
   $('issuedFiscalStatus').textContent=result.issuedDocument
     ?[fiscalStatus(result.issuedDocument),result.issuedDocument.consecutivo].filter(Boolean).join(' · '):'';
+  $('prepareCreditReplacement').hidden=!result.issuedDocument?.canReplace;
+  $('creditReplacementSummary').hidden=!result.replacement;
+  $('creditReplacementSummary').textContent=result.replacement
+    ?'Se sustituirá el consecutivo rechazado '+result.replacement.consecutivo+'. La emisión utilizará el asiento de esta nota.'
+    :'';
+  $('emit').textContent=result.replacement?'Emitir sustitución en SANDBOX':'Emitir en SANDBOX';
   if(result.issuedDocument)removeSourceOption(id);
   const issues=[...(result.exemptionIssues??[])];
   if(result.fiscalExchange?.issue)issues.push(result.fiscalExchange.issue);
@@ -412,7 +419,7 @@ async function listDocuments(){
   if(type!==$('filterType').value)return;
   const body=$('rows');body.replaceChildren();
   for(const document of list.filter(item=>item.document_type===type)){
-    const row=node('tr'),action=node('td'),state=node('td',fiscalStatus(document));
+    const row=node('tr'),action=node('td'),state=node('td',fiscalStatus(document)+(document.historical?' · Intento anterior':''));
     row.append(node('td',document.source_number),node('td',types[document.document_type]?.[0]),state,node('td',document.consecutivo??'—'),action);
     if(document.available){
       for(const [name,label] of [['status','Consultar estado'],['pdf','PDF'],['xml','XML firmado'],['xml-respuesta','XML Hacienda']]){
@@ -420,16 +427,30 @@ async function listDocuments(){
         button.onclick=()=>run(button,async()=>{
           const result=await api(name,{kind,id:document.id},name!=='status');
           if(name==='status'){
-            state.textContent=fiscalStatus(result);
+            if(type==='03'&&!document.historical&&document.state!==result.state&&result.state==='rejected')await listDocuments();
+            else state.textContent=fiscalStatus(result)+(document.historical?' · Intento anterior':'');
             renderHaciendaResponse($('notice'),result,{showStatus:true,number:document.source_number});
           }
           else {
             const url=URL.createObjectURL(result), link=node('a');
-            link.href=url;link.download=document.source_number+(name==='xml-respuesta'?'-hacienda':'')+(name==='pdf'?'.pdf':'.xml');
+            link.href=url;link.download=[document.source_number,document.consecutivo,name==='xml-respuesta'?'hacienda':null].filter(Boolean).join('-')+(name==='pdf'?'.pdf':'.xml');
             link.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
           }
         });
       }
+    }
+    if(document.can_replace){
+      const replace=node('button','Corregir y volver a emitir');
+      action.append(replace);
+      replace.onclick=()=>run(replace,async()=>{
+        $('documentType').value='03';
+        previousKind='credit';
+        draft=null;
+        $('draft').hidden=true;
+        await showPage('emitir');
+        $('sourceId').value=String(document.source_id);
+        await loadDraft(undefined,document.id);
+      });
     }
     body.append(row);
   }
@@ -628,6 +649,7 @@ $('documentType').onchange=()=>{
 $('source').onchange=()=>{$('sourceId').value=$('source').value;$('draft').hidden=true;invalidate();};
 $('sourceId').oninput=()=>{$('draft').hidden=true;invalidate();};
 $('loadSource').onclick=()=>run($('loadSource'),()=>loadDraft());
+$('prepareCreditReplacement').onclick=()=>run($('prepareCreditReplacement'),()=>loadDraft(undefined,draft?.issuedDocument?.id));
 $('applyCreditSupplement').onclick=()=>run($('applyCreditSupplement'),()=>{
   if(draft?.type!=='03'||draft.issuedDocument)return;
   let addition;
@@ -640,7 +662,7 @@ $('payload').oninput=invalidate;
 $('payload').onchange=()=>{try{draftFields(payload());}catch{notify('Revise la estructura de los datos adicionales.',true);}};
 $('saveDraft').onclick=()=>run($('saveDraft'),async()=>{
   if(!draft||draft.issuedDocument)return;
-  await api('draft-save',{kind:draft.kind,type:draft.type,id:draft.id,payload:payload()});
+  await api('draft-save',{kind:draft.kind,type:draft.type,id:draft.id,replaceId:draft.replacement?.id,payload:payload()});
   notify('Datos fiscales guardados.');
 });
 $('draft').onsubmit=event=>{
@@ -649,8 +671,9 @@ $('draft').onsubmit=event=>{
   run(event.submitter,async()=>{
     let values=payload();
     const snapshot=JSON.stringify(values);
-    const result=await api('validate',{kind:draft.kind,type:draft.type,id:draft.id,payload:values});
-    if(snapshot!==JSON.stringify(payload())||draft.type!==typeOf()||draft.id!==$('sourceId').value)return;
+    const replaceId=draft.replacement?.id;
+    const result=await api('validate',{kind:draft.kind,type:draft.type,id:draft.id,replaceId,payload:values});
+    if(snapshot!==JSON.stringify(payload())||draft.type!==typeOf()||draft.id!==$('sourceId').value||draft.replacement?.id!==replaceId)return;
     if(draft.type==='03'&&result.payload){
       values=result.payload;
       draft.lockedFields=result.lockedFields??[];
@@ -667,7 +690,7 @@ $('draft').onsubmit=event=>{
     }
     $('issues').replaceChildren(...result.issues.map(issue=>node('li',issue)));
     if(result.issues.length)return;
-    validation={...result,kind:draft.kind,type:draft.type,id:draft.id,payload:values};
+    validation={...result,kind:draft.kind,type:draft.type,id:draft.id,replaceId,payload:values};
     $('emit').disabled=false;notify('Validación completada. Puede emitir en SANDBOX.');
   });
 };
@@ -676,6 +699,10 @@ $('emit').onclick=()=>{
   if(!validation||busy||emitDialog.open)return;
   const {receptor,emisor}=validation.payload;
   const party=receptor?.nombre||emisor?.nombre||'';
+  $('emitDialogTitle').textContent=validation.replaceId?'Confirmar sustitución':'Confirmar emisión';
+  $('emitDialogDescription').textContent=validation.replaceId
+    ?'Se emitirá un nuevo consecutivo en SANDBOX para sustituir el comprobante '+draft.replacement.consecutivo+'.'
+    :'El comprobante se enviará al entorno de pruebas de Hacienda.';
   $('emitDocumentNumber').textContent=draft.number;
   $('emitDocumentType').textContent=types[validation.type][0];
   $('emitDocumentTotal').textContent=$('sourceTotal').textContent;
@@ -722,7 +749,8 @@ confirmEmit.onclick=()=>{
     emitDialog.close();
     $('filterType').value=input.type;await showPage('documentos');
     document.querySelector('[data-page="documentos"]').focus();
-    notify('Comprobante recibido en SANDBOX. Consecutivo '+result.consecutivo+'. Consulte el estado de Hacienda.');
+    const status=input.replaceId?'Sustitución enviada a SANDBOX.':'Comprobante recibido en SANDBOX.';
+    notify(status+' Consecutivo '+result.consecutivo+'. Consulte el estado de Hacienda.');
   });
 };
 $('loadDocuments').onclick=()=>run($('loadDocuments'),listDocuments);
@@ -788,5 +816,5 @@ run(null,async()=>{
   const requested=params.get('id');
   if(requested&&/^\d+$/.test(requested))$('sourceId').value=requested;
   await listSources();
-  if($('sourceId').value)await loadDraft();
+  if($('sourceId').value)await loadDraft(undefined,requestedDocument==='03'?params.get('replace')??undefined:undefined);
 });

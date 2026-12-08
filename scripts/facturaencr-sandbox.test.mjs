@@ -64,6 +64,13 @@ test('credit notes restore original fiscal data, including at validation and emi
     draft:{referencia:[{tipoDocumento:'04',numero:originalKey,fechaEmision:'2026-12-08T00:00:00-06:00'}]}};
   const json=(value,status=200)=>new Response(JSON.stringify(value),{status});
   const emissions=[];
+  const replacements=[];
+  const replacementTracking=[];
+  const rejectedId='cb2d5225-6056-407b-9320-e85016b38dc0';
+  const replacedClave='506'+'3'.repeat(47);
+  const fiscalConsecutive='00100001030000000003';
+  let replacementStatus=202;
+  let originalBalance=226;
   let signedXmlStatus=200;
   let signedXmlKey=originalKey;
   globalThis.fetch=async(input,init)=>{
@@ -71,10 +78,15 @@ test('credit notes restore original fiscal data, including at validation and emi
     if(url.pathname.endsWith('/gentia_fe_cr_context'))return json(source);
     if(url.pathname.endsWith('/gentia_fe_cr_transaction_documents'))return json({detalle:[]});
     if(url.pathname.endsWith('/gentia_fe_cr_track'))return json({id:'attempt-credit'});
+    if(url.pathname.endsWith('/gentia_fe_cr_replace_credit')){
+      const body=JSON.parse(init.body);
+      replacementTracking.push(body);
+      return json({id:'attempt-replacement'});
+    }
     if(url.pathname.endsWith('/documents/clave/'+originalKey)){
       assert.equal(init.method,'GET');
       return json({clave:originalKey,documentId:'original-document-id',status:'accepted',environment:'sandbox',
-        issueDate:'2026-12-08T18:12:20.689Z',createdAt:'2026-12-09T02:00:00.000Z'});
+        issueDate:'2026-12-08T18:12:20.689Z',createdAt:'2026-12-09T02:00:00.000Z',currency:'CRC',credito:{saldo:originalBalance}});
     }
     if(url.pathname.endsWith('/documents/original-document-id/xml')){
       assert.equal(init.method,'GET');
@@ -91,6 +103,13 @@ test('credit notes restore original fiscal data, including at validation and emi
     if(url.pathname.endsWith('/documents/nota-credito')){
       emissions.push(JSON.parse(init.body));
       return json({documentId:'credit-id',environment:'sandbox',status:'queued'},202);
+    }
+    if(url.pathname.endsWith('/documents/rejected-provider-document/reemitir')){
+      assert.equal(init.method,'POST');
+      assert.equal(new Headers(init.headers).get('Idempotency-Key'),'attempt-replacement');
+      replacements.push(JSON.parse(init.body));
+      return json(replacementStatus===202?{documentId:'replacement-document',clave:'506'+'4'.repeat(47),
+        consecutivo:fiscalConsecutive,environment:'sandbox',status:'queued'}:{code:'validation_failed'},replacementStatus);
     }
     throw Error('Unexpected request: '+url.pathname);
   };
@@ -152,6 +171,39 @@ test('credit notes restore original fiscal data, including at validation and emi
   assert.deepEqual((await run('preview')).payload,emissions[0]);
   await assert.rejects(()=>run('validate',{payload:edited}),{status:409});
   await assert.rejects(()=>run('draft-save',{payload:edited}),{status:409});
+
+  source.issuedCredit={state:'rejected',id:rejectedId,clave:replacedClave,
+    providerId:'rejected-provider-document',consecutivo:'00100001030000000002',
+    payload:{...emissions[0],referencia:[{...emissions[0].referencia[0],fechaEmision:'2026-12-08T00:00:00-06:00'}]}};
+  const rejected=await run('preview');
+  assert.equal(rejected.issuedDocument.canReplace,true);
+  assert.equal(rejected.issuedDocument.providerId,undefined);
+  await assert.rejects(()=>run('preview',{replaceId:'44444444-4444-4444-8444-444444444444'}),{status:409});
+  const replacement=await run('preview',{replaceId:rejectedId});
+  assert.equal(replacement.replacement.id,rejectedId);
+  assert.equal(replacement.payload.referencia[0].fechaEmision,originalIssueDate);
+  assert.equal(replacement.payload.referencia[0].razon,'Corrige monto');
+  const toReplace={replaceId:rejectedId,payload:replacement.payload};
+  originalBalance=100;
+  const excess=await run('validate',toReplace);
+  assert.match(excess.issues.join(' '),/supera el saldo fiscal/);
+  assert.equal(excess.token,undefined);
+  originalBalance=226;
+  const review=await run('validate',toReplace);
+  assert.deepEqual(review.issues,[]);
+  const request={...toReplace,expiry:review.expiry,token:review.token};
+  await assert.rejects(()=>run('emit',{...request,token:validated.token}),{status:409});
+  replacementStatus=422;
+  await assert.rejects(()=>run('emit',request),{status:422});
+  assert.equal(replacementTracking.at(-1).p_action,'discard');
+  replacementStatus=202;
+  const substituted=await run('emit',request);
+  assert.equal(substituted.consecutivo,fiscalConsecutive);
+  assert.equal(replacementTracking[0].p.replaceId,rejectedId);
+  assert.equal(replacementTracking[0].p.sourceId,source.id);
+  assert.equal(replacements.at(-1).referencia[0].numero,originalKey);
+  assert.equal(replacements.at(-1).referencia[0].fechaEmision,originalIssueDate);
+  assert.equal(emissions.length,1);
 });
 
 test('validates a finalized sale, signs the review and emits once in sandbox',async t=>{

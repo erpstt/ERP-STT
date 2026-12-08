@@ -12,6 +12,7 @@ type ObjectData = Record<string, any>;
 const providerBase = 'https://api.facturaencr.com/v2/efactura';
 const providerFileLimit=15*1024*1024;
 const providerIdPattern=/^\w[\w-]{0,79}$/;
+const fiscalIdPattern=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 const documents: Record<string, [string, keyof typeof contract, string]> = {
   '01': ['factura','FacturaRequest','sale'],
   '02': ['nota-debito','NotaDebitoRequest','debit'],
@@ -60,6 +61,7 @@ async function db(name:string,payload:ObjectData,auth?:string) {
 const context=(auth:string,action:string,kind?:string,record?:number,data?:ObjectData)=>
   db('gentia_fe_cr_context',{p_action:action,p_kind:kind,p_id:record,p_data:data},auth);
 const track=(action:string,data:ObjectData)=>db('gentia_fe_cr_track',{p_action:action,p:data});
+const trackCreditReplacement=(action:string,data:ObjectData)=>db('gentia_fe_cr_replace_credit',{p_action:action,p:data});
 const transactionDocuments=(auth:string,kind:string,record:number,original=false)=>
   db('gentia_fe_cr_transaction_documents',{p_kind:kind,p_id:record,p_original:original},auth);
 type CredentialParts = {key?:string;secret?:string};
@@ -244,7 +246,7 @@ function signedIssueDate(xml:string,expectedKey:string):string|undefined {
     Number.isFinite(Date.parse(fiscalDate)))return fiscalDate;
 }
 
-async function creditReferenceIssueDate(company:number,key:string):Promise<string|undefined> {
+async function creditReferenceDetails(company:number,key:string) {
   if(!/^\d{50}$/.test(key))return;
   try {
     const config=await credentials(company);
@@ -258,7 +260,11 @@ async function creditReferenceIssueDate(company:number,key:string):Promise<strin
     if(!signed.ok||!(signed.headers.get('content-type')??'').startsWith('application/xml'))return;
     if(Number(signed.headers.get('content-length'))>providerFileLimit)return;
     const xml=Buffer.from(await signed.arrayBuffer());
-    if(xml.length<=providerFileLimit)return signedIssueDate(xml.toString('utf8'),key);
+    if(xml.length<=providerFileLimit){
+      const issueDate=signedIssueDate(xml.toString('utf8'),key);
+      const balance=original.credito?.saldo;
+      if(issueDate)return {issueDate,balance:Number.isFinite(balance)?balance:undefined,currency:original.currency};
+    }
   } catch {
     // The user can review and save the draft while the fiscal original is unavailable.
   }
@@ -466,10 +472,12 @@ async function checkExonet(config:Credentials,payload:ObjectData) {
   }
   return issues;
 }
-function validateToken(source:ObjectData,type:string,payload:ObjectData,expiry:number) {
+function validateToken(source:ObjectData,type:string,payload:ObjectData,expiry:number,replaceId?:string) {
   const key=process.env.SUPABASE_SERVICE_ROLE_KEY;
   if(!key)fail(503,'No está disponible la firma de validación de Gentia.');
-  return createHmac('sha256',key).update(JSON.stringify([source.subsidiary_id,source.actor,source.kind,source.id,source.revision,type,payload,expiry])).digest('hex');
+  const signed=[source.subsidiary_id,source.actor,source.kind,source.id,source.revision,type,payload,expiry];
+  if(replaceId)signed.push(replaceId);
+  return createHmac('sha256',key).update(JSON.stringify(signed)).digest('hex');
 }
 function canonical(value:any):any {
   if(Array.isArray(value))return value.map(canonical);
@@ -545,32 +553,51 @@ export async function electronicInvoicing(auth:string,action:string,input:Object
 
   const type=String(input.type??''), doc=documents[type];
   if(!doc||doc[2]!==kind)fail(400,'Tipo de comprobante incompatible con la transacción.');
-  const source=await context(auth,action==='preview'?'source':'emit',kind,id(input.id),{type});
+  const replaceId=input.replaceId===undefined?undefined:String(input.replaceId);
+  if(replaceId!==undefined&&(type!=='03'||!fiscalIdPattern.test(replaceId)))fail(400,'Seleccione una nota de crédito rechazada.');
+  const source=await context(auth,action==='preview'&&!replaceId?'source':'emit',kind,id(input.id),{type});
   const previewData={number:source.number,date:source.date,total:source.total,currency:source.currency,
     saleTerms:source.saleTerms,fields:properties(contract[doc[1]]),
     ...(type==='03'?{referenceCodeNames:creditReferenceCodeNames}:{})};
   const issued=source.issuedDocument??source.issuedCredit;
-  if(issued){
+  const replaceable=type==='03'&&issued?.state==='rejected'&&fiscalIdPattern.test(issued.id)&&
+    providerIdPattern.test(issued.providerId??'')&&/^\d{50}$/.test(issued.clave??'');
+  if(replaceId&&(!replaceable||issued.id!==replaceId))
+    fail(409,'La nota ya tiene una sustitución en curso o el rechazo seleccionado dejó de estar vigente. Consulte Comprobantes.');
+  if(issued&&!replaceId){
     if(action!=='preview')fail(409,'La transacción ya tiene un envío electrónico. Consúltelo en Comprobantes.');
-    const {payload,...info}=issued;
+    const {payload,providerId:_,...info}=issued;
     const issuedType=issued.type??type;
     const issuedSchema=documents[issuedType]?.[1]??doc[1];
-    return {...previewData,fields:properties(contract[issuedSchema]),payload,issuedDocument:{...info,type:issuedType}};
+    return {...previewData,fields:properties(contract[issuedSchema]),payload,
+      issuedDocument:{...info,type:issuedType,...(replaceable?{canReplace:true}:{})}};
   }
   if(['credit','debit'].includes(kind))source.originalFiscal=await transactionDocuments(auth,kind,source.id,true);
   const creditReference=type==='03'?source.related?.find((item:ObjectData)=>item.key):undefined;
-  const referenceIssueDate=creditReference?await creditReferenceIssueDate(source.subsidiary_id,creditReference.key):undefined;
-  const referenceIssue=creditReference&&!referenceIssueDate?
-    'No se pudo verificar en FacturaenCR la fecha y hora del comprobante original. Vuelva a cargar la nota e intente validar de nuevo.':undefined;
+  const originalDetails=creditReference?await creditReferenceDetails(source.subsidiary_id,creditReference.key):undefined;
+  const referenceIssueDate=originalDetails?.issueDate;
+  const referenceIssue=replaceId&&!creditReference?'La nota debe conservar su referencia al comprobante original aceptado.':
+    creditReference&&!referenceIssueDate?
+      'No se pudo verificar en FacturaenCR la fecha y hora del comprobante original. Vuelva a cargar la nota e intente validar de nuevo.':undefined;
   const useStoredDraft=action==='preview'&&(type!=='03'||!Object.hasOwn(input,'payload'));
-  const prepared=draftPayload(type,source,useStoredDraft?source.draft:input.payload,action==='preview',referenceIssueDate);
+  const savedDraft=replaceId&&source.draft?.replacesFiscalId!==replaceId?issued.payload:source.draft;
+  const prepared=draftPayload(type,source,useStoredDraft?savedDraft:input.payload,action==='preview',referenceIssueDate);
   const fiscalExchange=fiscalInvoiceTypes.has(type)&&action!=='draft-save'?await invoiceFiscalExchange(source,prepared.payload):undefined;
   if(fiscalExchange?.rate!==undefined)prepared.payload.exchangeRate=fiscalExchange.rate;
-  if(action==='preview')return {...previewData,fiscalExchange,referenceIssue,...prepared};
+  const creditBalanceIssue=replaceId&&originalDetails?.currency===source.currency&&
+    originalDetails?.balance!==undefined&&Number(source.total)>originalDetails.balance+.005?
+    'El importe de la nota supera el saldo fiscal disponible del comprobante original. Revise las notas aceptadas antes de sustituirla.':undefined;
+  if(action==='preview')return {...previewData,fiscalExchange,referenceIssue:referenceIssue??creditBalanceIssue,...prepared,
+    ...(replaceId?{replacement:{id:replaceId,consecutivo:issued.consecutivo}}:{})};
   const payload=canonical(prepared.payload);
-  if(action==='draft-save')return context(auth,'draft-save',kind,id(input.id),{type,payload});
+  if(action==='draft-save')return context(auth,'draft-save',kind,id(input.id),
+    {type,payload:replaceId?{...payload,replacesFiscalId:replaceId}:payload,...(replaceId?{replaceId}:{})});
+  const replacementIssue=replaceId&&payload.referencia?.[0]?.codigo==='16'?
+    'Seleccione el motivo del crédito sobre el comprobante original. La sustitución de la nota rechazada se agrega automáticamente.':undefined;
   if(action==='validate') {
     const issues=[...prepared.exemptionIssues,...(referenceIssue?[referenceIssue]:prefixErrors(type,source,payload,fiscalExchange))];
+    if(replacementIssue)issues.push(replacementIssue);
+    if(creditBalanceIssue)issues.push(creditBalanceIssue);
     const validation={issues,fiscalExchange,...(type==='03'?{payload,lockedFields:prepared.lockedFields}:{})};
     if(issues.length)return validation;
     const parts=await credentials(source.subsidiary_id);
@@ -587,27 +614,33 @@ export async function electronicInvoicing(auth:string,action:string,input:Object
     }
     issues.push(...await checkExonet(config,payload));
     const expiry=Date.now()+10*60000;
-    return issues.length?validation:{...validation,expiry,token:validateToken(source,type,payload,expiry)};
+    return issues.length?validation:{...validation,expiry,token:validateToken(source,type,payload,expiry,replaceId)};
   }
   if(action!=='emit')fail(400,'Acción desconocida.');
-  if(referenceIssue)fail(409,referenceIssue);
+  const issue=referenceIssue??replacementIssue??creditBalanceIssue;
+  if(issue)fail(409,issue);
   const expiry=Number(input.expiry),token=String(input.token??'');
   if(!Number.isSafeInteger(expiry)||expiry<Date.now()||expiry>Date.now()+10*60000||!/^[a-f0-9]{64}$/.test(token)||
-     !timingSafeEqual(Buffer.from(token,'hex'),Buffer.from(validateToken(source,type,payload,expiry),'hex')))fail(409,'Los datos cambiaron o la validación venció. Valide nuevamente.');
+     !timingSafeEqual(Buffer.from(token,'hex'),Buffer.from(validateToken(source,type,payload,expiry,replaceId),'hex')))fail(409,'Los datos cambiaron o la validación venció. Valide nuevamente.');
   if(prepared.exemptionIssues.length||prefixErrors(type,source,payload,fiscalExchange).length)fail(409,'La transacción cambió. Valide nuevamente.');
   const parts=await credentials(source.subsidiary_id);
   const status=await connection(parts,payload.emisorLegalId);
   if(!status.active)fail(409,status.state);
   const config=requiredCredentials(parts);
-  const attempt=await track('reserve',{sid:source.subsidiary_id,kind,sourceId:source.id,revision:source.revision,type,number:source.number,payload,actor:source.actor});
+  const reserve={sid:source.subsidiary_id,kind,sourceId:source.id,revision:source.revision,type,number:source.number,payload,actor:source.actor};
+  const trackAttempt=replaceId?trackCreditReplacement:track;
+  const attempt=await trackAttempt('reserve',replaceId?{...reserve,replaceId}:reserve);
   if(!attempt)fail(409,'La transacción cambió o ya tiene un envío. Revise el listado y vuelva a validar los datos.');
   let sent;
-  try {sent=await provider(config,'/documents/'+doc[0],'POST',payload,attempt.id);}
+  const route=replaceId?'/documents/'+encodeURIComponent(issued.providerId)+'/reemitir':'/documents/'+doc[0];
+  try {sent=await provider(config,route,'POST',payload,attempt.id);}
   catch {await track('settle',{id:attempt.id,state:'unknown'});fail(502,'El proveedor no confirmó el envío. Revise su estado antes de volver a emitir.');}
   const result=await sent.json().catch(()=>null);
-  if(sent.status!==202||!result?.documentId||result.environment!=='sandbox') {
+  if(sent.status!==202||!result?.documentId||result.environment!=='sandbox'||
+    (replaceId&&(!providerIdPattern.test(result.documentId)||result.documentId===issued.providerId||!/^\d{50}$/.test(result.clave??'')||result.clave===issued.clave||
+      !/^\d{20}$/.test(result.consecutivo??'')||result.consecutivo===issued.consecutivo))) {
     if([400,401,403,413,422,429].includes(sent.status)) {
-      await track('discard',{id:attempt.id});
+      await trackAttempt('discard',{id:attempt.id});
       const code=/^[a-z0-9_]{1,90}$/i.test(result?.code??'')?' ('+result.code+')':'';
       fail(422,'FacturaenCR rechazó la solicitud'+code+'. Revise los datos y valide nuevamente.');
     }
