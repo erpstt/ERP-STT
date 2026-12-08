@@ -16,6 +16,46 @@ details{background:#f5f8fc;padding:12px;border-radius:8px;margin:12px 0}summary{
 [hidden]{display:none!important}
 
 .embedded-profile main{padding:0}.embedded-profile .hero,.embedded-profile nav,.embedded-profile #fichas>.fields{display:none}.embedded-profile section{padding:12px;border:0}
+.fiscal-product-fields { align-items: start; }
+.fiscal-product-fields legend { overflow-wrap: anywhere; }
+.fiscal-product-fields > label,
+.fiscal-cabys { min-width: 0; }
+.fiscal-cabys {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  font-size: 13px;
+}
+.fiscal-cabys small {
+  color: #4b6481;
+  font-weight: 500;
+}
+.fiscal-cabys small:empty { display: none; }
+.fiscal-cabys-results {
+  max-height: 176px;
+  overflow-y: auto;
+  border: 1px solid #c1d1e3;
+  border-radius: 7px;
+  background: #fff;
+}
+.fiscal-cabys-results button {
+  display: grid;
+  width: 100%;
+  gap: 4px;
+  padding: 8px 10px;
+  border: 0;
+  border-bottom: 1px solid #e2ebf4;
+  border-radius: 0;
+  color: #173761;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.fiscal-cabys-results button:last-child { border-bottom: 0; }
+.fiscal-cabys-results [aria-selected="true"],
+.fiscal-cabys-results button:hover {
+  background: #e9f3fb;
+}
+.fiscal-cabys-results strong { color: #103976; }
 #customerExemptions{padding:12px 14px;border:1px solid #d7e2ee;border-radius:8px}
 #customerExemptions h2{font-size:16px;margin:0 0 6px}
 #customerExemptions p,.tax-exemption label{margin:0}

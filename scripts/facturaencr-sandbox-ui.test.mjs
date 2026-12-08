@@ -114,6 +114,40 @@ test('looks up fiscal activities and filters Costa Rica locations by the chosen 
   await expect(page.getByLabel('Barrio o localidad')).toHaveValue('');
 });
 
+test('product fiscal profile searches CABYS by name and code and saves the selected Hacienda unit',async t=>{
+  const {page,baseURL}=await bankBrowserFixture(t);
+  await page.addInitScript(()=>localStorage.setItem('nexo_token','synthetic'));
+  let saved;
+  await page.route('**/api/electronic-invoicing/**',route=>{
+    const action=new URL(route.request().url()).pathname.split('/').at(-1);
+    if(action==='profile-save')saved=route.request().postDataJSON();
+    const responses={
+      availability:{enabled:true,id:12},
+      profiles:[{id:42,name:'Producto de prueba',data:{unidadMedida:'Sp'}}],
+      'profile-save':{ok:true}
+    };
+    return route.fulfill({json:responses[action]});
+  });
+  await page.goto(baseURL+'/electronic-invoicing.html?page=fichas&entity=product&entityId=42&embedded=1');
+  const cabys=page.getByRole('combobox',{name:'Código CABYS'});
+  const unit=page.getByLabel('Unidad de medida de Hacienda');
+  await expect(unit).toHaveValue('Sp');
+  await cabys.fill('jugo tomate concentrado');
+  const options=page.getByRole('listbox',{name:'Coincidencias de CABYS'});
+  await options.getByRole('option',{name:/2132100000100.*Jugo de tomate concentrado/i}).click();
+  await expect(cabys).toHaveValue('2132100000100');
+  await cabys.fill('0111100000100');
+  await expect(options.getByRole('option',{name:/Trigo duro/})).toBeVisible();
+  await cabys.press('ArrowDown');
+  await cabys.press('Enter');
+  await expect(options).toBeHidden();
+  await expect(cabys).toHaveValue('0111100000100');
+  await unit.selectOption({label:'Kg - Kilogramo'});
+  await page.getByRole('button',{name:'Guardar ficha fiscal'}).click();
+  await expect(page.getByText('Ficha fiscal guardada.')).toBeVisible();
+  assert.deepEqual(saved,{kind:'product',id:'42',data:{codigoCabys:'0111100000100',unidadMedida:'Kg'}});
+});
+
 test('connection view presents the active society and accessible verification states on desktop and mobile',async t=>{
   const {page,baseURL}=await bankBrowserFixture(t);
   await page.addInitScript(()=>localStorage.setItem('nexo_token','synthetic'));

@@ -1,5 +1,7 @@
 import {fiscalStatus} from './electronic-invoicing-status.js?v=1';
 import {getTerritorialCatalog,renderTerritory} from './electronic-invoicing-territory.js?v=1';
+import {renderCabysField} from './electronic-invoicing-cabys.js?v=1';
+import {fiscalUnits} from './electronic-invoicing-units.js?v=1';
 
 const $ = id => document.getElementById(id);
 const params=new URLSearchParams(location.search);
@@ -9,7 +11,7 @@ const masterFields={
   company:[['emisorLegalId','Cédula del emisor'],['tipoIdentificacion','Tipo de identificación'],['nombre','Razón social'],['codigoActividad','Actividad económica'],['correoElectronico','Correo fiscal'],['branchCode','Sucursal (3 dígitos)'],['terminalCode','Terminal (5 dígitos)']],
   customer:[['tipoIdentificacion','Tipo de identificación'],['numeroIdentificacion','Número de identificación'],['nombre','Nombre fiscal'],['codigoActividad','Actividad económica'],['correoElectronico','Correo fiscal'],['otrasSenasExtranjero','Dirección en el exterior']],
   supplier:[['tipoIdentificacion','Tipo de identificación'],['numeroIdentificacion','Número de identificación'],['nombre','Nombre fiscal'],['codigoActividad','Actividad económica'],['correoElectronico','Correo fiscal'],['otrasSenasExtranjero','Dirección en el exterior']],
-  product:[['codigoCabys','Código CABYS (13 dígitos)'],['unidadMedida','Unidad de medida de Hacienda']],
+  product:[['codigoCabys','Código CABYS'],['unidadMedida','Unidad de medida de Hacienda']],
   tax:[['codigo','Código de impuesto de Hacienda'],['codigoTarifa','Código de tarifa IVA']]
 };
 const identificationNames={
@@ -263,18 +265,30 @@ function profileForm(){
 function renderProfileFields(row,kind,activities=[]){
   const block=$('profileFields');
   block.replaceChildren(node('legend','Datos fiscales · '+row.name));
+  block.classList.toggle('fiscal-product-fields',kind==='product');
   const identificationCodes=kind==='company'?['01','02','03','04']:Object.keys(identificationNames);
   const activityNames=Object.fromEntries(activities.map(({code,name,primary})=>[code,code+' - '+name+(primary?' (principal)':'')]));
   if(activities.length&&profile.codigoActividad&&!activityNames[profile.codigoActividad])
     activityNames[profile.codigoActividad]=profile.codigoActividad+' (guardada)';
   for(const [key,label] of masterFields[kind]){
+    const saveValue=next=>next===undefined?delete profile[key]:profile[key]=next;
+    if(key==='codigoCabys'){
+      renderCabysField(block,profile[key],saveValue);
+      continue;
+    }
     let rule;
+    if(key==='unidadMedida'){
+      const entries=[...fiscalUnits];
+      const current=profile[key];
+      if(current&&!entries.some(([code])=>code===current))entries.push([current,'Valor guardado']);
+      rule={enum:entries.map(([code])=>code),labels:Object.fromEntries(entries.map(([code,name])=>[code,code+' - '+name]))};
+    }
     if(key==='tipoIdentificacion'){
       if(profile[key]&&!identificationCodes.includes(profile[key]))identificationCodes.push(profile[key]);
       rule={enum:identificationCodes,labels:Object.fromEntries(identificationCodes.map(code=>[code,code+' - '+(identificationNames[code]??'Valor guardado')]))};
     }
     if(key==='codigoActividad'&&activities.length)rule={enum:[...new Set([...activities.map(a=>a.code),...Object.keys(activityNames)])],labels:activityNames};
-    field(block,key,label,profile[key],next=>next===undefined?delete profile[key]:profile[key]=next,rule);
+    field(block,key,label,profile[key],saveValue,rule);
   }
   if(fiscalParties.includes(kind)){
     renderTerritory(block,field,territorialCatalog,{...profile.ubicacion},(prop,next)=>nested(profile,'ubicacion',prop,next));

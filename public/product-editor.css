@@ -189,7 +189,7 @@
 }
 
 .product-editor-details .record-fiscal-profile iframe {
-  height: 230px;
+  height: min(370px, 60dvh);
   margin: 0;
 }
 
@@ -238,7 +238,4 @@
     padding: 14px;
   }
 
-  .product-editor-details .record-fiscal-profile iframe {
-    height: 300px;
-  }
 }
