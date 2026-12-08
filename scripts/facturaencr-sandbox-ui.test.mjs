@@ -14,6 +14,7 @@ test('credit note protects sourced fields and describes the reference reason',as
       referencia:[{tipoDocumento:'01',numero:'506'+'1'.repeat(47),fechaEmision:'2026-12-07T10:00:00-06:00'}],
       detalle:[{detalle:'Servicio',codigoCabys:'8314300000000',unidadMedida:'Sp',impuesto:[{codigo:'01',codigoTarifa:'08',tarifa:13,monto:13}]}]},
     fields:{condicionVenta:{enum:['01','02','99']},plazoCredito:{},medioPago:{},receptor:{}},
+    referenceCodeNames:{'01':'Anula documento de referencia','02':'Corrige monto','06':'Devolución de mercancía','99':'Otro motivo'},
     lockedFields:['condicionVenta','plazoCredito','medioPago.0','receptor.tipoIdentificacion','receptor.numeroIdentificacion',
       'receptor.nombre','referencia.0.tipoDocumento','referencia.0.numero','referencia.0.fechaEmision',
       'detalle.0.codigoCabys','detalle.0.unidadMedida','detalle.0.impuesto.0.codigo','detalle.0.impuesto.0.codigoTarifa',
@@ -40,10 +41,20 @@ test('credit note protects sourced fields and describes the reference reason',as
   await expect(page.getByLabel('CABYS',{exact:true})).not.toBeEditable();
   await expect(page.getByLabel('Importe del impuesto')).not.toBeEditable();
   const code=page.getByLabel('Código de referencia',{exact:true});
+  const reason=page.getByLabel('Razón de referencia',{exact:true});
   await expect(code).toHaveValue('');
   await code.selectOption('02');
   await expect(code.locator('option:checked')).toHaveText('02 · Corrige monto');
-  await page.getByLabel('Razón de referencia',{exact:true}).fill('Devolución parcial');
+  await expect(reason).toHaveValue('Corrige monto');
+  await code.selectOption('06');
+  await expect(reason).toHaveValue('Devolución de mercancía');
+  await reason.fill('Devolución parcial');
+  await code.selectOption('02');
+  await expect(reason).toHaveValue('Devolución parcial');
+  await reason.fill('');
+  await code.selectOption('99');
+  await page.getByLabel('Descripción del otro motivo',{exact:true}).fill('Ajuste acordado');
+  await expect(reason).toHaveValue('Ajuste acordado');
   await page.getByText('Detalle y campos adicionales',{exact:true}).click();
   await expect(page.getByLabel('Datos fiscales enviados al proveedor')).not.toBeEditable();
 

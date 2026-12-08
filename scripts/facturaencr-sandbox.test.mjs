@@ -39,6 +39,7 @@ test('credit notes restore original fiscal data, including at validation and emi
   assert.equal(preview.payload.plazoCredito,'30');
   assert.deepEqual(preview.payload.medioPago,[{tipo:'04'},{tipo:'02'}]);
   assert.equal(preview.payload.referencia[0].codigo,undefined);
+  assert.equal(preview.referenceCodeNames['02'],'Corrige monto');
   assert.ok(preview.lockedFields.includes('medioPago.0.tipo'));
   assert.ok(!preview.lockedFields.includes('medioPago.0.monto'));
   assert.ok(preview.lockedFields.includes('detalle.0.impuesto.0.monto'));
@@ -46,7 +47,11 @@ test('credit notes restore original fiscal data, including at validation and emi
   const edited={...preview.payload,condicionVenta:'01',plazoCredito:'7',receptor:{nombre:'Nombre cambiado'},
     medioPago:[{tipo:'01',monto:90},{tipo:'03',monto:23}],
     detalle:[{...preview.payload.detalle[0],precioUnitario:1}],
-    referencia:[{numero:'9'.repeat(50),fechaEmision:'2026-12-08T00:00:00-06:00',codigo:'02',razon:'Ajuste parcial'}]};
+    referencia:[{numero:'9'.repeat(50),fechaEmision:'2026-12-08T00:00:00-06:00',codigo:'02',razon:'  '}]};
+  const manual=await run('preview',{payload:{...edited,referencia:[{...edited.referencia[0],razon:'Devolución de un servicio'}]}});
+  assert.equal(manual.payload.referencia[0].razon,'Devolución de un servicio');
+  const other=await run('preview',{payload:{...edited,referencia:[{...edited.referencia[0],codigo:'99',codigoReferenciaOTRO:'Ajuste acordado'}]}});
+  assert.equal(other.payload.referencia[0].razon,'Ajuste acordado');
   const validated=await run('validate',{payload:edited});
   assert.deepEqual(validated.issues,[]);
   assert.equal(validated.payload.receptor.nombre,'Cliente original');
@@ -54,9 +59,11 @@ test('credit notes restore original fiscal data, including at validation and emi
   assert.equal(validated.payload.referencia[0].numero,originalKey);
   assert.equal(validated.payload.referencia[0].fechaEmision,sale.fechaEmision);
   assert.equal(validated.payload.referencia[0].codigo,'02');
+  assert.equal(validated.payload.referencia[0].razon,'Corrige monto');
   await run('emit',{payload:edited,token:validated.token,expiry:validated.expiry});
   assert.deepEqual(emissions[0].medioPago,[{tipo:'04',monto:90},{tipo:'02',monto:23}]);
   assert.equal(emissions[0].condicionVenta,'02');
+  assert.equal(emissions[0].referencia[0].razon,'Corrige monto');
 
   delete sale.medioPago;
   assert.equal((await run('preview')).payload.medioPago,undefined);

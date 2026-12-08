@@ -31,14 +31,6 @@ const paymentMethodNames={
   '01':'Efectivo','02':'Tarjeta','03':'Cheque','04':'Transferencia o depósito bancario',
   '05':'Recaudado por terceros','06':'SINPE Móvil','07':'Plataforma digital','99':'Otro medio de pago'
 };
-const referenceCodeNames={
-  '01':'Anula documento de referencia','02':'Corrige monto','04':'Referencia a otro documento',
-  '05':'Sustituye comprobante provisional por contingencia','06':'Devolución de mercancía',
-  '07':'Sustituye comprobante electrónico','08':'Factura endosada','09':'Nota de crédito financiera',
-  '10':'Nota de débito financiera','11':'Proveedor no domiciliado','12':'Nota de crédito financiera por exoneración posterior',
-  '13':'Anula documento por error material','14':'Corrige monto por error material',
-  '15':'Sustituye comprobante por error material','16':'Sustituye comprobante rechazado','99':'Otro motivo'
-};
 const codeLabels=names=>Object.fromEntries(Object.entries(names).map(([code,name])=>[code,code+' · '+name]));
 // Hacienda v4.4, notas 8 y 8.1.
 const taxCodeNames={
@@ -298,11 +290,30 @@ function draftFields(value){
     const reference=issueGroup(block,'Referencia del comprobante');
     const labels={tipoDocumento:'Tipo del comprobante original',numero:'Clave o número del comprobante original',fechaEmision:'Fecha y hora del original',codigo:'Código de referencia',razon:'Razón de referencia'};
     const firstReference=value.referencia?.[0];
-    const setReference=(key,next)=>fieldChange(p=>{
-      p.referencia??=[{}];p.referencia[0]??={};if(next===undefined)delete p.referencia[0][key];else p.referencia[0][key]=next;
-      if(type==='03'&&key==='codigo'&&next!=='99')delete p.referencia[0].codigoReferenciaOTRO;
-    });
-    let otherReason;
+    const referenceCodeNames=draft.referenceCodeNames??{};
+    const defaultReason=ref=>{
+      const description=Object.hasOwn(referenceCodeNames,ref.codigo)?referenceCodeNames[ref.codigo]:undefined;
+      const other=ref.codigo==='99'&&typeof ref.codigoReferenciaOTRO==='string'?ref.codigoReferenciaOTRO.trim():'';
+      return other||description;
+    };
+    let otherReason,reasonControl;
+    const setReference=(key,next)=>{
+      const updated=fieldChange(p=>{
+        p.referencia??=[{}];p.referencia[0]??={};
+        const ref=p.referencia[0];
+        const changingCode=type==='03'&&key==='codigo';
+        const changingDefault=changingCode||(type==='03'&&key==='codigoReferenciaOTRO');
+        const autoFill=changingDefault&&(ref.razon==null||
+          (typeof ref.razon==='string'&&(!ref.razon.trim()||ref.razon===defaultReason(ref))));
+        if(next===undefined)delete ref[key];else ref[key]=next;
+        if(changingCode&&next!=='99')delete ref.codigoReferenciaOTRO;
+        if(autoFill){
+          const suggested=defaultReason(ref);
+          if(suggested)ref.razon=suggested;else delete ref.razon;
+        }
+      });
+      if(updated&&reasonControl&&key!=='razon')reasonControl.value=updated.referencia[0].razon??'';
+    };
     for(const [key,label] of Object.entries(labels)){
       const isReasonCode=type==='03'&&key==='codigo';
       const docTypes=Object.fromEntries(Object.entries(types).map(([code,[name]])=>[code,name]));
@@ -317,6 +328,7 @@ function draftFields(value){
           if(next!=='99')otherReason.value='';
         }
       },rule);
+      if(key==='razon')reasonControl=control;
       if(isReasonCode){
         const help=node('small','Motivo fiscal de la nota. 01 corresponde a anulación y 02 a corrección de monto.');
         help.id='creditReferenceCodeHelp';help.className='issue-rate-help';

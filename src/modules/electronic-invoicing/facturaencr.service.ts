@@ -185,6 +185,14 @@ function profileData(kind:string,input:unknown) {
 const issuerFields=['emisorLegalId','codigoActividad','branchCode','terminalCode'];
 const serverFields=['certificateId','emisorLegalId','environment','clave','claveIntegrador','consecutivoNumero','codigoSeguridad','allowResend','pdfBase64','sustituye'];
 const fiscalInvoiceTypes=new Set(['01','04','08','09']);
+const creditReferenceCodeNames:Readonly<Record<string,string>>={
+  '01':'Anula documento de referencia','02':'Corrige monto','04':'Referencia a otro documento',
+  '05':'Sustituye comprobante provisional por contingencia','06':'Devolución de mercancía',
+  '07':'Sustituye comprobante electrónico','08':'Factura endosada','09':'Nota de crédito financiera',
+  '10':'Nota de débito financiera','11':'Proveedor no domiciliado','12':'Nota de crédito financiera por exoneración posterior',
+  '13':'Anula documento por error material','14':'Corrige monto por error material',
+  '15':'Sustituye comprobante por error material','16':'Sustituye comprobante rechazado','99':'Otro motivo'
+};
 type FiscalExchange = {date?:string;rate?:number;source?:string;issue?:string};
 
 async function invoiceFiscalExchange(source:ObjectData,payload:ObjectData):Promise<FiscalExchange> {
@@ -300,6 +308,15 @@ function draftPayload(type:string,source:ObjectData,input:unknown,preview=false)
     }
   }
   if(['05','06','07'].includes(type))payload.mensaje=type;
+  if(type==='03'&&Array.isArray(payload.referencia)){
+    for(const reference of payload.referencia){
+      if(typeof reference?.codigo!=='string'||!Object.hasOwn(creditReferenceCodeNames,reference.codigo))continue;
+      if(reference.razon!=null&&(typeof reference.razon!=='string'||reference.razon.trim()))continue;
+      const other=reference.codigo==='99'&&typeof reference.codigoReferenciaOTRO==='string'
+        ?reference.codigoReferenciaOTRO.trim():'';
+      reference.razon=other||creditReferenceCodeNames[reference.codigo];
+    }
+  }
   const exemptionIssues=applyCustomerExemptions(type,source,payload);
   return {payload,exemptionIssues,...(type==='03'?{lockedFields}:{})};
 }
@@ -464,7 +481,8 @@ export async function electronicInvoicing(auth:string,action:string,input:Object
   if(!doc||doc[2]!==kind)fail(400,'Tipo de comprobante incompatible con la transacción.');
   const source=await context(auth,action==='preview'?'source':'emit',kind,id(input.id),{type});
   const previewData={number:source.number,date:source.date,total:source.total,currency:source.currency,
-    saleTerms:source.saleTerms,fields:properties(contract[doc[1]])};
+    saleTerms:source.saleTerms,fields:properties(contract[doc[1]]),
+    ...(type==='03'?{referenceCodeNames:creditReferenceCodeNames}:{})};
   const issued=source.issuedDocument??source.issuedCredit;
   if(issued){
     if(action!=='preview')fail(409,'La transacción ya tiene un envío electrónico. Consúltelo en Comprobantes.');
