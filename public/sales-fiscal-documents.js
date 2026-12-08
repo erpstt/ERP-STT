@@ -1,4 +1,4 @@
-import {fiscalStatus,fiscalTypes,requestFiscal} from './electronic-invoicing-status.js?v=20261208-fiscal-files';
+import {fiscalStatus,fiscalTypes,renderHaciendaResponse,requestFiscal} from './electronic-invoicing-status.js?v=20261208-hacienda-diagnostics';
 
 const $=id=>document.getElementById(id);
 export const safeName=value=>String(value||'factura.pdf').replace(/[\\/:*?"<>|\r\n]/g,'-');
@@ -112,7 +112,7 @@ function renderDocument(doc,number,preview,request){
   const info=element('div'),title=element('h3',fiscalTypes[doc.type]??'Comprobante electrónico');
   const status=element('span',undefined,'fiscal-state'),checked=element('small');
   const feedback=element('p',undefined,'invoice-fiscal-feedback');
-  const detail=element('p',undefined,'invoice-fiscal-feedback');
+  const detail=element('div',undefined,'invoice-fiscal-feedback');
   const refresh=actionButton('Actualizar estado');
   feedback.setAttribute('role','status');
   refresh.hidden=!doc.available;
@@ -157,7 +157,7 @@ function renderDocument(doc,number,preview,request){
     status.textContent=fiscalStatus(doc);
     status.dataset.state=doc.state;
     checked.textContent=Number.isFinite(Date.parse(doc.checkedAt))?'Consultado '+fiscalDate.format(new Date(doc.checkedAt)):'';
-    showMessage(detail,doc.haciendaMessage??'');
+    renderHaciendaResponse(detail,doc);
     if(responseActions){
       responseActions.hidden=!finalStatus(doc);
       responsePending.hidden=!responseActions.hidden;

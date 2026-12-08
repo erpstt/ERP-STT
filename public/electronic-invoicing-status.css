@@ -10,4 +10,13 @@
 .fiscal-state:is([data-state="rejected"],[data-state="error"]){background:#fbe9e7;color:#922d23}
 .fiscal-transaction-status button{font:inherit;padding:4px 8px;border:1px solid #aac0dc;border-radius:5px;background:white;color:#173c70;cursor:pointer}
 .fiscal-transaction-status button:disabled{opacity:.56;cursor:wait}
+.fiscal-response-heading{display:block;font-weight:700;overflow-wrap:anywhere}
+.fiscal-response-message{margin:6px 0 0;white-space:pre-line;overflow-wrap:anywhere}
+.fiscal-response-codes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:8px;list-style:none;margin:8px 0 0;padding:0}
+.fiscal-response-code{display:grid;justify-items:start;gap:5px;margin:0;padding:10px 12px;border:1px solid #efc4bf;border-radius:7px;background:#fff;color:#713027;overflow-wrap:anywhere}
+.fiscal-response-code[data-tone="warning"]{border-color:#ead9b0;background:#fffbef;color:#664d14}
+.fiscal-response-label{padding:2px 6px;border-radius:4px;background:#fae4e1;font-size:.86em;font-weight:700}
+.fiscal-response-code[data-tone="warning"] .fiscal-response-label{background:#f7eccf}
+.fiscal-response-code p{margin:0}
+.fiscal-response-action{font-weight:600}
 @media print{.fiscal-transaction-status{display:none!important}}

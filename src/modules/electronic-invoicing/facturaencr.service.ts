@@ -425,6 +425,19 @@ function canonical(value:any):any {
   return value;
 }
 const allowedStates=new Set(['queued','processing','pending','signing','polling','accepted','rejected','error','sent','received']);
+function fiscalRejection(value:unknown) {
+  const entries=asObject(value).codigos;
+  if(!Array.isArray(entries))return undefined;
+  const codigos=entries.slice(0,25).flatMap(entry=>{
+    const item=asObject(entry);
+    const codigo=String(item.codigo??'').trim();
+    if(!/^-?\d{1,6}$/.test(codigo))return [];
+    const detail=Object.fromEntries(['mensajeHacienda','explicacion','comoArreglarlo']
+      .filter(key=>typeof item[key]==='string').map(key=>[key,item[key].slice(0,1000)]));
+    return [{...detail,codigo,bloqueaPorSiSolo:item.bloqueaPorSiSolo!==false}];
+  });
+  return codigos.length?{codigos}:undefined;
+}
 export async function electronicInvoicing(auth:string,action:string,input:ObjectData) {
   if(!/^Bearer\s+\S+$/i.test(auth??''))fail(401,'Inicie sesión en Gentia.');
   const kind=String(input.kind??'');
@@ -467,8 +480,9 @@ export async function electronicInvoicing(auth:string,action:string,input:Object
       if(!allowedStates.has(state))fail(502,'FacturaenCR devolvió un estado de comprobante desconocido.');
       const haciendaStatus=typeof detail.haciendaStatus==='string'?detail.haciendaStatus.slice(0,100):null;
       const haciendaMessage=typeof detail.haciendaMessage==='string'?detail.haciendaMessage.slice(0,2000):null;
-      return await db('gentia_fe_cr_record_hacienda',{p_id:input.id,p_state:state,p_status:haciendaStatus,p_message:haciendaMessage})??
+      const saved=await db('gentia_fe_cr_record_hacienda',{p_id:input.id,p_state:state,p_status:haciendaStatus,p_message:haciendaMessage})??
         {state,haciendaStatus,haciendaMessage};
+      return {...saved,rechazo:fiscalRejection(detail.rechazo)};
     }
     const mime=action==='pdf'?'application/pdf':'application/xml';
     if(!(reply.headers.get('content-type')??'').startsWith(mime))fail(502,'El proveedor devolvió un formato inesperado.');

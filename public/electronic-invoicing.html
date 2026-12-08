@@ -5,12 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Facturación electrónica | Gentia</title>
 <link rel="stylesheet" href="/electronic-invoicing.css?v=20261208-credit-prefill">
-<script type="module" src="/electronic-invoicing.js?v=20261208-credit-reference"></script>
+<link rel="stylesheet" href="/electronic-invoicing-status.css?v=20261208-hacienda-diagnostics">
+<script type="module" src="/electronic-invoicing.js?v=20261208-hacienda-diagnostics"></script>
 </head>
 <body>
 <main>
   <header class="hero"><div><p>GENTIA · COSTA RICA</p><h1>Facturación electrónica</h1></div><span>SANDBOX</span></header>
-  <p id="notice" role="status" hidden></p>
+  <div id="notice" role="status" hidden></div>
   <div id="workspace" hidden>
     <nav aria-label="Facturación electrónica">
       <button data-page="emitir" aria-current="page">Validar y emitir</button>

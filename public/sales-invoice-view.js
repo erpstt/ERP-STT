@@ -2,7 +2,7 @@ import {parseCustomerEmailRecipients} from './customer-email-recipients.js?v=202
 import {escapeHtml as htmlText,configureImage,configureAttachmentLink} from './html-safety.js?v=20261102-a03-media';
 import { createIndexedLookup } from './frontend-performance.js?v=20261023-second-pass-v3';
 import {readRouteId} from './route-id.js?v=20261103-route-id-guard';
-import {loadSalesFiscalDocuments,downloadBlob,safeName} from './sales-fiscal-documents.js?v=20261208-sales-note';
+import {loadSalesFiscalDocuments,downloadBlob,safeName} from './sales-fiscal-documents.js?v=20261208-hacienda-diagnostics';
 
 const routeId=readRouteId(location.search);
 if(routeId===null){

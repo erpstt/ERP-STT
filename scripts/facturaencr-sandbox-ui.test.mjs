@@ -4,6 +4,32 @@ import {expect} from '@playwright/test';
 import {bankBrowserFixture} from './lib/bank-browser-fixture.mjs';
 import {contentSecurityPolicy} from '../dist/core/security/content-security-policy.js';
 
+test('the Hacienda rejection names the document and separates the reason from notices',async t=>{
+  const {page,baseURL}=await bankBrowserFixture(t);
+  await page.addInitScript(()=>localStorage.setItem('nexo_token','synthetic'));
+  await page.route('**/api/electronic-invoicing/**',route=>{
+    const action=new URL(route.request().url()).pathname.split('/').at(-1);
+    const responses={
+      availability:{enabled:true,id:29},
+      list:[{source_number:'NC-PRUEBA',document_type:'03',id:'doc-2',state:'rejected',available:true}],
+      status:{state:'rejected',haciendaMessage:'SANDBOX&#13;\n[&#13;\n'+
+        '-37, ""Provincia del emisor"", 0, 0&#13;\n-17, ""Identificación del receptor"", 0, 0&#13;\n]'}
+    };
+    return route.fulfill({json:responses[action]});
+  });
+  await page.goto(baseURL+'/electronic-invoicing.html?page=documentos&type=03');
+  await page.getByRole('button',{name:'Consultar estado'}).click();
+  const feedback=page.locator('#notice');
+  await expect(feedback).toHaveAttribute('data-error','');
+  await expect(feedback).toContainText('Rechazado por Hacienda · NC-PRUEBA');
+  const entries=feedback.getByRole('listitem');
+  await expect(entries.nth(0)).toContainText('Motivo del rechazo -17');
+  await expect(entries.nth(0)).toContainText('XML firmados');
+  await expect(entries.nth(1)).toContainText('Aviso -37');
+  await expect(entries.nth(1)).toContainText('Sociedad emisora');
+  await expect(feedback).not.toContainText('&#13;');
+});
+
 test('credit note protects sourced fields and describes the reference reason',async t=>{
   const {page,baseURL}=await bankBrowserFixture(t);
   await page.addInitScript(()=>localStorage.setItem('nexo_token','synthetic'));

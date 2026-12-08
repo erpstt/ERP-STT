@@ -1,4 +1,4 @@
-import {fiscalStatus} from './electronic-invoicing-status.js?v=1';
+import {fiscalStatus,renderHaciendaResponse} from './electronic-invoicing-status.js?v=20261208-hacienda-diagnostics';
 import {getTerritorialCatalog,renderTerritory} from './electronic-invoicing-territory.js?v=1';
 import {renderCabysField} from './electronic-invoicing-cabys.js?v=1';
 import {fiscalUnits} from './electronic-invoicing-units.js?v=1';
@@ -418,7 +418,10 @@ async function listDocuments(){
         const button=node('button',label);action.append(button);
         button.onclick=()=>run(button,async()=>{
           const result=await api(name,{kind,id:document.id},name!=='status');
-          if(name==='status'){state.textContent=fiscalStatus(result);notify(result.haciendaMessage||state.textContent);}
+          if(name==='status'){
+            state.textContent=fiscalStatus(result);
+            renderHaciendaResponse($('notice'),result,{showStatus:true,number:document.source_number});
+          }
           else {
             const url=URL.createObjectURL(result), link=node('a');
             link.href=url;link.download=document.source_number+(name==='xml-respuesta'?'-hacienda':'')+(name==='pdf'?'.pdf':'.xml');

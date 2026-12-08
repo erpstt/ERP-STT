@@ -1,6 +1,49 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {electronicInvoicing} from '../dist/modules/electronic-invoicing/facturaencr.service.js';
+import {haciendaDiagnostics} from '../public/electronic-invoicing-status.js';
+
+test('Hacienda diagnostics decode the historic response and prioritize the rejection',()=>{
+  const haciendaMessage='Ambiente de pruebas.&#13;\n[&#13;\ncodigo, mensaje, fila, columna&#13;\n'+
+    '-37, ""La provincia, cantón y distrito no concuerdan"", 0, 0&#13;\n'+
+    '-17, ""La identificación del receptor no coincide"", 0, 0&#13;\n]';
+  const stored=haciendaDiagnostics({state:'rejected',haciendaMessage});
+  assert.equal(stored.rejected,true);
+  assert.deepEqual(stored.diagnostics.map(({code,warning})=>[code,warning]),[['-17',false],['-37',true]]);
+  assert.ok(stored.diagnostics[0].action.includes('XML firmados'));
+  const structured=haciendaDiagnostics({state:'rejected',haciendaMessage,rechazo:{codigos:[
+    {codigo:'-501',explicacion:'Verifica &quot;el total&quot; &#13; en el comprobante.',
+      comoArreglarlo:'Revisa los importes.',bloqueaPorSiSolo:false}
+  ]}});
+  assert.equal(structured.diagnostics[1].message,'Verifica "el total" \n en el comprobante.');
+  assert.equal(structured.diagnostics[1].warning,true);
+});
+
+test('the status endpoint retains the Hacienda response and returns structured rejection codes',async t=>{
+  const env={SUPABASE_URL:'https://supabase.example.test',SUPABASE_ANON_KEY:'test-anon',
+    SUPABASE_SERVICE_ROLE_KEY:'test-service',FACTURAENCR_SANDBOX_24_API_KEY:'test-key',FACTURAENCR_SANDBOX_24_API_SECRET:'test-secret'};
+  for(const [key,value] of Object.entries(env))process.env[key]=value;
+  const previousFetch=globalThis.fetch;
+  t.after(()=>{globalThis.fetch=previousFetch;for(const key of Object.keys(env))delete process.env[key];});
+  const raw='Respuesta de Hacienda &#13; -17';
+  globalThis.fetch=async(input,init)=>{
+    const path=new URL(input).pathname;
+    if(path.endsWith('/gentia_fe_cr_context'))return Response.json({sid:24,providerId:'document-1'});
+    if(path.endsWith('/documents/document-1'))return Response.json({
+      status:'rejected',haciendaStatus:'rechazado',haciendaMessage:raw,rechazo:{codigos:[
+        {codigo:'-37',explicacion:'Ubicación del emisor',bloqueaPorSiSolo:false}
+      ]}
+    });
+    if(path.endsWith('/gentia_fe_cr_record_hacienda')){
+      assert.equal(JSON.parse(init.body).p_message,raw);
+      return Response.json({state:'rejected',haciendaStatus:'rechazado',haciendaMessage:raw});
+    }
+    throw Error('Unexpected request: '+path);
+  };
+  const result=await electronicInvoicing('Bearer test-user','status',{kind:'credit',id:'doc'});
+  assert.equal(result.haciendaMessage,raw);
+  assert.deepEqual(result.rechazo.codigos,[{codigo:'-37',explicacion:'Ubicación del emisor',bloqueaPorSiSolo:false}]);
+});
 
 test('credit notes restore original fiscal data, including at validation and emission',async t=>{
   const env={SUPABASE_URL:'https://supabase.example.test',SUPABASE_ANON_KEY:'test-anon',SUPABASE_SERVICE_ROLE_KEY:'test-service',
