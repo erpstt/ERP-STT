@@ -93,7 +93,9 @@ test('Costa Rica sales lists show searchable fiscal numbers and Hacienda status'
     return route.fallback();
   });
   const table=page.locator('#catalogRecords');
+  const electronicInvoicing=page.getByRole('link',{name:'Facturación electrónica',exact:true});
   await openInvoices();
+  await expect(electronicInvoicing).toHaveAttribute('href','/electronic-invoicing.html?type=01');
   await expect(table.getByRole('button',{name:/Ordenar Consecutivo fiscal/})).toBeVisible();
   await expect(table.getByText('00100001010000000001',{exact:true})).toBeVisible();
   await expect(table.getByText('Sin emitir',{exact:true})).toBeVisible();
@@ -104,6 +106,7 @@ test('Costa Rica sales lists show searchable fiscal numbers and Hacienda status'
     vm.navigateChild('Ventas',section);
   },section);
   await openNote('Notas de crédito');
+  await expect(electronicInvoicing).toHaveAttribute('href','/electronic-invoicing.html?type=03');
   await expect(table.locator('th.field-transaction_id')).toHaveCount(0);
   await expect(table.getByText('NC_VEN-00000001-CRI-GBS',{exact:true})).toHaveCount(1);
   await expect(table.getByText(fiscalNumber,{exact:true})).toBeVisible();
@@ -112,6 +115,7 @@ test('Costa Rica sales lists show searchable fiscal numbers and Hacienda status'
   await expect(page.locator('.record-count')).toHaveText('1 registro');
 
   await openNote('Notas de débito');
+  await expect(electronicInvoicing).toHaveAttribute('href','/electronic-invoicing.html?type=02');
   await expect(table.locator('th.field-transaction_id')).toHaveCount(0);
   await expect(table.getByText('00100001020000000001',{exact:true})).toBeVisible();
   await expect(table.getByText('Rechazado por Hacienda',{exact:true})).toBeVisible();
@@ -124,5 +128,6 @@ test('Costa Rica sales lists show searchable fiscal numbers and Hacienda status'
   await expect(table.getByText('ND_VEN-00000001-CRI-GBS',{exact:true})).toBeVisible();
   await expect(table.locator('th.field-fiscal_number')).toHaveCount(0);
   await expect(table.locator('th.field-hacienda_label')).toHaveCount(0);
+  await expect(electronicInvoicing).toHaveCount(0);
   assert.deepEqual(kinds,['sale','credit','debit']);
 });

@@ -429,10 +429,10 @@
 </details>
 <button v-if="activeCatalog.slug==='chart-accounts'" type="button" class="new-record" :disabled="tableLoading || catalogExporting" @click="downloadChartAccounts()" title="Descargar todas las cuentas autorizadas y todos sus campos, sin aplicar la búsqueda">{{ catalogExporting ? 'Preparando CSV...' : 'Descargar catálogo CSV' }}</button>
 <button v-if="activeCatalog.slug==='journals'" type="button" class="new-record" @click="openWorkspace('/journal-import.html')">Importar CSV</button>
+<a v-if="salesElectronicInvoicingUrl" class="new-record" :href="salesElectronicInvoicingUrl">Facturación electrónica</a>
 <a v-if="canCurrentAction('create')&&activeCatalog.slug==='supplier-credit-notes'" class="new-record" href="/supplier-note-entry.html?kind=CREDIT"><span>＋</span> Crear nota de crédito</a>
 <a v-if="canCurrentAction('create')&&activeCatalog.slug==='credit-notes'" class="new-record" href="/sales-note-entry.html?kind=CREDIT"><span>＋</span> Crear nota de crédito</a>
 <a v-if="canCurrentAction('create')&&activeCatalog.slug==='supplier-invoices'" class="new-record" href="/supplier-invoice-bulk.html"><span>↑</span> Carga masiva · Excel</a>
-<a v-if="electronicCompany===activeCompany?.subsidiaryId && activeCatalog.slug==='invoices'" class="new-record" href="/electronic-invoicing.html">Facturación electrónica</a>
 <a v-if="canCurrentAction('create')&&activeCatalog.slug==='invoices'&&currentModule==='Ventas'" class="new-record" href="/sales-invoice-entry.html"><span>＋</span> Crear factura</a>
 <a v-if="canCurrentAction('create')&&activeCatalog.slug==='supplier-debit-notes'" class="new-record" href="/supplier-note-entry.html?kind=DEBIT"><span>＋</span> Crear nota de débito</a>
 <a v-if="canCurrentAction('create')&&activeCatalog.slug==='debit-notes'" class="new-record" href="/sales-note-entry.html?kind=DEBIT"><span>＋</span> Crear nota de débito</a>
@@ -897,7 +897,7 @@
 </div>
 <script defer src="/gentia-brand.js?v=20260929"></script>
 <script type="module" src="/i18n.js?v=20261107-auto-template-rates"></script>
-<script type="module" src="/app.js?v=20261208-sales-fiscal-catalog">
+<script type="module" src="/app.js?v=20261208-sales-fiscal-entry">
 </script>
 <script src="/approval-notifications.js?v=20261101-c04-approval-inbox"></script></body>
 </html>

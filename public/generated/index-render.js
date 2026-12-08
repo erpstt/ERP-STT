@@ -253,25 +253,21 @@ const _hoisted_133 = {
 }
 const _hoisted_134 = ["disabled", "onClick"]
 const _hoisted_135 = ["disabled"]
-const _hoisted_136 = {
-  key: 5,
-  class: "new-record",
-  href: "/supplier-note-entry.html?kind=CREDIT"
-}
+const _hoisted_136 = ["href"]
 const _hoisted_137 = {
   key: 6,
   class: "new-record",
-  href: "/sales-note-entry.html?kind=CREDIT"
+  href: "/supplier-note-entry.html?kind=CREDIT"
 }
 const _hoisted_138 = {
   key: 7,
   class: "new-record",
-  href: "/supplier-invoice-bulk.html"
+  href: "/sales-note-entry.html?kind=CREDIT"
 }
 const _hoisted_139 = {
   key: 8,
   class: "new-record",
-  href: "/electronic-invoicing.html"
+  href: "/supplier-invoice-bulk.html"
 }
 const _hoisted_140 = {
   key: 9,
@@ -1790,26 +1786,30 @@ export function render(_ctx, _cache) {
                                     onClick: _cache[33] || (_cache[33] = $event => (_ctx.openWorkspace('/journal-import.html')))
                                   }, "Importar CSV"))
                                 : _createCommentVNode("v-if", true),
+                              (_ctx.salesElectronicInvoicingUrl)
+                                ? (_openBlock(), _createElementBlock("a", {
+                                    key: 5,
+                                    class: "new-record",
+                                    href: _ctx.salesElectronicInvoicingUrl
+                                  }, "Facturación electrónica", 8 /* PROPS */, _hoisted_136))
+                                : _createCommentVNode("v-if", true),
                               (_ctx.canCurrentAction('create')&&_ctx.activeCatalog.slug==='supplier-credit-notes')
-                                ? (_openBlock(), _createElementBlock("a", _hoisted_136, [...(_cache[185] || (_cache[185] = [
+                                ? (_openBlock(), _createElementBlock("a", _hoisted_137, [...(_cache[185] || (_cache[185] = [
                                     _createElementVNode("span", null, "＋", -1 /* CACHED */),
                                     _createTextVNode(" Crear nota de crédito", -1 /* CACHED */)
                                   ]))]))
                                 : _createCommentVNode("v-if", true),
                               (_ctx.canCurrentAction('create')&&_ctx.activeCatalog.slug==='credit-notes')
-                                ? (_openBlock(), _createElementBlock("a", _hoisted_137, [...(_cache[186] || (_cache[186] = [
+                                ? (_openBlock(), _createElementBlock("a", _hoisted_138, [...(_cache[186] || (_cache[186] = [
                                     _createElementVNode("span", null, "＋", -1 /* CACHED */),
                                     _createTextVNode(" Crear nota de crédito", -1 /* CACHED */)
                                   ]))]))
                                 : _createCommentVNode("v-if", true),
                               (_ctx.canCurrentAction('create')&&_ctx.activeCatalog.slug==='supplier-invoices')
-                                ? (_openBlock(), _createElementBlock("a", _hoisted_138, [...(_cache[187] || (_cache[187] = [
+                                ? (_openBlock(), _createElementBlock("a", _hoisted_139, [...(_cache[187] || (_cache[187] = [
                                     _createElementVNode("span", null, "↑", -1 /* CACHED */),
                                     _createTextVNode(" Carga masiva · Excel", -1 /* CACHED */)
                                   ]))]))
-                                : _createCommentVNode("v-if", true),
-                              (_ctx.electronicCompany===_ctx.activeCompany?.subsidiaryId && _ctx.activeCatalog.slug==='invoices')
-                                ? (_openBlock(), _createElementBlock("a", _hoisted_139, "Facturación electrónica"))
                                 : _createCommentVNode("v-if", true),
                               (_ctx.canCurrentAction('create')&&_ctx.activeCatalog.slug==='invoices'&&_ctx.currentModule==='Ventas')
                                 ? (_openBlock(), _createElementBlock("a", _hoisted_140, [...(_cache[188] || (_cache[188] = [
