@@ -29,3 +29,15 @@ export function fiscalStatus(document){
     pending:'Pendiente de envío',error:'Error del proveedor',received:'Recibido por Hacienda',processing:'En revisión por Hacienda'
   }[document.state]??'Estado pendiente de confirmación';
 }
+
+export function salesFiscalCatalogRows(rows,primaryKey,documents){
+  const bySource=new Map((documents??[]).map(document=>[String(document.sourceId),document]));
+  return rows.map(row=>{
+    const document=bySource.get(String(row[primaryKey]));
+    const label=documents===null?'Estado no disponible'
+      :document?fiscalStatus(document)
+      :row.voided_at||row.is_opening_balance?'No aplica':'Sin emitir';
+    return {...row,fiscal_number:document?.consecutivo??null,hacienda_label:label,
+      _haciendaState:document?.state??''};
+  });
+}

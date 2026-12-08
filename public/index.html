@@ -28,7 +28,8 @@
   <link rel="stylesheet" href="/security-user-invitation.css?v=20261027-partial-notification">
   <link rel="stylesheet" href="/workspace-shell.css?v=20261201-support-dialog-layer-3">
   <link rel="stylesheet" href="/list-pagination.css?v=20261110-list-pagination">
-<link rel="stylesheet" href="/invoice-catalog-filters.css?v=20261124-1">
+<link rel="stylesheet" href="/invoice-catalog-filters.css?v=20261208-sales-fiscal-catalog">
+<link rel="stylesheet" href="/electronic-invoicing-status.css?v=20261208-sales-fiscal-catalog">
 <link rel="stylesheet" href="/gentia-page-header.css?v=20261201-integrated-navigation-3"><link rel="stylesheet" href="/subsidiary-form.css?v=20261202-collections-users-2"><link rel="stylesheet" href="/electronic-invoicing-profile.css?v=1">
   <link rel="stylesheet" href="/record-editor.css?v=20261207-customer-editor">
 </head>
@@ -498,6 +499,7 @@
 <th v-for="field in tableFields" :key="field.key" :class="'field-'+field.key" :aria-sort="invoiceCatalogSortingEnabled ? catalogSortAria(field.key) : null">
 <button v-if="invoiceCatalogSortingEnabled" type="button" class="catalog-sort-button" :class="{'is-sorted':catalogSortDirection(field.key)}" :data-sort-key="field.key" :aria-label="catalogSortLabel(field.label,field.key)" :title="catalogSortLabel(field.label,field.key)" @click="sortCatalog(field.key)"><span>{{ field.label }}</span><span class="catalog-sort-icon" aria-hidden="true">{{ catalogSortIcon(field.key) }}</span></button>
 <span v-else>{{ field.label }}</span>
+<small v-if="field.key==='hacienda_label'" class="catalog-fiscal-environment" title="Entorno de pruebas">SANDBOX</small>
 </th>
 <th class="actions-heading">Acciones</th>
 </tr>
@@ -513,6 +515,7 @@
 </td>
 <td v-for="field in tableFields" :key="field.key" :class="'field-'+field.key" data-i18n-ignore>
 <strong v-if="field.key === 'name'" class="country-name">{{ displayValue(field,row[field.key]) }}</strong>
+<span v-else-if="field.key==='hacienda_label'&&row._haciendaState" class="fiscal-state" :data-state="row._haciendaState">{{ row.hacienda_label }}</span>
 <span v-else-if="fiscalPeriodControl(field)" class="fiscal-period-state" :class="{'is-on':row[field.key]}" :title="field.help">{{ fiscalPeriodState(field,row[field.key]) }}</span>
 <span v-else-if="activeCatalog.slug==='products' &amp;&amp; field.key==='subsidiary_ids' &amp;&amp; row.subsidiary_ids?.length>2" :title="displayValue(field,row.subsidiary_ids)">{{ row.subsidiary_ids.length }} empresas</span>
 <span v-else :class="{'bank-statement-amount':activeCatalog.slug==='bank-statements' &amp;&amp; field.numberFormat==='money','bank-statement-account':activeCatalog.slug==='bank-statements' &amp;&amp; field.key==='bank_account_id'}">{{ displayValue(field,row[field.key]) }}</span>
@@ -894,7 +897,7 @@
 </div>
 <script defer src="/gentia-brand.js?v=20260929"></script>
 <script type="module" src="/i18n.js?v=20261107-auto-template-rates"></script>
-<script type="module" src="/app.js?v=20261207-regional-location">
+<script type="module" src="/app.js?v=20261208-sales-fiscal-catalog">
 </script>
 <script src="/approval-notifications.js?v=20261101-c04-approval-inbox"></script></body>
 </html>

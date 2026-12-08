@@ -585,7 +585,7 @@ const server = createServer((request, response) => {
     }
     const connectionRevoke=request.url?.match(/^\/api\/security\/connections\/(sessions|devices)\/([1-9][0-9]*)$/);
     if(connectionRevoke&&request.method==='DELETE')return json(response,200,await accessAdminRpc(request.headers.authorization!,'security_revoke_connection',{p_catalog:connectionRevoke[1],p_id:Number(connectionRevoke[2]),p_revision:((await body(request))as Record<string,unknown>)._revision??null}));
-    const electronicRoute = request.url?.match(/^\/api\/electronic-invoicing\/(availability|company|profiles|profile-save|taxpayer-lookup|connection|sources|list|preview|draft-save|validate|emit|transaction-status|status|pdf|xml|xml-respuesta)$/);
+    const electronicRoute = request.url?.match(/^\/api\/electronic-invoicing\/(availability|company|profiles|profile-save|taxpayer-lookup|connection|sources|list|preview|draft-save|validate|emit|catalog-status|transaction-status|status|pdf|xml|xml-respuesta)$/);
     if(electronicRoute && (request.method==='POST'||(request.method==='GET'&&electronicRoute[1]==='availability'))){
       const action=electronicRoute[1]!;
       const result=await electronicInvoicing(request.headers.authorization??'',action,request.method==='GET'?{}:await body(request,512*1024) as Record<string,unknown>);

@@ -34,7 +34,7 @@ const references={
   '/api/organization/subsidiaries':[{subsidiary_id:1,name:'Empresa sintética'}]
 };
 
-export async function workspaceShellLayoutFixture(t,{viewport={width:1440,height:900},userId=1,headerChoices=1}={}){
+export async function workspaceShellLayoutFixture(t,{viewport={width:1440,height:900},userId=1,headerChoices=1,electronicCompanyId=null}={}){
   const {page,baseURL}=await bankBrowserFixture(t,{viewport,timeout:12000});
   const calls=[],unexpected=[],errors=[];
   page.on('pageerror',error=>errors.push(error.message));
@@ -61,6 +61,9 @@ export async function workspaceShellLayoutFixture(t,{viewport={width:1440,height
       const token=request.headers().authorization?.slice(7)||'';
       let id=1;try{id=Number(JSON.parse(Buffer.from(token.split('.')[1],'base64url')).userId)||1;}catch{}
       json=bootstrap(id,headerChoices);
+    }else if(url.pathname==='/api/electronic-invoicing/availability'){
+      if(electronicCompanyId===null)return route.fulfill({status:403,json:{error:{message:'Disponible para Costa Rica.'}}});
+      json={enabled:true,id:electronicCompanyId};
     }else if(url.pathname==='/api/security/turnstile/config')json={enabled:false};
     else if(url.pathname==='/api/approval-engine/inbox')json=[];
     else if(url.pathname==='/api/tax-calendar/list')json={notifications:[]};

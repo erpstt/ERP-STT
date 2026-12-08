@@ -396,7 +396,7 @@ export async function electronicInvoicing(auth:string,action:string,input:Object
     const company=await context(auth,'company');
     return connection(await credentials(company.id),company.data?.emisorLegalId??company.identification);
   }
-  if(action==='sources'||action==='list')return context(auth,action,kind);
+  if(['sources','list','catalog-status'].includes(action))return context(auth,action,kind);
   if(action==='transaction-status')return transactionDocuments(auth,kind,id(input.id));
   if(['status','pdf','xml','xml-respuesta'].includes(action)) {
     const record=await context(auth,'document',kind,undefined,{id:input.id});
