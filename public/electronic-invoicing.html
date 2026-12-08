@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Facturación electrónica | Gentia</title>
-<link rel="stylesheet" href="/electronic-invoicing.css?v=20261207-fiscal-rate">
-<script type="module" src="/electronic-invoicing.js?v=20261207-fiscal-rate"></script>
+<link rel="stylesheet" href="/electronic-invoicing.css?v=20261207-emit-dialog">
+<script type="module" src="/electronic-invoicing.js?v=20261207-emit-dialog"></script>
 </head>
 <body>
 <main>
@@ -40,7 +40,7 @@
         <ul id="issues" aria-live="polite"></ul>
         <footer class="issue-actions">
           <button type="button" id="saveDraft">Guardar datos fiscales</button>
-          <div class="issue-action-buttons"><button type="submit" class="primary">Validar comprobante</button><button type="button" class="issue-emit" id="emit" disabled>Emitir en SANDBOX</button></div>
+          <div class="issue-action-buttons"><button type="submit" class="primary">Validar comprobante</button><button type="button" class="issue-emit" id="emit" aria-haspopup="dialog" disabled>Emitir en SANDBOX</button></div>
         </footer>
       </form>
     </section>
@@ -108,5 +108,27 @@
     </section>
   </div>
 </main>
+<dialog id="emitDialog" class="emit-dialog" aria-labelledby="emitDialogTitle" aria-describedby="emitDialogDescription">
+  <form method="dialog">
+    <header class="emit-dialog-header">
+      <div><h2 id="emitDialogTitle">Confirmar emisión</h2><p id="emitDialogDescription">El comprobante se enviará al entorno de pruebas de Hacienda.</p></div>
+      <span class="emit-dialog-environment">SANDBOX</span>
+    </header>
+    <div class="emit-dialog-body">
+      <dl class="emit-dialog-summary">
+        <div><dt>Comprobante</dt><dd id="emitDocumentNumber"></dd><dd id="emitDocumentType" class="emit-document-type"></dd></div>
+        <div class="emit-summary-amount"><dt>Total registrado</dt><dd id="emitDocumentTotal"></dd></div>
+        <div id="emitDocumentDateRow" hidden><dt>Fecha de la transacción</dt><dd id="emitDocumentDate"></dd></div>
+        <div id="emitDocumentPartyRow" hidden><dt id="emitDocumentPartyLabel">Receptor</dt><dd id="emitDocumentParty"></dd></div>
+      </dl>
+      <p id="emitProgress" class="emit-dialog-message" role="status" hidden>Enviando a FacturaenCR…</p>
+      <p id="emitError" class="emit-dialog-message" role="alert" hidden></p>
+    </div>
+    <footer class="emit-dialog-actions">
+      <button id="cancelEmit" type="submit" autofocus>Cancelar</button>
+      <button id="confirmEmit" type="button" class="issue-emit">Confirmar envío</button>
+    </footer>
+  </form>
+</dialog>
 </body>
 </html>

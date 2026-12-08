@@ -7,10 +7,14 @@ test('a finalized invoice links to the fiscal draft, validates it and lists the 
   const {page,baseURL}=await bankBrowserFixture(t);
   await page.addInitScript(()=>localStorage.setItem('nexo_token','synthetic'));
   const calls=[];
-  await page.route('**/api/electronic-invoicing/**',route=>{
+  let finishEmission;
+  const pendingEmission=new Promise(resolve=>{finishEmission=resolve;});
+  t.after(finishEmission);
+  await page.route('**/api/electronic-invoicing/**',async route=>{
     const action=new URL(route.request().url()).pathname.split('/').at(-1);
     const body=route.request().postDataJSON();
     calls.push([action,body]);
+    if(action==='emit')await pendingEmission;
     const responses={
       availability:{enabled:true,id:12},sources:[{id:42,number:'FAC-PRUEBA',date:'2026-12-07'}],
       preview:{
@@ -55,10 +59,36 @@ test('a finalized invoice links to the fiscal draft, validates it and lists the 
   const command=calls.find(([action])=>action==='validate')[1];
   assert.equal(command.payload.codigoActividadReceptor,undefined);
   assert.equal(command.payload.receptor.codigoActividad,'6920.0');
-  page.once('dialog',dialog=>dialog.accept());
-  await page.getByRole('button',{name:'Emitir en SANDBOX'}).click();
+  const emitButton=page.getByRole('button',{name:'Emitir en SANDBOX'});
+  const dialog=page.getByRole('dialog',{name:'Confirmar emisión'});
+  await emitButton.click();
+  await expect(dialog.getByText('FAC-PRUEBA',{exact:true})).toBeVisible();
+  await expect(dialog.getByText('CRC 113,00',{exact:true})).toBeVisible();
+  await expect(dialog.getByText('Cliente de prueba',{exact:true})).toBeVisible();
+  await expect(dialog.getByText('07/12/2026',{exact:true})).toBeVisible();
+  const cancel=dialog.getByRole('button',{name:'Cancelar'});
+  await expect(cancel).toBeFocused();
+  await cancel.click();
+  await expect(dialog).toBeHidden();
+  await expect(emitButton).toBeFocused();
+  assert.equal(calls.filter(([action])=>action==='emit').length,0);
+
+  await emitButton.click();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await emitButton.click();
+  const confirm=dialog.getByRole('button',{name:'Confirmar envío'});
+  await confirm.click();
+  await expect(dialog.getByRole('status')).toHaveText('Enviando a FacturaenCR…');
+  await expect(confirm).toBeDisabled();
+  await expect(cancel).toBeDisabled();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeVisible();
+  finishEmission();
+  await expect(dialog).toBeHidden();
   await expect(page.getByText('En cola en FacturaenCR',{exact:true})).toBeVisible();
   await expect(page.getByRole('button',{name:'XML firmado'})).toBeVisible();
+  assert.equal(calls.filter(([action])=>action==='emit').length,1);
   assert.equal(calls.find(([action])=>action==='emit')[1].token,'synthetic-proof');
 });
 

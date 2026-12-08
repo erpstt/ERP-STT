@@ -532,13 +532,53 @@ $('draft').onsubmit=event=>{
     $('emit').disabled=false;notify('Validación completada. Puede emitir en SANDBOX.');
   });
 };
+const emitDialog=$('emitDialog'), confirmEmit=$('confirmEmit'), cancelEmit=$('cancelEmit');
 $('emit').onclick=()=>{
-  if(!validation||!confirm('¿Enviar este comprobante a Hacienda en SANDBOX?'))return;
+  if(!validation||busy||emitDialog.open)return;
+  const {receptor,emisor}=validation.payload;
+  const party=receptor?.nombre||emisor?.nombre||'';
+  $('emitDocumentNumber').textContent=draft.number;
+  $('emitDocumentType').textContent=types[validation.type][0];
+  $('emitDocumentTotal').textContent=$('sourceTotal').textContent;
+  $('emitDocumentDate').textContent=draft.date?.split('-').reverse().join('/')??'';
+  $('emitDocumentDateRow').hidden=!draft.date;
+  $('emitDocumentPartyLabel').textContent=receptor?.nombre?'Receptor':'Proveedor original';
+  $('emitDocumentParty').textContent=party;
+  $('emitDocumentPartyRow').hidden=!party;
+  $('emitError').hidden=true;
+  $('emitError').textContent='';
+  cancelEmit.textContent='Cancelar';
+  confirmEmit.disabled=false;
+  emitDialog.showModal();
+};
+emitDialog.oncancel=event=>{if(busy)event.preventDefault();};
+emitDialog.onclose=()=>{
+  if(!validation&&!$('emitir').hidden&&!$('draft').hidden)$('draft').querySelector('button[type="submit"]').focus();
+};
+confirmEmit.onclick=()=>{
+  if(!validation||busy||!emitDialog.open)return;
   const input=validation;
-  run($('emit'),async()=>{
+  run(null,async()=>{
     invalidate();
-    const result=await api('emit',input);
+    confirmEmit.disabled=true;
+    cancelEmit.disabled=true;
+    $('emitProgress').hidden=false;
+    let result;
+    try{
+      result=await api('emit',input);
+    }catch(error){
+      $('emitError').hidden=false;
+      $('emitError').textContent=error.message;
+      cancelEmit.textContent='Volver al formulario';
+      return;
+    }finally{
+      $('emitProgress').hidden=true;
+      cancelEmit.disabled=false;
+      if(!result)cancelEmit.focus();
+    }
+    emitDialog.close();
     $('filterType').value=input.type;await showPage('documentos');
+    document.querySelector('[data-page="documentos"]').focus();
     notify('Comprobante recibido en SANDBOX. Consecutivo '+result.consecutivo+'. Consulte el estado de Hacienda.');
   });
 };
