@@ -1,6 +1,7 @@
 import {createHmac, timingSafeEqual} from 'node:crypto';
 import {readFileSync, realpathSync} from 'node:fs';
 import {isAbsolute, join, relative, resolve, sep} from 'node:path';
+import {SaxesParser} from 'saxes';
 import {contract} from './facturaencr-contract.js';
 import {lookupCrTaxpayer,normalizeCrIdentification} from './cr-taxpayer.service.js';
 import {applyCustomerExemptions,exemptionFields,normalizeExemption,validateAppliedExemptions,vatRates} from './facturaencr-exemptions.js';
@@ -9,6 +10,8 @@ import {fechaCostaRica, obtenerSerieBCCR} from '../configuration-catalogs/servic
 
 type ObjectData = Record<string, any>;
 const providerBase = 'https://api.facturaencr.com/v2/efactura';
+const providerFileLimit=15*1024*1024;
+const providerIdPattern=/^\w[\w-]{0,79}$/;
 const documents: Record<string, [string, keyof typeof contract, string]> = {
   '01': ['factura','FacturaRequest','sale'],
   '02': ['nota-debito','NotaDebitoRequest','debit'],
@@ -220,6 +223,27 @@ async function invoiceFiscalExchange(source:ObjectData,payload:ObjectData):Promi
     return {date,rate,source:'Cotización registrada en la transacción'};
   return {date,issue:`Gentia no tiene una cotización de ${source.currency} a CRC para la fecha de emisión ${date}.`};
 }
+function signedIssueDate(xml:string,expectedKey:string):string|undefined {
+  const parser=new SaxesParser({xmlns:true});
+  let depth=0,namespace='',key='',date='';
+  let field:'Clave'|'FechaEmision'|undefined;
+  parser.on('doctype',()=>{throw Error('El XML fiscal contiene una declaración de tipo de documento.');});
+  parser.on('opentag',tag=>{
+    depth++;
+    if(depth===1)namespace=tag.uri;
+    field=depth===2&&tag.uri===namespace&&(tag.local==='Clave'||tag.local==='FechaEmision')?tag.local:undefined;
+  });
+  parser.on('text',text=>{
+    if(field==='Clave')key+=text;
+    if(field==='FechaEmision')date+=text;
+  });
+  parser.on('closetag',()=>{field=undefined;depth--;});
+  parser.write(xml).close();
+  const fiscalDate=date.trim();
+  if(key.trim()===expectedKey&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(fiscalDate)&&
+    Number.isFinite(Date.parse(fiscalDate)))return fiscalDate;
+}
+
 async function creditReferenceIssueDate(company:number,key:string):Promise<string|undefined> {
   if(!/^\d{50}$/.test(key))return;
   try {
@@ -229,10 +253,12 @@ async function creditReferenceIssueDate(company:number,key:string):Promise<strin
     if(!reply.ok)return;
     const original=await reply.json();
     if(original?.clave!==key||original.environment!=='sandbox'||original.status!=='accepted')return;
-    // issueDate is the fiscal FechaEmision reported by FacturaenCR, in UTC or with an offset.
-    if(typeof original.issueDate!=='string'||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/.test(original.issueDate))return;
-    const timestamp=Date.parse(original.issueDate);
-    if(Number.isFinite(timestamp))return new Date(timestamp-6*60*60*1000).toISOString().replace(/(?:\.000)?Z$/,'-06:00');
+    if(typeof original.documentId!=='string'||!providerIdPattern.test(original.documentId))return;
+    const signed=await provider(config,'/documents/'+encodeURIComponent(original.documentId)+'/xml');
+    if(!signed.ok||!(signed.headers.get('content-type')??'').startsWith('application/xml'))return;
+    if(Number(signed.headers.get('content-length'))>providerFileLimit)return;
+    const xml=Buffer.from(await signed.arrayBuffer());
+    if(xml.length<=providerFileLimit)return signedIssueDate(xml.toString('utf8'),key);
   } catch {
     // The user can review and save the draft while the fiscal original is unavailable.
   }
@@ -495,7 +521,7 @@ export async function electronicInvoicing(auth:string,action:string,input:Object
   if(action==='transaction-status')return transactionDocuments(auth,kind,id(input.id));
   if(['status','pdf','xml','xml-respuesta'].includes(action)) {
     const record=await context(auth,'document',kind,undefined,{id:input.id});
-    if(!record||!/^\w[\w-]{0,79}$/.test(record.providerId))fail(404,'Comprobante no disponible.');
+    if(!record||!providerIdPattern.test(record.providerId))fail(404,'Comprobante no disponible.');
     const route='/documents/'+encodeURIComponent(record.providerId);
     const config=requiredCredentials(await credentials(record.sid));
     const reply=await provider(config,route+(action==='status'?'':'/'+action));
@@ -513,7 +539,7 @@ export async function electronicInvoicing(auth:string,action:string,input:Object
     const mime=action==='pdf'?'application/pdf':'application/xml';
     if(!(reply.headers.get('content-type')??'').startsWith(mime))fail(502,'El proveedor devolvió un formato inesperado.');
     const data=Buffer.from(await reply.arrayBuffer());
-    if(data.length>15*1024*1024)fail(502,'El archivo supera el límite de descarga.');
+    if(data.length>providerFileLimit)fail(502,'El archivo supera el límite de descarga.');
     return {mime,data,name:'comprobante-'+String(input.id)+'.'+(action==='pdf'?'pdf':'xml')};
   }
 

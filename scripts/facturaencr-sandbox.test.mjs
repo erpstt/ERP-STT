@@ -64,7 +64,8 @@ test('credit notes restore original fiscal data, including at validation and emi
     draft:{referencia:[{tipoDocumento:'04',numero:originalKey,fechaEmision:'2026-12-08T00:00:00-06:00'}]}};
   const json=(value,status=200)=>new Response(JSON.stringify(value),{status});
   const emissions=[];
-  let originalLookupStatus=200;
+  let signedXmlStatus=200;
+  let signedXmlKey=originalKey;
   globalThis.fetch=async(input,init)=>{
     const url=new URL(input);
     if(url.pathname.endsWith('/gentia_fe_cr_context'))return json(source);
@@ -72,8 +73,17 @@ test('credit notes restore original fiscal data, including at validation and emi
     if(url.pathname.endsWith('/gentia_fe_cr_track'))return json({id:'attempt-credit'});
     if(url.pathname.endsWith('/documents/clave/'+originalKey)){
       assert.equal(init.method,'GET');
-      return json({clave:originalKey,status:'accepted',environment:'sandbox',
-        issueDate:'2026-12-08T18:12:20.000Z',createdAt:'2026-12-09T02:00:00.000Z'},originalLookupStatus);
+      return json({clave:originalKey,documentId:'original-document-id',status:'accepted',environment:'sandbox',
+        issueDate:'2026-12-08T18:12:20.689Z',createdAt:'2026-12-09T02:00:00.000Z'});
+    }
+    if(url.pathname.endsWith('/documents/original-document-id/xml')){
+      assert.equal(init.method,'GET');
+      return new Response(`<TiqueteElectronico xmlns="urn:test:tiquete">
+        <Clave>${signedXmlKey}</Clave>
+        <!-- <FechaEmision>2026-12-08T00:00:00-06:00</FechaEmision> -->
+        <FechaEmision>${originalIssueDate}</FechaEmision>
+        <InformacionReferencia><FechaEmision>2026-12-07T09:00:00-06:00</FechaEmision></InformacionReferencia>
+      </TiqueteElectronico>`,{status:signedXmlStatus,headers:{'Content-Type':'application/xml; charset=utf-8'}});
     }
     if(url.pathname.endsWith('/auth/verify'))return json({ok:true,apiKey:{environment:'sandbox',scopes:['documents:read','documents:write']}});
     if(url.pathname.endsWith('/certificates'))return json({items:[{environment:'sandbox',status:'active',estadoFirma:'usable',notAfter:'2038-01-01',emisor:{numeroIdentificacion:'3101000000'}}]});
@@ -119,7 +129,7 @@ test('credit notes restore original fiscal data, including at validation and emi
   assert.equal(emissions[0].referencia[0].fechaEmision,originalIssueDate);
   assert.equal(emissions[0].referencia[0].razon,'Corrige monto');
 
-  originalLookupStatus=503;
+  signedXmlStatus=503;
   const unavailable=await run('preview');
   assert.match(unavailable.referenceIssue,/fecha y hora del comprobante original/);
   assert.equal(unavailable.payload.referencia[0].fechaEmision,undefined);
@@ -131,7 +141,10 @@ test('credit notes restore original fiscal data, including at validation and emi
   await assert.rejects(()=>run('emit',{payload:edited,token:validated.token,expiry:validated.expiry}),{status:409});
   assert.equal(emissions.length,1);
 
-  originalLookupStatus=200;
+  signedXmlStatus=200;
+  signedXmlKey='9'.repeat(50);
+  assert.equal((await run('validate',{payload:edited})).token,undefined);
+  signedXmlKey=originalKey;
   delete sale.medioPago;
   assert.equal((await run('preview')).payload.medioPago,undefined);
   source.issuedCredit={state:'accepted',consecutivo:'00100001030000000001',payload:emissions[0]};
