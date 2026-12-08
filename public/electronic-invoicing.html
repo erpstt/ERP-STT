@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Facturación electrónica | Gentia</title>
-<link rel="stylesheet" href="/electronic-invoicing.css?v=3">
-<script type="module" src="/electronic-invoicing.js?v=3"></script>
+<link rel="stylesheet" href="/electronic-invoicing.css?v=4">
+<script type="module" src="/electronic-invoicing.js?v=4"></script>
 </head>
 <body>
 <main>
@@ -57,11 +57,45 @@
         <div class="actions"><button class="primary">Guardar ficha fiscal</button></div>
       </form>
     </section>
-    <section id="conexion" hidden>
-      <h2>Conexión de la sociedad activa</h2><p id="companyName"></p>
-      <p>La prueba verifica las credenciales, los permisos de la llave y el certificado del emisor en FacturaenCR.</p>
-      <p>Para usar Supabase Vault, el administrador guarda la llave y el secreto SANDBOX de la sociedad en el almacén privado.</p>
-      <button id="checkConnection" class="primary">Verificar conexión</button><p id="connectionState" role="status"></p>
+    <section id="conexion" class="connection-panel" aria-labelledby="connectionTitle" hidden>
+      <header class="connection-heading">
+        <div>
+          <h2 id="connectionTitle">Conexión con FacturaenCR</h2>
+          <p>Verifica si la sociedad activa puede emitir en el entorno de pruebas.</p>
+        </div>
+        <span class="connection-environment">SANDBOX</span>
+      </header>
+      <div class="connection-layout">
+        <article class="connection-card" aria-labelledby="companyName">
+          <header class="connection-company">
+            <span class="connection-company-mark" aria-hidden="true"></span>
+            <div>
+              <p>Sociedad activa</p>
+              <h3 id="companyName">Cargando sociedad…</h3>
+            </div>
+          </header>
+          <div id="connectionFeedback" class="connection-feedback" data-tone="idle" role="status" aria-atomic="true">
+            <span class="connection-state-mark" aria-hidden="true"></span>
+            <div>
+              <strong id="connectionState">Pendiente de verificación</strong>
+              <p id="connectionDetail" hidden></p>
+            </div>
+          </div>
+          <footer class="connection-actions">
+            <button id="checkConnection" class="primary" type="button" disabled>Verificar conexión</button>
+            <p id="connectionChecked" hidden>Última verificación <time></time></p>
+          </footer>
+        </article>
+        <aside class="connection-checks" aria-labelledby="connectionChecksTitle">
+          <h3 id="connectionChecksTitle">Qué se verifica</h3>
+          <dl>
+            <div><dt>Credenciales</dt><dd>Llave y secreto de FacturaenCR.</dd></div>
+            <div><dt>Permisos</dt><dd>Lectura y emisión de comprobantes.</dd></div>
+            <div><dt>Certificado del emisor</dt><dd>Vigencia y coincidencia con la sociedad.</dd></div>
+          </dl>
+          <p class="connection-vault">El administrador gestiona las credenciales en Supabase Vault.</p>
+        </aside>
+      </div>
     </section>
   </div>
 </main>

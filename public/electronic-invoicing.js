@@ -37,6 +37,20 @@ const exemptionInstitutions={
   '11':'Junta de Protección Social','12':'Aresep','99':'Otra institución'
 };
 let validation=null, records=[], profile={}, draft=null, busy=false, territorialCatalog=null;
+let connectionCompanyId=null;
+const connectionMessages={
+  'SIN CREDENCIALES':['warning','Credenciales pendientes','Configura la llave y el secreto SANDBOX de la sociedad en Supabase Vault.'],
+  'FALTA X-API-KEY':['warning','Falta la llave de API','Guarda el X-API-Key en Supabase Vault.'],
+  'FALTA X-API-SECRET':['warning','Falta el secreto de API','Guarda el X-API-Secret en Supabase Vault.'],
+  'CREDENCIALES INVÁLIDAS':['error','Credenciales inválidas','Comprueba que la llave y el secreto correspondan al mismo par en FacturaenCR.'],
+  'CREDENCIAL AJENA A SANDBOX':['warning','Credencial de otro entorno','Usa una llave de FacturaenCR habilitada para SANDBOX.'],
+  'FALTAN PERMISOS EN FACTURAENCR':['warning','Permisos insuficientes','En FacturaenCR, revisa que la llave tenga permisos de lectura y emisión de documentos.'],
+  'CUENTA DEL PROVEEDOR SUSPENDIDA':['error','Cuenta suspendida en FacturaenCR','Revisa el estado de la cuenta con el proveedor.'],
+  'FALTA CÉDULA DEL EMISOR':['warning','Identificación pendiente','Guarda la cédula del emisor en la ficha fiscal de la sociedad.'],
+  'FALTA CERTIFICADO VIGENTE PARA EL EMISOR':['warning','Certificado pendiente','Comprueba en FacturaenCR la vigencia del certificado SANDBOX y la identificación del emisor.'],
+  'NO SE PUDO VERIFICAR EL CERTIFICADO':['error','Certificado sin verificar','FacturaenCR no pudo confirmar el certificado. Intenta nuevamente.'],
+  'PROVEEDOR NO DISPONIBLE':['error','FacturaenCR no está disponible','Intenta verificar la conexión en unos minutos.']
+};
 function notify(message,error=false){
   $('notice').textContent=message;
   $('notice').hidden=!message;
@@ -317,6 +331,36 @@ function renderCustomerExemptions(){
     list.append(block);
   }
 }
+function renderConnectionFeedback(tone,title,detail='',checked=false){
+  $('connectionFeedback').dataset.tone=tone;
+  $('connectionState').textContent=title;
+  $('connectionDetail').textContent=detail;
+  $('connectionDetail').hidden=!detail;
+  const checkedLabel=$('connectionChecked');
+  checkedLabel.hidden=!checked;
+  if(checked){
+    const now=new Date(), time=checkedLabel.querySelector('time');
+    time.dateTime=now.toISOString();
+    time.textContent=new Intl.DateTimeFormat('es-CR',{dateStyle:'short',timeStyle:'short',timeZone:'America/Costa_Rica'}).format(now);
+  }
+}
+async function loadConnectionCompany(){
+  const button=$('checkConnection');
+  button.disabled=true;
+  try{
+    const company=await api('company');
+    $('companyName').textContent=company.name;
+    if(connectionCompanyId!==company.id){
+      connectionCompanyId=company.id;
+      renderConnectionFeedback('idle','Pendiente de verificación');
+    }
+    button.disabled=false;
+  }catch(error){
+    connectionCompanyId=null;
+    $('companyName').textContent='Sociedad no disponible';
+    renderConnectionFeedback('error','No se pudo cargar la sociedad',error.message);
+  }
+}
 async function showPage(page){
   for(const button of document.querySelectorAll('[data-page]')){
     const selected=button.dataset.page===page;
@@ -326,7 +370,7 @@ async function showPage(page){
   notify('');
   if(page==='documentos')await listDocuments();
   if(page==='fichas')await listProfiles();
-  if(page==='conexion')$('companyName').textContent=(await api('company')).name;
+  if(page==='conexion')await loadConnectionCompany();
 }
 for(const [code,[label]] of Object.entries(types)){
   choose($('documentType'),code,code+' · '+label);choose($('filterType'),code,code+' · '+label);
@@ -414,9 +458,20 @@ $('profileForm').onsubmit=event=>{
   });
 };
 $('checkConnection').onclick=()=>run($('checkConnection'),async()=>{
-  $('connectionState').textContent='Verificando…';
-  try{$('connectionState').textContent=(await api('connection')).state;}
-  catch(error){$('connectionState').textContent='No se pudo verificar la conexión.';throw error;}
+  const button=$('checkConnection');
+  button.textContent='Verificando…';
+  renderConnectionFeedback('loading','Verificando conexión','Consultando a FacturaenCR.');
+  try{
+    const result=await api('connection');
+    const [tone,title,detail]=result?.active===true
+      ? ['success','Conexión activa','La sociedad puede emitir comprobantes en SANDBOX.']
+      : connectionMessages[result?.state]??['error','Conexión sin verificar',result?.state];
+    renderConnectionFeedback(tone,title,detail,true);
+  }catch(error){
+    renderConnectionFeedback('error','No se pudo verificar la conexión',error.message,true);
+  }finally{
+    button.textContent='Verificar conexión';
+  }
 });
 run(null,async()=>{
   await api('availability');

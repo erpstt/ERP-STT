@@ -113,3 +113,50 @@ test('looks up fiscal activities and filters Costa Rica locations by the chosen 
   await expect(page.getByLabel('Cantón',{exact:true})).toHaveValue('');
   await expect(page.getByLabel('Barrio o localidad')).toHaveValue('');
 });
+
+test('connection view presents the active society and accessible verification states on desktop and mobile',async t=>{
+  const {page,baseURL}=await bankBrowserFixture(t);
+  await page.addInitScript(()=>localStorage.setItem('nexo_token','synthetic'));
+  let finishVerification, checks=0;
+  const paused=new Promise(resolve=>{finishVerification=resolve;});
+  t.after(()=>finishVerification());
+  await page.route('**/api/electronic-invoicing/**',async route=>{
+    const action=new URL(route.request().url()).pathname.split('/').at(-1);
+    if(action==='connection'){
+      checks++;
+      await paused;
+      const result=checks===1
+        ? {active:true,environment:'sandbox',state:'ACTIVA EN SANDBOX'}
+        : {active:false,environment:'sandbox',state:'FALTA X-API-SECRET'};
+      return route.fulfill({json:result});
+    }
+    const context={
+      availability:{enabled:true,id:29},
+      company:{id:29,name:'GBS DATA CORPORATION S.A.'}
+    };
+    return route.fulfill({json:context[action]});
+  });
+  await page.goto(baseURL+'/electronic-invoicing.html?page=conexion');
+  const panel=page.getByRole('region',{name:'Conexión con FacturaenCR'});
+  const feedback=panel.getByRole('status');
+  const verify=panel.getByRole('button',{name:'Verificar conexión',exact:true});
+  await expect(panel.getByRole('heading',{name:'GBS DATA CORPORATION S.A.'})).toBeVisible();
+  await expect(feedback.getByText('Pendiente de verificación')).toBeVisible();
+  await verify.click();
+  try{
+    await expect(panel.getByRole('button',{name:'Verificando…'})).toBeDisabled();
+    await expect(feedback.getByText('Verificando conexión')).toBeVisible();
+  }finally{finishVerification();}
+  await expect(feedback).toHaveAttribute('data-tone','success');
+  await expect(feedback.getByText('Conexión activa')).toBeVisible();
+  await expect(panel.locator('time')).toBeVisible();
+  await page.setViewportSize({width:390,height:844});
+  const card=await panel.locator('.connection-card').boundingBox();
+  const details=await panel.locator('.connection-checks').boundingBox();
+  assert.ok(details.y>=card.y+card.height,'Verification details stack below the action on mobile');
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),390);
+  await verify.click();
+  await expect(feedback).toHaveAttribute('data-tone','warning');
+  await expect(feedback.getByText('Falta el secreto de API')).toBeVisible();
+  await expect(feedback.getByText('Guarda el X-API-Secret en Supabase Vault.')).toBeVisible();
+});
