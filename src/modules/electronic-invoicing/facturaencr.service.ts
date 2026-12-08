@@ -430,7 +430,12 @@ export async function electronicInvoicing(auth:string,action:string,input:Object
     const company=await context(auth,'company');
     return connection(await credentials(company.id),company.data?.emisorLegalId??company.identification);
   }
-  if(['sources','list','catalog-status'].includes(action))return context(auth,action,kind);
+  if(action==='sources'){
+    const type=input.type===undefined?undefined:String(input.type);
+    if(type!==undefined&&documents[type]?.[2]!==kind)fail(400,'Tipo de comprobante incompatible con la transacción.');
+    return context(auth,action,kind,undefined,{type});
+  }
+  if(action==='list'||action==='catalog-status')return context(auth,action,kind);
   if(action==='transaction-status')return transactionDocuments(auth,kind,id(input.id));
   if(['status','pdf','xml','xml-respuesta'].includes(action)) {
     const record=await context(auth,'document',kind,undefined,{id:input.id});
@@ -460,10 +465,13 @@ export async function electronicInvoicing(auth:string,action:string,input:Object
   const source=await context(auth,action==='preview'?'source':'emit',kind,id(input.id),{type});
   const previewData={number:source.number,date:source.date,total:source.total,currency:source.currency,
     saleTerms:source.saleTerms,fields:properties(contract[doc[1]])};
-  if(type==='03'&&source.issuedCredit){
-    if(action!=='preview')fail(409,'Esta nota de crédito ya tiene un envío electrónico. Consulte el comprobante.');
-    const {payload,...issuedCredit}=source.issuedCredit;
-    return {...previewData,payload,issuedCredit};
+  const issued=source.issuedDocument??source.issuedCredit;
+  if(issued){
+    if(action!=='preview')fail(409,'La transacción ya tiene un envío electrónico. Consúltelo en Comprobantes.');
+    const {payload,...info}=issued;
+    const issuedType=issued.type??type;
+    const issuedSchema=documents[issuedType]?.[1]??doc[1];
+    return {...previewData,fields:properties(contract[issuedSchema]),payload,issuedDocument:{...info,type:issuedType}};
   }
   if(['credit','debit'].includes(kind))source.originalFiscal=await transactionDocuments(auth,kind,source.id,true);
   const useStoredDraft=action==='preview'&&(type!=='03'||!Object.hasOwn(input,'payload'));

@@ -61,7 +61,7 @@ test('credit notes restore original fiscal data, including at validation and emi
   delete sale.medioPago;
   assert.equal((await run('preview')).payload.medioPago,undefined);
   source.issuedCredit={state:'accepted',consecutivo:'00100001030000000001',payload:emissions[0]};
-  assert.equal((await run('preview')).issuedCredit.state,'accepted');
+  assert.equal((await run('preview')).issuedDocument.state,'accepted');
   assert.deepEqual((await run('preview')).payload,emissions[0]);
   await assert.rejects(()=>run('validate',{payload:edited}),{status:409});
   await assert.rejects(()=>run('draft-save',{payload:edited}),{status:409});
@@ -90,7 +90,14 @@ test('validates a finalized sale, signs the review and emits once in sandbox',as
   globalThis.fetch=async (input,init)=>{
     const url=new URL(input);
     if(url.hostname==='supabase.example.test'){
-      if(url.pathname.endsWith('/gentia_fe_cr_context'))return json(source);
+      if(url.pathname.endsWith('/gentia_fe_cr_context')){
+        const request=JSON.parse(init.body);
+        if(request.p_action==='sources'){
+          assert.equal(request.p_data.type,'01');
+          return json([]);
+        }
+        return json(source);
+      }
       const body=JSON.parse(init.body);tracking.push(body.p_action);
       return json(body.p_action==='reserve'?posts?null:{id:'attempt-1'}:{id:'attempt-1'});
     }
@@ -115,6 +122,8 @@ test('validates a finalized sale, signs the review and emits once in sandbox',as
     throw Error('Unexpected request: '+url.pathname);
   };
   const input={kind:'sale',type:'01',id:9};
+  assert.deepEqual(await electronicInvoicing(auth,'sources',input),[]);
+  await assert.rejects(()=>electronicInvoicing(auth,'sources',{kind:'sale',type:'03'}),{status:400});
   source.draft={condicionVenta:'01',codigoActividadReceptor:'6201.0',receptor:{correoElectronico:'fiscal@example.test'},detalle:[{cantidad:1,precioUnitario:100,detalle:'Servicio de ejemplo',codigoCabys:'8314300000000',unidadMedida:'Sp'}]};
   const reopened=await electronicInvoicing(auth,'preview',input);
   assert.deepEqual(reopened.payload.detalle[0].impuesto,[{codigo:'01',codigoTarifa:'08',tarifa:13,monto:13}]);
@@ -172,6 +181,15 @@ test('validates a finalized sale, signs the review and emits once in sandbox',as
   source.lines[0].impuestoERP=8;
   source.party.exoneraciones[0].vigenciaHasta='2026-01-02';
   assert.match((await electronicInvoicing(auth,'validate',{...input,payload:exemptPayload})).issues.join(),/no corresponde a la línea o a la fecha/);
+
+  source.issuedDocument={type:'01',state:'accepted',consecutivo:'00100001010000000001',payload};
+  const issued=await electronicInvoicing(auth,'preview',{...input,type:'04'});
+  assert.deepEqual(issued.issuedDocument,{type:'01',state:'accepted',consecutivo:'00100001010000000001'});
+  assert.deepEqual(issued.payload,payload);
+  for(const action of ['draft-save','validate','emit']){
+    await assert.rejects(()=>electronicInvoicing(auth,action,{...input,payload,...validation}),{status:409});
+  }
+  assert.equal(posts,1);
 });
 
 test('invoice FX uses the issuance date and ignores editable and historic draft rates',async t=>{

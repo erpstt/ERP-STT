@@ -24,7 +24,7 @@ test('credit note protects sourced fields and describes the reference reason',as
     const action=new URL(route.request().url()).pathname.split('/').at(-1);
     const responses={availability:{enabled:true,id:29},sources:[{id:72,number:'NC-PRUEBA',date:draft.date}],preview:draft};
     if(action==='preview'&&issued){
-      return route.fulfill({json:{...draft,issuedCredit:{state:'accepted',consecutivo:'00100001030000000001'},
+      return route.fulfill({json:{...draft,issuedDocument:{type:'03',state:'accepted',consecutivo:'00100001030000000001'},
         payload:{...draft.payload,referencia:[{...draft.payload.referencia[0],codigo:'01',razon:'Anulación de la venta'}]}}});
     }
     return route.fulfill({json:responses[action]});
@@ -55,20 +55,59 @@ test('credit note protects sourced fields and describes the reference reason',as
   await expect(page.getByRole('button',{name:'Validar comprobante'})).toBeHidden();
 });
 
+test('accepted invoices stay out of the selector and open as read-only by ID',async t=>{
+  const {page,baseURL}=await bankBrowserFixture(t);
+  await page.addInitScript(()=>localStorage.setItem('nexo_token','synthetic'));
+  const accepted={id:780,number:'FAC-ACEPTADA',date:'2026-12-07'};
+  const pending={id:781,number:'FAC-PENDIENTE',date:'2026-12-08'};
+  const calls=[];
+  await page.route('**/api/electronic-invoicing/**',route=>{
+    const action=new URL(route.request().url()).pathname.split('/').at(-1);
+    const body=route.request().postDataJSON();
+    calls.push([action,body]);
+    const record=String(body?.id)==='780'?accepted:pending;
+    const responses={availability:{enabled:true,id:29},sources:[pending],preview:{
+      ...record,total:113,currency:'CRC',payload:{condicionVenta:'01',medioPago:['04']},
+      fields:{condicionVenta:{enum:['01','02']},medioPago:{}},
+      ...(record===accepted?{issuedDocument:{type:'01',state:'accepted',consecutivo:'00100001010000000001'}}:{})
+    },validate:{issues:[],expiry:Date.now()+10000,token:'synthetic-proof'}};
+    return route.fulfill({json:responses[action]});
+  });
+
+  await page.goto(baseURL+'/electronic-invoicing.html?type=01&id=780');
+  const selector=page.getByLabel('Transacción finalizada');
+  await expect(page.getByText('Aceptado por Hacienda · 00100001010000000001')).toBeVisible();
+  await expect(selector.locator('option[value="780"]')).toHaveCount(0);
+  await expect(selector.locator('option[value="781"]')).toHaveCount(1);
+  await expect(page.getByRole('button',{name:'Validar comprobante'})).toBeHidden();
+  await expect(page.getByRole('button',{name:'Emitir en SANDBOX'})).toBeHidden();
+  await expect(page.getByLabel('Condición de venta',{exact:true})).toBeDisabled();
+  assert.deepEqual(calls.find(([action])=>action==='sources')[1],{kind:'sale',type:'01'});
+
+  await selector.selectOption('781');
+  await page.getByRole('button',{name:'Cargar transacción'}).click();
+  await expect(page.getByRole('heading',{name:'FAC-PENDIENTE'})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Emitir en SANDBOX'})).toBeDisabled();
+  await page.getByRole('button',{name:'Validar comprobante'}).click();
+  await expect(page.getByRole('button',{name:'Emitir en SANDBOX'})).toBeEnabled();
+  assert.equal(calls.filter(([action])=>action==='validate').length,1);
+});
+
 test('a finalized invoice links to the fiscal draft, validates it and lists the sandbox document',async t=>{
   const {page,baseURL}=await bankBrowserFixture(t);
   await page.addInitScript(()=>localStorage.setItem('nexo_token','synthetic'));
   const calls=[];
   let finishEmission;
+  let sent=false;
   const pendingEmission=new Promise(resolve=>{finishEmission=resolve;});
   t.after(finishEmission);
   await page.route('**/api/electronic-invoicing/**',async route=>{
     const action=new URL(route.request().url()).pathname.split('/').at(-1);
     const body=route.request().postDataJSON();
     calls.push([action,body]);
-    if(action==='emit')await pendingEmission;
+    if(action==='emit'){await pendingEmission;sent=true;}
     const responses={
-      availability:{enabled:true,id:12},sources:[{id:42,number:'FAC-PRUEBA',date:'2026-12-07'}],
+      availability:{enabled:true,id:12},sources:sent?[]:[{id:42,number:'FAC-PRUEBA',date:'2026-12-07'}],
       preview:{
         number:'FAC-PRUEBA',date:'2026-12-07',total:113,currency:'CRC',saleTerms:{name:'Neto 30',days:30},
         fiscalExchange:{date:'2026-12-07',rate:1,source:'Moneda del comprobante (CRC)'},
@@ -142,6 +181,9 @@ test('a finalized invoice links to the fiscal draft, validates it and lists the 
   await expect(page.getByRole('button',{name:'XML firmado'})).toBeVisible();
   assert.equal(calls.filter(([action])=>action==='emit').length,1);
   assert.equal(calls.find(([action])=>action==='emit')[1].token,'synthetic-proof');
+  await page.getByRole('button',{name:'Validar y emitir',exact:true}).click();
+  await expect(page.getByLabel('Transacción finalizada').locator('option')).toHaveText('No hay transacciones pendientes de emisión');
+  await expect(page.getByLabel('ID interno de Gentia')).toHaveValue('');
 });
 
 test('records customer authorizations and shows Hacienda status on the source invoice',async t=>{

@@ -197,7 +197,7 @@ function renderCreditPayments(container,value,makeField,locked){
     other.parentElement.hidden=method.tipo!=='99';
     if(methods.length>1||method.monto!==undefined)
       makeField(container,prefix+'.monto','Importe del medio de pago'+suffix,method.monto,next=>update('monto',next),{type:'number'});
-    if(!method.tipo&&!draft.issuedCredit){
+    if(!method.tipo&&!draft.issuedDocument){
       const hint=node('small','La factura original no tiene un medio de pago registrado.');
       hint.className='issue-rate-help';hint.id='creditPaymentHelp';
       selector.setAttribute('aria-describedby',hint.id);selector.parentElement.append(hint);
@@ -211,7 +211,7 @@ function draftFields(value){
   const type=draft.type;
   const locked=new Set(draft.lockedFields??[]);
   const documentField=(container,name,label,initial,change,rule={})=>
-    field(container,name,label,initial,change,{...rule,locked:Boolean(draft.issuedCredit)||locked.has(name)||rule.locked});
+    field(container,name,label,initial,change,{...rule,locked:Boolean(draft.issuedDocument)||locked.has(name)||rule.locked});
   const setValue=(name,next)=>fieldChange(p=>next===undefined?delete p[name]:p[name]=next);
   const labels={
     condicionVenta:'Condición de venta',condicionVentaOtros:'Otra condición de venta',plazoCredito:'Plazo de crédito en días',
@@ -307,7 +307,7 @@ function draftFields(value){
       const isReasonCode=type==='03'&&key==='codigo';
       const docTypes=Object.fromEntries(Object.entries(types).map(([code,[name]])=>[code,name]));
       const rule=isReasonCode?{enum:Object.keys(referenceCodeNames),labels:codeLabels(referenceCodeNames),required:true}
-        :type==='03'&&key==='tipoDocumento'&&firstReference?.tipoDocumento&&(draft.issuedCredit||locked.has('referencia.0.tipoDocumento'))
+        :type==='03'&&key==='tipoDocumento'&&firstReference?.tipoDocumento&&(draft.issuedDocument||locked.has('referencia.0.tipoDocumento'))
           ?{enum:[firstReference.tipoDocumento],labels:codeLabels({...docTypes,'19':'Factura de exportación','20':'Recibo de pago'})}
           :{};
       const control=documentField(reference,'referencia.0.'+key,label,firstReference?.[key],next=>{
@@ -347,13 +347,17 @@ function draftFields(value){
     }
   });
 }
+function removeSourceOption(id){
+  const source=$('source');
+  [...source.options].find(option=>option.value===String(id))?.remove();
+  if(source.options.length===1)source.options[0].textContent='No hay transacciones pendientes de emisión';
+}
 async function listSources(){
-  invalidate();draft=null;$('draft').hidden=true;
-  const kind=sourceKind();
-  const values=await api('sources',{kind});
-  if(kind!==sourceKind())return;
+  const type=typeOf(),kind=sourceKind();
+  const values=await api('sources',{kind,type});
+  if(type!==typeOf())return;
   $('source').replaceChildren();
-  choose($('source'),'','Seleccione una transacción');
+  choose($('source'),'',values.length?'Seleccione una transacción pendiente':'No hay transacciones pendientes de emisión');
   for(const row of values)choose($('source'),row.id,row.number+' · '+row.date);
   if(values.some(row=>String(row.id)===$('sourceId').value))$('source').value=$('sourceId').value;
 }
@@ -363,18 +367,20 @@ async function loadDraft(additionalPayload){
   if(additionalPayload===undefined)$('draft').hidden=true;
   const result=await api('preview',{kind,type,id,...(additionalPayload===undefined?{}:{payload:additionalPayload})});
   if(kind!==sourceKind()||type!==typeOf()||id!==$('sourceId').value)return;
-  draft={...result,kind,type,id};
+  const documentType=result.issuedDocument?.type??type;
+  draft={...result,kind,type:documentType,id};
   $('sourceTitle').textContent=result.number;
-  $('sourceMeta').textContent=[types[type][0],result.date,result.saleTerms?.name].filter(Boolean).join(' · ');
+  $('sourceMeta').textContent=[types[documentType][0],result.date,result.saleTerms?.name].filter(Boolean).join(' · ');
   $('sourceTotal').textContent=result.currency+' '+Number(result.total).toLocaleString('es-CR',{minimumFractionDigits:2,maximumFractionDigits:2});
   $('payload').value=JSON.stringify(result.payload,null,2);
-  $('payload').readOnly=type==='03';
-  $('creditSupplement').hidden=type!=='03'||Boolean(result.issuedCredit);
+  $('payload').readOnly=type==='03'||Boolean(result.issuedDocument);
+  $('creditSupplement').hidden=type!=='03'||Boolean(result.issuedDocument);
   $('creditSupplementData').value='';
-  $('issueActions').hidden=Boolean(result.issuedCredit);
-  $('creditFiscalStatus').hidden=!result.issuedCredit;
-  $('creditFiscalStatus').textContent=result.issuedCredit
-    ?[fiscalStatus(result.issuedCredit),result.issuedCredit.consecutivo].filter(Boolean).join(' · '):'';
+  $('issueActions').hidden=Boolean(result.issuedDocument);
+  $('issuedFiscalStatus').hidden=!result.issuedDocument;
+  $('issuedFiscalStatus').textContent=result.issuedDocument
+    ?[fiscalStatus(result.issuedDocument),result.issuedDocument.consecutivo].filter(Boolean).join(' · '):'';
+  if(result.issuedDocument)removeSourceOption(id);
   const issues=[...(result.exemptionIssues??[])];
   if(result.fiscalExchange?.issue)issues.push(result.fiscalExchange.issue);
   $('issues').replaceChildren(...issues.map(issue=>node('li',issue)));
@@ -579,6 +585,7 @@ async function showPage(page){
     $(button.dataset.page).hidden=!selected;
   }
   notify('');
+  if(page==='emitir')await listSources();
   if(page==='documentos')await listDocuments();
   if(page==='fichas')await listProfiles();
   if(page==='conexion')await loadConnectionCompany();
@@ -598,6 +605,7 @@ $('documentType').onchange=()=>{
   if(kind!==previousKind)$('sourceId').value='';
   previousKind=kind;
   invalidate();
+  draft=null;
   $('draft').hidden=true;
   run(null,listSources);
 };
@@ -605,7 +613,7 @@ $('source').onchange=()=>{$('sourceId').value=$('source').value;$('draft').hidde
 $('sourceId').oninput=()=>{$('draft').hidden=true;invalidate();};
 $('loadSource').onclick=()=>run($('loadSource'),()=>loadDraft());
 $('applyCreditSupplement').onclick=()=>run($('applyCreditSupplement'),()=>{
-  if(draft?.type!=='03'||draft.issuedCredit)return;
+  if(draft?.type!=='03'||draft.issuedDocument)return;
   let addition;
   try{addition=JSON.parse($('creditSupplementData').value);}
   catch{throw Error('Ingrese un objeto JSON válido para los datos adicionales.');}
@@ -614,10 +622,14 @@ $('applyCreditSupplement').onclick=()=>run($('applyCreditSupplement'),()=>{
 });
 $('payload').oninput=invalidate;
 $('payload').onchange=()=>{try{draftFields(payload());}catch{notify('Revise la estructura de los datos adicionales.',true);}};
-$('saveDraft').onclick=()=>run($('saveDraft'),async()=>{await api('draft-save',{kind:draft.kind,type:draft.type,id:draft.id,payload:payload()});notify('Datos fiscales guardados.');});
+$('saveDraft').onclick=()=>run($('saveDraft'),async()=>{
+  if(!draft||draft.issuedDocument)return;
+  await api('draft-save',{kind:draft.kind,type:draft.type,id:draft.id,payload:payload()});
+  notify('Datos fiscales guardados.');
+});
 $('draft').onsubmit=event=>{
   event.preventDefault();invalidate();
-  if(draft?.issuedCredit)return;
+  if(!draft||draft.issuedDocument)return;
   run(event.submitter,async()=>{
     let values=payload();
     const snapshot=JSON.stringify(values);
@@ -687,6 +699,10 @@ confirmEmit.onclick=()=>{
       cancelEmit.disabled=false;
       if(!result)cancelEmit.focus();
     }
+    removeSourceOption(input.id);
+    $('sourceId').value='';
+    $('draft').hidden=true;
+    draft=null;
     emitDialog.close();
     $('filterType').value=input.type;await showPage('documentos');
     document.querySelector('[data-page="documentos"]').focus();

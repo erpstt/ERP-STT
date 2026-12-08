@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Facturación electrónica | Gentia</title>
 <link rel="stylesheet" href="/electronic-invoicing.css?v=20261208-credit-prefill">
-<script type="module" src="/electronic-invoicing.js?v=20261208-credit-prefill"></script>
+<script type="module" src="/electronic-invoicing.js?v=20261208-pending-only"></script>
 </head>
 <body>
 <main>
@@ -33,7 +33,7 @@
           <div><h2 id="sourceTitle"></h2><p id="sourceMeta"></p></div>
           <div class="issue-summary-total"><span>Total de la transacción</span><strong id="sourceTotal"></strong></div>
         </header>
-        <p id="creditFiscalStatus" class="issue-fiscal-status" hidden></p>
+        <p id="issuedFiscalStatus" class="issue-fiscal-status" hidden></p>
         <div id="documentFields" class="issue-document-fields"></div>
         <details id="advanced"><summary>Detalle y campos adicionales</summary>
           <label>Datos fiscales enviados al proveedor<textarea id="payload" rows="14" spellcheck="false"></textarea></label>
