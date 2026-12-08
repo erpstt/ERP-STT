@@ -14,14 +14,37 @@ test('maestros de inventario: edición de empresas para productos y controles de
  await page.getByText(caption,{exact:true}).waitFor();assert.equal(await page.locator('.icon-action.delete:visible').count(),0);assert.equal(await page.locator('.icon-action.edit:visible').count(),slug==='product-subsidiaries'?0:1);if(slug==='product-subsidiaries')assert.equal(await page.locator('.new-record:visible').count(),0);const added=calls.slice(before);assert.ok(added.some(c=>c.path==='/api/inventory/master-options'));assert.ok(added.every(c=>c.path==='/api/inventory/master-options'||c.path===`/api/${slug==='locations'?'organization':'inventory'}/${slug}`));
  const count=calls.length;const error=await page.evaluate(async()=>{const vm=document.getElementById('app').__vue_app__._container._vnode.component.proxy;vm.recordDialog={open:false,mode:'form',id:1,values:{},label:''};await vm.submitRecord();return vm.dialogError;});assert.match(error,/central/);assert.equal(calls.length,count);
  if(slug==='products'){
+  await page.evaluate(()=>{
+   document.getElementById('app').__vue_app__._container._vnode.component.proxy.electronicCompany=1;
+  });
   await page.locator('.icon-action.edit:visible').click();
+  const editor=page.getByRole('dialog',{name:'Editar producto'});
+  const fields=editor.locator('.product-editor-fields');
+  const companies=editor.locator('.product-editor-companies');
+  const save=editor.getByRole('button',{name:'Guardar cambios'});
+  const fieldBox=await fields.boundingBox();
+  const companyBox=await companies.boundingBox();
+  assert.ok((await editor.boundingBox()).width>=1000);
+  assert.ok(fieldBox.x+fieldBox.width<companyBox.x);
+  const fiscal=editor.locator('.record-fiscal-profile');
+  assert.equal(await fiscal.getAttribute('open'),null);
+  await fiscal.getByText('Ficha fiscal CR').click();
+  assert.match(await fiscal.locator('iframe').getAttribute('src'),/entity=product&entityId=2&embedded=1/);
+  await fiscal.getByText('Ficha fiscal CR').click();
+  assert.equal(await editor.locator('.product-editor-details details[open]').count(),0);
+
   assert.ok(await page.getByRole('checkbox',{name:'Synthetic company',exact:true}).isChecked());
   await page.getByRole('checkbox',{name:'Second company',exact:true}).check();
-  await page.evaluate(async()=>{
-   const vm=document.getElementById('app').__vue_app__._container._vnode.component.proxy;
-   vm.recordDialog.values.display_name='Updated synthetic';
-   await vm.submitRecord();
-  });
+  await page.setViewportSize({width:390,height:720});
+  const mobileFieldBox=await fields.boundingBox();
+  assert.ok(mobileFieldBox.y+mobileFieldBox.height<(await companies.boundingBox()).y);
+  const mobileSaveBox=await save.boundingBox();
+  assert.ok(mobileSaveBox.y+mobileSaveBox.height<=720);
+  assert.ok(await editor.evaluate(node=>node.scrollWidth<=node.clientWidth));
+  await editor.getByRole('textbox',{name:/^Nombre/}).fill('Updated synthetic');
+  await save.click();
+  await editor.waitFor({state:'hidden'});
+  await page.setViewportSize({width:1900,height:1400});
   const write=calls.filter(c=>c.method==='PATCH').at(-1);
   assert.ok(write);
   assert.equal(write.payload.item_code,undefined);

@@ -3,7 +3,7 @@ import {collectionsUserName,collectionsUserOptions} from './collections-user-pic
 import {emptyInvoiceFilters,invoiceFilterError,filterInvoiceRows,invoiceEntityOptions,invoiceExportRows} from './invoice-catalog-tools.js?v=20261124-1';
 import {paginationWindow} from './pagination-window.js?v=20261110-list-pagination';
 import {bankContext} from './bank-ui.js?v=20261105-banking-functional';
-import {render} from '/generated/index-render.js?v=20261207-product-companies';
+import {render} from '/generated/index-render.js?v=20261207-product-editor';
 import {safeNavigationUrl,safeImageUrl,configureImage} from './html-safety.js?v=20261102-a03-media';
 import {csvCell as protectedCsvCell} from '/spreadsheet-safety.js?v=20261102-a03-spreadsheet';
 import { createApp } from "/assets/vue.js?v=20261102-a03-csp";
@@ -341,6 +341,14 @@ const app = createApp({render,
     activeCatalog() { const moduleRoot={Ventas:'sales',Compras:'purchasing'}[this.currentModule];const catalog=this.catalogs.find(item=>item.title===this.currentSection&&(!moduleRoot||(item.apiRoot??'core')===moduleRoot))??null;if(!catalog||!this.recordDialog.open||this.recordDialog.mode==='delete')return catalog;return{...catalog,fields:catalog.fields.filter(field=>!field.visibleWhen||this.fieldVisible(field)).map(field=>({...field,required:field.required||Boolean(field.requiredWhen&&field.requiredWhen.values.includes(this.recordDialog.values[field.requiredWhen.key]))}))}; },
     tableFields() { const fields=(this.activeCatalog?.fields??[]).filter(field=>field.showInTable!==false);return this.activeCatalog?.slug==='invoices'?[...fields,{key:'voided_at',label:'Estado',type:'text'}]:fields; },
     formFields(){const fields=(this.activeCatalog?.fields??[]).filter(field=>!field.hiddenForm&&(!field.createOnly||!this.recordDialog.id)&&(!this.isEntitySectioned()||!this.isEntityBankAccountField(field.key)));if(this.isEntitySectioned())return fields.sort((a,b)=>a.key==='payment_beneficiary_name'?-1:b.key==='payment_beneficiary_name'?1:0);if(this.activeCatalog?.slug!=='accounting-periods')return fields;return this.recordDialog.id?fields.filter(field=>field.key!=='subsidiary_ids'):fields.filter(field=>['fiscal_year_id','subsidiary_ids'].includes(field.key));},
+    productEditor(){return this.activeCatalog?.slug==='products'&&this.recordDialog.mode==='form'&&Boolean(this.recordDialog.id);},
+    recordFormGroups(){
+      if(!this.productEditor)return [{id:'fields',fields:this.formFields}];
+      return [
+        {id:'fields',fields:this.formFields.filter(field=>field.key!=='subsidiary_ids')},
+        {id:'companies',fields:this.formFields.filter(field=>field.key==='subsidiary_ids')}
+      ];
+    },
     exchangeRateActions(){const actions=[{country:'Argentina',code:'AR',currency:'ARS',endpoint:'ar'},{country:'Colombia',code:'CO',currency:'COP',endpoint:'co'},{country:'Costa Rica',code:'CR',currency:'CRC',endpoint:'cr'},{country:'Guatemala',code:'GT',currency:'GTQ',endpoint:'gt'},{country:'Jamaica',code:'JM',currency:'JMD',endpoint:'jm'},{country:'Nicaragua',code:'NI',currency:'NIO',endpoint:'ni'},{country:'Perú',code:'PE',currency:'PEN',endpoint:'pe'},{country:'República Dominicana',code:'RD',currency:'DOP',endpoint:'rd'}];return this.activeCatalog?.rateCatalog?actions.filter(action=>(this.activeCatalog.sourceCurrencies||[]).includes(action.currency)):[];},
     organizationCatalogExportEnabled(){return this.currentModule==='Organización'&&this.activeCatalog?.apiRoot==='organization';},
     invoiceCatalogSortingEnabled(){return(this.currentModule==='Ventas'&&this.activeCatalog?.slug==='invoices')||(this.currentModule==='Compras'&&this.activeCatalog?.slug==='supplier-invoices');},
