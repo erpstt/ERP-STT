@@ -53,20 +53,28 @@ test('credit notes restore original fiscal data, including at validation and emi
   t.after(()=>{globalThis.fetch=previousFetch;for(const key of Object.keys(env))delete process.env[key];});
 
   const originalKey='506'+'1'.repeat(47);
+  const originalIssueDate='2026-12-08T12:12:20-06:00';
   const sale={condicionVenta:'02',plazoCredito:'30',medioPago:[{tipo:'04',monto:200},{tipo:'02',monto:26}],
-    fechaEmision:'2026-12-07T09:30:00-06:00',total:226};
+    total:226};
   const source={id:72,revision:'101',actor:4,kind:'credit',number:'NC-TEST',subsidiary_id:24,date:'2026-12-08',
     total:113,currency:'CRC',functionalCurrency:'CRC',company:{emisorLegalId:'3101000000',codigoActividad:'6201.0'},
     party:{nombre:'Cliente original',tipoIdentificacion:'02',numeroIdentificacion:'3101000001'},
     lines:[{cantidad:1,precioUnitario:100,detalle:'Servicio',tarifa:13,impuestoERP:13,producto:{codigoCabys:'8314300000000',unidadMedida:'Sp'},impuesto:{codigo:'01',codigoTarifa:'08'}}],
-    related:[{type:'01',date:'2026-12-07',key:originalKey,originalSale:sale}]};
+    related:[{type:'04',date:'2026-12-08',key:originalKey,originalSale:sale}],
+    draft:{referencia:[{tipoDocumento:'04',numero:originalKey,fechaEmision:'2026-12-08T00:00:00-06:00'}]}};
   const json=(value,status=200)=>new Response(JSON.stringify(value),{status});
   const emissions=[];
+  let originalLookupStatus=200;
   globalThis.fetch=async(input,init)=>{
     const url=new URL(input);
     if(url.pathname.endsWith('/gentia_fe_cr_context'))return json(source);
     if(url.pathname.endsWith('/gentia_fe_cr_transaction_documents'))return json({detalle:[]});
     if(url.pathname.endsWith('/gentia_fe_cr_track'))return json({id:'attempt-credit'});
+    if(url.pathname.endsWith('/documents/clave/'+originalKey)){
+      assert.equal(init.method,'GET');
+      return json({clave:originalKey,status:'accepted',environment:'sandbox',
+        issueDate:'2026-12-08T18:12:20.000Z',createdAt:'2026-12-09T02:00:00.000Z'},originalLookupStatus);
+    }
     if(url.pathname.endsWith('/auth/verify'))return json({ok:true,apiKey:{environment:'sandbox',scopes:['documents:read','documents:write']}});
     if(url.pathname.endsWith('/certificates'))return json({items:[{environment:'sandbox',status:'active',estadoFirma:'usable',notAfter:'2038-01-01',emisor:{numeroIdentificacion:'3101000000'}}]});
     if(url.pathname.endsWith('/catalogs/cabys'))return json({items:[{codigo:'8314300000000'}]});
@@ -81,6 +89,8 @@ test('credit notes restore original fiscal data, including at validation and emi
   assert.equal(preview.payload.condicionVenta,'02');
   assert.equal(preview.payload.plazoCredito,'30');
   assert.deepEqual(preview.payload.medioPago,[{tipo:'04'},{tipo:'02'}]);
+  assert.equal(preview.payload.referencia[0].fechaEmision,originalIssueDate);
+  assert.ok(preview.lockedFields.includes('referencia.0.fechaEmision'));
   assert.equal(preview.payload.referencia[0].codigo,undefined);
   assert.equal(preview.referenceCodeNames['02'],'Corrige monto');
   assert.ok(preview.lockedFields.includes('medioPago.0.tipo'));
@@ -100,14 +110,28 @@ test('credit notes restore original fiscal data, including at validation and emi
   assert.equal(validated.payload.receptor.nombre,'Cliente original');
   assert.equal(validated.payload.detalle[0].precioUnitario,100);
   assert.equal(validated.payload.referencia[0].numero,originalKey);
-  assert.equal(validated.payload.referencia[0].fechaEmision,sale.fechaEmision);
+  assert.equal(validated.payload.referencia[0].fechaEmision,originalIssueDate);
   assert.equal(validated.payload.referencia[0].codigo,'02');
   assert.equal(validated.payload.referencia[0].razon,'Corrige monto');
   await run('emit',{payload:edited,token:validated.token,expiry:validated.expiry});
   assert.deepEqual(emissions[0].medioPago,[{tipo:'04',monto:90},{tipo:'02',monto:23}]);
   assert.equal(emissions[0].condicionVenta,'02');
+  assert.equal(emissions[0].referencia[0].fechaEmision,originalIssueDate);
   assert.equal(emissions[0].referencia[0].razon,'Corrige monto');
 
+  originalLookupStatus=503;
+  const unavailable=await run('preview');
+  assert.match(unavailable.referenceIssue,/fecha y hora del comprobante original/);
+  assert.equal(unavailable.payload.referencia[0].fechaEmision,undefined);
+  assert.ok(unavailable.lockedFields.includes('referencia.0.fechaEmision'));
+  const blocked=await run('validate',{payload:edited});
+  assert.equal(blocked.payload.referencia[0].fechaEmision,undefined);
+  assert.equal(blocked.token,undefined);
+  assert.deepEqual(blocked.issues,[unavailable.referenceIssue]);
+  await assert.rejects(()=>run('emit',{payload:edited,token:validated.token,expiry:validated.expiry}),{status:409});
+  assert.equal(emissions.length,1);
+
+  originalLookupStatus=200;
   delete sale.medioPago;
   assert.equal((await run('preview')).payload.medioPago,undefined);
   source.issuedCredit={state:'accepted',consecutivo:'00100001030000000001',payload:emissions[0]};

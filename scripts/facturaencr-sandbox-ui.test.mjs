@@ -37,7 +37,7 @@ test('credit note protects sourced fields and describes the reference reason',as
     number:'NC-PRUEBA',date:'2026-12-08',total:113,currency:'CRC',
     payload:{condicionVenta:'02',plazoCredito:'30',medioPago:['04'],
       receptor:{tipoIdentificacion:'02',numeroIdentificacion:'3101000001',nombre:'Cliente de prueba'},
-      referencia:[{tipoDocumento:'01',numero:'506'+'1'.repeat(47),fechaEmision:'2026-12-07T10:00:00-06:00'}],
+      referencia:[{tipoDocumento:'04',numero:'506'+'1'.repeat(47),fechaEmision:'2026-12-08T12:12:20-06:00'}],
       detalle:[{detalle:'Servicio',codigoCabys:'8314300000000',unidadMedida:'Sp',impuesto:[{codigo:'01',codigoTarifa:'08',tarifa:13,monto:13}]}]},
     fields:{condicionVenta:{enum:['01','02','99']},plazoCredito:{},medioPago:{},receptor:{}},
     referenceCodeNames:{'01':'Anula documento de referencia','02':'Corrige monto','06':'Devolución de mercancía','99':'Otro motivo'},
@@ -47,12 +47,17 @@ test('credit note protects sourced fields and describes the reference reason',as
       'detalle.0.impuesto.0.tarifa','detalle.0.impuesto.0.monto']
   };
   let issued=false;
+  let originalUnavailable=false;
   await page.route('**/api/electronic-invoicing/**',route=>{
     const action=new URL(route.request().url()).pathname.split('/').at(-1);
     const responses={availability:{enabled:true,id:29},sources:[{id:72,number:'NC-PRUEBA',date:draft.date}],preview:draft};
     if(action==='preview'&&issued){
       return route.fulfill({json:{...draft,issuedDocument:{type:'03',state:'accepted',consecutivo:'00100001030000000001'},
         payload:{...draft.payload,referencia:[{...draft.payload.referencia[0],codigo:'01',razon:'Anulación de la venta'}]}}});
+    }
+    if(action==='preview'&&originalUnavailable){
+      return route.fulfill({json:{...draft,referenceIssue:'No se pudo verificar la fecha y hora del comprobante original.',
+        payload:{...draft.payload,referencia:[{...draft.payload.referencia[0],fechaEmision:undefined}]}}});
     }
     return route.fulfill({json:responses[action]});
   });
@@ -64,6 +69,9 @@ test('credit note protects sourced fields and describes the reference reason',as
   await expect(page.getByLabel('Medio de pago',{exact:true})).toBeDisabled();
   await expect(page.getByLabel('Plazo de crédito en días')).not.toBeEditable();
   await expect(page.getByLabel('Clave o número del comprobante original')).not.toBeEditable();
+  const referenceDate=page.getByLabel('Fecha y hora del original',{exact:true});
+  await expect(referenceDate).toHaveValue('2026-12-08T12:12:20-06:00');
+  await expect(referenceDate).not.toBeEditable();
   await expect(page.getByLabel('CABYS',{exact:true})).not.toBeEditable();
   await expect(page.getByLabel('Importe del impuesto')).not.toBeEditable();
   const code=page.getByLabel('Código de referencia',{exact:true});
@@ -83,6 +91,13 @@ test('credit note protects sourced fields and describes the reference reason',as
   await expect(reason).toHaveValue('Ajuste acordado');
   await page.getByText('Detalle y campos adicionales',{exact:true}).click();
   await expect(page.getByLabel('Datos fiscales enviados al proveedor')).not.toBeEditable();
+
+  originalUnavailable=true;
+  await page.reload();
+  await expect(page.locator('#issues')).toContainText('No se pudo verificar la fecha y hora del comprobante original.');
+  await expect(referenceDate).toHaveValue('');
+  await expect(referenceDate).not.toBeEditable();
+  await expect(page.getByRole('button',{name:'Emitir en SANDBOX'})).toBeDisabled();
 
   issued=true;
   await page.reload();

@@ -395,6 +395,7 @@ async function loadDraft(additionalPayload){
   if(result.issuedDocument)removeSourceOption(id);
   const issues=[...(result.exemptionIssues??[])];
   if(result.fiscalExchange?.issue)issues.push(result.fiscalExchange.issue);
+  if(result.referenceIssue)issues.push(result.referenceIssue);
   $('issues').replaceChildren(...issues.map(issue=>node('li',issue)));
   draftFields(result.payload);
   $('draft').hidden=false;

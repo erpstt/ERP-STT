@@ -220,7 +220,25 @@ async function invoiceFiscalExchange(source:ObjectData,payload:ObjectData):Promi
     return {date,rate,source:'Cotización registrada en la transacción'};
   return {date,issue:`Gentia no tiene una cotización de ${source.currency} a CRC para la fecha de emisión ${date}.`};
 }
-function basePayload(type:string,source:ObjectData) {
+async function creditReferenceIssueDate(company:number,key:string):Promise<string|undefined> {
+  if(!/^\d{50}$/.test(key))return;
+  try {
+    const config=await credentials(company);
+    if(!isComplete(config))return;
+    const reply=await provider(config,'/documents/clave/'+key);
+    if(!reply.ok)return;
+    const original=await reply.json();
+    if(original?.clave!==key||original.environment!=='sandbox'||original.status!=='accepted')return;
+    // issueDate is the fiscal FechaEmision reported by FacturaenCR, in UTC or with an offset.
+    if(typeof original.issueDate!=='string'||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/.test(original.issueDate))return;
+    const timestamp=Date.parse(original.issueDate);
+    if(Number.isFinite(timestamp))return new Date(timestamp-6*60*60*1000).toISOString().replace(/(?:\.000)?Z$/,'-06:00');
+  } catch {
+    // The user can review and save the draft while the fiscal original is unavailable.
+  }
+}
+
+function basePayload(type:string,source:ObjectData,referenceIssueDate?:string) {
   const [,schema]=documents[type]!;
   const props=properties(contract[schema]);
   const company=picked(source.company,issuerFields);
@@ -232,7 +250,8 @@ function basePayload(type:string,source:ObjectData) {
     fechaEmisionDoc:source.date+'T00:00:00-06:00',emisor:picked(party,['tipoIdentificacion','numeroIdentificacion','nombre'])
   };
   const references=(source.related??[]).filter((item:ObjectData)=>item.key).map((item:ObjectData)=>({
-    tipoDocumento:item.type,numero:item.key,fechaEmision:item.originalSale?.fechaEmision||item.date+'T00:00:00-06:00',
+    tipoDocumento:item.type,numero:item.key,
+    fechaEmision:type==='03'?referenceIssueDate:(item.originalSale?.fechaEmision||item.date+'T00:00:00-06:00'),
     ...(type==='03'?{}:{codigo:type==='10'?'17':'01',razon:type==='10'?'Pago a comprobante electrónico':'Ajuste de comprobante electrónico'})
   }));
   const result:ObjectData={...picked(company,Object.keys(props)),environment:'sandbox',currency:source.currency};
@@ -281,11 +300,18 @@ function restoreCreditFields(authoritative:unknown,edits:unknown,locked:string[]
   locked.push(path);
   return authoritative;
 }
-function draftPayload(type:string,source:ObjectData,input:unknown,preview=false) {
+function draftPayload(type:string,source:ObjectData,input:unknown,preview=false,referenceIssueDate?:string) {
   const [,schema]=documents[type]!, keys=Object.keys(properties(contract[schema]));
   const edits=picked(input,keys.filter(key=>!serverFields.includes(key)));
-  const base=basePayload(type,source),lockedFields:string[]=[];
+  const base=basePayload(type,source,referenceIssueDate),lockedFields:string[]=[];
   const copy=structuredClone(edits);
+  if(type==='03'&&base.referencia&&!referenceIssueDate){
+    for(const [index] of base.referencia.entries()){
+      const reference=copy.referencia?.[index];
+      if(reference&&typeof reference==='object')delete reference.fechaEmision;
+      lockedFields.push(`referencia.${index}.fechaEmision`);
+    }
+  }
   if(type==='03'&&preview&&input===source.draft&&copy.referencia?.[0]?.codigo==='01'&&copy.referencia[0].razon==='Ajuste de comprobante electrónico'){
     delete copy.referencia[0].codigo;
     delete copy.referencia[0].razon;
@@ -506,15 +532,19 @@ export async function electronicInvoicing(auth:string,action:string,input:Object
     return {...previewData,fields:properties(contract[issuedSchema]),payload,issuedDocument:{...info,type:issuedType}};
   }
   if(['credit','debit'].includes(kind))source.originalFiscal=await transactionDocuments(auth,kind,source.id,true);
+  const creditReference=type==='03'?source.related?.find((item:ObjectData)=>item.key):undefined;
+  const referenceIssueDate=creditReference?await creditReferenceIssueDate(source.subsidiary_id,creditReference.key):undefined;
+  const referenceIssue=creditReference&&!referenceIssueDate?
+    'No se pudo verificar en FacturaenCR la fecha y hora del comprobante original. Vuelva a cargar la nota e intente validar de nuevo.':undefined;
   const useStoredDraft=action==='preview'&&(type!=='03'||!Object.hasOwn(input,'payload'));
-  const prepared=draftPayload(type,source,useStoredDraft?source.draft:input.payload,action==='preview');
+  const prepared=draftPayload(type,source,useStoredDraft?source.draft:input.payload,action==='preview',referenceIssueDate);
   const fiscalExchange=fiscalInvoiceTypes.has(type)&&action!=='draft-save'?await invoiceFiscalExchange(source,prepared.payload):undefined;
   if(fiscalExchange?.rate!==undefined)prepared.payload.exchangeRate=fiscalExchange.rate;
-  if(action==='preview')return {...previewData,fiscalExchange,...prepared};
+  if(action==='preview')return {...previewData,fiscalExchange,referenceIssue,...prepared};
   const payload=canonical(prepared.payload);
   if(action==='draft-save')return context(auth,'draft-save',kind,id(input.id),{type,payload});
   if(action==='validate') {
-    const issues=[...prepared.exemptionIssues,...prefixErrors(type,source,payload,fiscalExchange)];
+    const issues=[...prepared.exemptionIssues,...(referenceIssue?[referenceIssue]:prefixErrors(type,source,payload,fiscalExchange))];
     const validation={issues,fiscalExchange,...(type==='03'?{payload,lockedFields:prepared.lockedFields}:{})};
     if(issues.length)return validation;
     const parts=await credentials(source.subsidiary_id);
@@ -534,6 +564,7 @@ export async function electronicInvoicing(auth:string,action:string,input:Object
     return issues.length?validation:{...validation,expiry,token:validateToken(source,type,payload,expiry)};
   }
   if(action!=='emit')fail(400,'Acción desconocida.');
+  if(referenceIssue)fail(409,referenceIssue);
   const expiry=Number(input.expiry),token=String(input.token??'');
   if(!Number.isSafeInteger(expiry)||expiry<Date.now()||expiry>Date.now()+10*60000||!/^[a-f0-9]{64}$/.test(token)||
      !timingSafeEqual(Buffer.from(token,'hex'),Buffer.from(validateToken(source,type,payload,expiry),'hex')))fail(409,'Los datos cambiaron o la validación venció. Valide nuevamente.');
