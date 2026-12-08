@@ -5,6 +5,7 @@ import {contract} from './facturaencr-contract.js';
 import {lookupCrTaxpayer,normalizeCrIdentification} from './cr-taxpayer.service.js';
 import {applyCustomerExemptions,exemptionFields,normalizeExemption,validateAppliedExemptions,vatRates} from './facturaencr-exemptions.js';
 import {fetchSupabase, getSupabaseConfig} from '../../core/database/supabase.client.js';
+import {fechaCostaRica, obtenerSerieBCCR} from '../configuration-catalogs/services/bccr-sdde.client.js';
 
 type ObjectData = Record<string, any>;
 const providerBase = 'https://api.facturaencr.com/v2/efactura';
@@ -183,6 +184,34 @@ function profileData(kind:string,input:unknown) {
 }
 const issuerFields=['emisorLegalId','codigoActividad','branchCode','terminalCode'];
 const serverFields=['certificateId','emisorLegalId','environment','clave','claveIntegrador','consecutivoNumero','codigoSeguridad','allowResend','pdfBase64','sustituye'];
+const fiscalInvoiceTypes=new Set(['01','04','08','09']);
+type FiscalExchange = {date?:string;rate?:number;source?:string;issue?:string};
+
+async function invoiceFiscalExchange(source:ObjectData,payload:ObjectData):Promise<FiscalExchange> {
+  const emission=payload.fechaEmision??source.date;
+  let date:string;
+  try{
+    if(typeof emission!=='string'||!emission)throw Error();
+    date=fechaCostaRica(emission);
+  }catch{
+    return {issue:'Revise la fecha de emisión para calcular el tipo de cambio.'};
+  }
+  if(source.currency==='CRC')return {date,rate:1,source:'Moneda del comprobante (CRC)'};
+  if(source.currency==='USD'){
+    const registeredRate=Number(source.bccrSellRate);
+    if(date===source.date&&Number.isFinite(registeredRate)&&registeredRate>0)
+      return {date,rate:registeredRate,source:'Venta de referencia del BCCR'};
+    try{
+      const rate=(await obtenerSerieBCCR('318',date,date)).get(date);
+      if(rate!==undefined)return {date,rate,source:'Venta de referencia del BCCR'};
+    }catch{ /* The draft can still be reviewed while the official source is unavailable. */ }
+    return {date,issue:`No se pudo obtener el tipo de cambio de venta del BCCR para ${date}. Vuelva a validar cuando la cotización esté disponible.`};
+  }
+  const rate=Number(Number(source.exchange_rate).toFixed(5));
+  if(date===source.date&&source.functionalCurrency==='CRC'&&Number.isFinite(rate)&&rate>0)
+    return {date,rate,source:'Cotización registrada en la transacción'};
+  return {date,issue:`Gentia no tiene una cotización de ${source.currency} a CRC para la fecha de emisión ${date}.`};
+}
 function basePayload(type:string,source:ObjectData) {
   const [,schema]=documents[type]!;
   const props=properties(contract[schema]);
@@ -224,6 +253,7 @@ function draftPayload(type:string,source:ObjectData,input:unknown,preview=false)
   const [,schema]=documents[type]!, keys=Object.keys(properties(contract[schema]));
   const edits=picked(input,keys.filter(key=>!serverFields.includes(key)));
   const base=basePayload(type,source),payload={...base,...structuredClone(edits)};
+  if(fiscalInvoiceTypes.has(type))delete payload.exchangeRate;
   if(preview&&base.receptor&&payload.receptor)payload.receptor={...base.receptor,...payload.receptor};
   if(edits.condicionVenta&&!['02','10'].includes(edits.condicionVenta)&&!Object.hasOwn(edits,'plazoCredito'))delete payload.plazoCredito;
   // FacturaenCR accepts a header alias for the same receiver field used by the nested schema.
@@ -243,11 +273,12 @@ function draftPayload(type:string,source:ObjectData,input:unknown,preview=false)
   const exemptionIssues=applyCustomerExemptions(type,source,payload);
   return {payload,exemptionIssues};
 }
-function prefixErrors(type:string,source:ObjectData,payload:ObjectData) {
+function prefixErrors(type:string,source:ObjectData,payload:ObjectData,fiscalExchange?:FiscalExchange) {
   const issues=[...validateSchema(contract[documents[type]![1]],payload,'Comprobante'),...validateAppliedExemptions(type,source,payload)];
   if(!payload.emisorLegalId)issues.push('Configure la cédula del emisor en la ficha de la sociedad.');
   if(payload.currency&&payload.currency!==source.currency)issues.push('La moneda debe coincidir con la transacción de Gentia.');
-  if(payload.currency&&payload.currency!=='CRC'&&!(payload.exchangeRate>0))issues.push('Indique el tipo de cambio del comprobante a colones.');
+  if(fiscalExchange?.issue)issues.push(fiscalExchange.issue);
+  else if(payload.currency&&payload.currency!=='CRC'&&!(payload.exchangeRate>0))issues.push('Indique el tipo de cambio del comprobante a colones.');
   if(['02','10'].includes(payload.condicionVenta)&&!(typeof payload.plazoCredito==='string'&&/^\d{1,5}$/.test(payload.plazoCredito)&&Number(payload.plazoCredito)>0))issues.push('Indique el plazo de crédito en días.');
   if(Array.isArray(payload.medioPago)){
     const methods=payload.medioPago;
@@ -395,18 +426,20 @@ export async function electronicInvoicing(auth:string,action:string,input:Object
   const source=await context(auth,action==='preview'?'source':'emit',kind,id(input.id),{type});
   if(['credit','debit'].includes(kind))source.originalFiscal=await transactionDocuments(auth,kind,source.id,true);
   const prepared=draftPayload(type,source,action==='preview'?source.draft:input.payload,action==='preview');
-  if(action==='preview')return {number:source.number,date:source.date,total:source.total,currency:source.currency,saleTerms:source.saleTerms,...prepared,fields:properties(contract[doc[1]])};
+  const fiscalExchange=fiscalInvoiceTypes.has(type)&&action!=='draft-save'?await invoiceFiscalExchange(source,prepared.payload):undefined;
+  if(fiscalExchange?.rate!==undefined)prepared.payload.exchangeRate=fiscalExchange.rate;
+  if(action==='preview')return {number:source.number,date:source.date,total:source.total,currency:source.currency,saleTerms:source.saleTerms,fiscalExchange,...prepared,fields:properties(contract[doc[1]])};
   const payload=canonical(prepared.payload);
   if(action==='draft-save')return context(auth,'draft-save',kind,id(input.id),{type,payload});
   if(action==='validate') {
-    const issues=[...prepared.exemptionIssues,...prefixErrors(type,source,payload)];
-    if(issues.length)return {issues};
+    const issues=[...prepared.exemptionIssues,...prefixErrors(type,source,payload,fiscalExchange)];
+    if(issues.length)return {issues,fiscalExchange};
     const parts=await credentials(source.subsidiary_id);
     const status=await connection(parts,payload.emisorLegalId);
-    if(!status.active)return {issues:['Conexión: '+status.state]};
+    if(!status.active)return {issues:['Conexión: '+status.state],fiscalExchange};
     const config=requiredCredentials(parts);
     const codes=[...new Set((Array.isArray(payload.detalle)?payload.detalle:[]).map((line:ObjectData)=>line.codigoCabys).filter(Boolean))];
-    if(codes.length>150)return {issues:['El comprobante supera 150 códigos CABYS distintos.']};
+    if(codes.length>150)return {issues:['El comprobante supera 150 códigos CABYS distintos.'],fiscalExchange};
     for(const code of codes) {
       const reply=await provider(config,'/catalogs/cabys?top=5&q='+encodeURIComponent(String(code)));
       if(!reply.ok)fail(502,'No se pudo validar CABYS en FacturaenCR.');
@@ -415,13 +448,13 @@ export async function electronicInvoicing(auth:string,action:string,input:Object
     }
     issues.push(...await checkExonet(config,payload));
     const expiry=Date.now()+10*60000;
-    return issues.length?{issues}:{issues,expiry,token:validateToken(source,type,payload,expiry)};
+    return issues.length?{issues,fiscalExchange}:{issues,fiscalExchange,expiry,token:validateToken(source,type,payload,expiry)};
   }
   if(action!=='emit')fail(400,'Acción desconocida.');
   const expiry=Number(input.expiry),token=String(input.token??'');
   if(!Number.isSafeInteger(expiry)||expiry<Date.now()||expiry>Date.now()+10*60000||!/^[a-f0-9]{64}$/.test(token)||
      !timingSafeEqual(Buffer.from(token,'hex'),Buffer.from(validateToken(source,type,payload,expiry),'hex')))fail(409,'Los datos cambiaron o la validación venció. Valide nuevamente.');
-  if(prepared.exemptionIssues.length||prefixErrors(type,source,payload).length)fail(409,'La transacción cambió. Valide nuevamente.');
+  if(prepared.exemptionIssues.length||prefixErrors(type,source,payload,fiscalExchange).length)fail(409,'La transacción cambió. Valide nuevamente.');
   const parts=await credentials(source.subsidiary_id);
   const status=await connection(parts,payload.emisorLegalId);
   if(!status.active)fail(409,status.state);

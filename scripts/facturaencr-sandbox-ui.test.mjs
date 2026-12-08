@@ -15,11 +15,12 @@ test('a finalized invoice links to the fiscal draft, validates it and lists the 
       availability:{enabled:true,id:12},sources:[{id:42,number:'FAC-PRUEBA',date:'2026-12-07'}],
       preview:{
         number:'FAC-PRUEBA',date:'2026-12-07',total:113,currency:'CRC',saleTerms:{name:'Neto 30',days:30},
-        payload:{currency:'CRC',condicionVenta:'02',plazoCredito:'30',medioPago:['04'],codigoActividadReceptor:'6201.0',
+        fiscalExchange:{date:'2026-12-07',rate:1,source:'Moneda del comprobante (CRC)'},
+        payload:{currency:'CRC',exchangeRate:1,condicionVenta:'02',plazoCredito:'30',medioPago:['04'],codigoActividadReceptor:'6201.0',
           receptor:{nombre:'Cliente de prueba',tipoIdentificacion:'02',numeroIdentificacion:'3101000001',codigoActividad:'6920.0',
             correoElectronico:'cliente@example.test',ubicacion:{provincia:'1',canton:'01',distrito:'01',otrasSenas:'Dirección registrada'}},
           detalle:[{detalle:'Servicio de prueba',codigoCabys:'8314300000000',unidadMedida:'Sp',impuesto:[{codigo:'01',codigoTarifa:'08',tarifa:13,monto:13}]}]},
-        fields:{condicionVenta:{enum:['01','02','99']},plazoCredito:{},condicionVentaOtros:{},exchangeRate:{},medioPago:{},receptor:{}}
+        fields:{condicionVenta:{enum:['01','02','99']},plazoCredito:{},condicionVentaOtros:{},exchangeRate:{type:'number'},medioPago:{},receptor:{}}
       },
       validate:{issues:[],token:'synthetic-proof',expiry:Date.now()+10000},
       emit:{consecutivo:'00100001010000000042',state:'queued'},
@@ -30,6 +31,10 @@ test('a finalized invoice links to the fiscal draft, validates it and lists the 
   await page.goto(baseURL+'/electronic-invoicing.html?type=01&id=42');
   await expect(page.getByRole('heading',{name:/FAC-PRUEBA/})).toBeVisible();
   await expect(page.getByText(/Neto 30/)).toBeVisible();
+  const exchangeRate=page.getByLabel('Tipo de cambio a CRC',{exact:true});
+  await expect(exchangeRate).toHaveValue('1');
+  await expect(exchangeRate).not.toBeEditable();
+  await expect(page.getByText('Moneda del comprobante (CRC) · 2026-12-07')).toBeVisible();
   const condition=page.getByLabel('Condición de venta',{exact:true});
   await expect(condition.locator('option:checked')).toHaveText('02 · Crédito');
   await expect(page.getByLabel('Nombre fiscal',{exact:true})).toHaveValue('Cliente de prueba');

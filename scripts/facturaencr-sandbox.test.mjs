@@ -39,6 +39,7 @@ test('validates a finalized sale, signs the review and emits once in sandbox',as
       const body=JSON.parse(init.body);
       assert.equal(body.environment,'sandbox');
       assert.equal(body.emisorLegalId,'3101000000');
+      assert.equal(body.exchangeRate,1);
       assert.equal(body.condicionVenta,'02');
       assert.equal(body.plazoCredito,'30');
       assert.equal(body.receptor.codigoActividad,'6920.0');
@@ -106,6 +107,51 @@ test('validates a finalized sale, signs the review and emits once in sandbox',as
   source.lines[0].impuestoERP=8;
   source.party.exoneraciones[0].vigenciaHasta='2026-01-02';
   assert.match((await electronicInvoicing(auth,'validate',{...input,payload:exemptPayload})).issues.join(),/no corresponde a la línea o a la fecha/);
+});
+
+test('invoice FX uses the issuance date and ignores editable and historic draft rates',async t=>{
+  const env={SUPABASE_URL:'https://supabase.example.test',SUPABASE_ANON_KEY:'test-anon',BCCR_TOKEN:'test-bccr'};
+  const original=globalThis.fetch;
+  for(const [key,value] of Object.entries(env))process.env[key]=value;
+  t.after(()=>{globalThis.fetch=original;for(const key of Object.keys(env))delete process.env[key];});
+  const source={
+    id:9,kind:'sale',number:'FAC-TEST',date:'2026-12-07',total:100,currency:'USD',functionalCurrency:'USD',exchange_rate:1,
+    company:{emisorLegalId:'3101000000'},party:{nombre:'Cliente de prueba',tipoIdentificacion:'02',numeroIdentificacion:'3101000001'},
+    saleTerms:{name:'Contado',days:0},lines:[{cantidad:1,precioUnitario:100,detalle:'Servicio',producto:{codigoCabys:'8314300000000',unidadMedida:'Sp'}}],related:[],
+    draft:{exchangeRate:999},bccrSellRate:447.26
+  };
+  const calls=[];
+  globalThis.fetch=async(input)=>{
+    const url=new URL(input);
+    if(url.hostname==='supabase.example.test'){
+      assert.match(url.pathname,/gentia_fe_cr_context$/);
+      return Response.json(source);
+    }
+    assert.equal(url.hostname,'apim.bccr.fi.cr');
+    assert.match(url.pathname,/318\/series$/);
+    const day=url.searchParams.get('fechaInicio');
+    assert.equal(url.searchParams.get('fechaFin'),day);
+    calls.push(day);
+    return Response.json({estado:true,datos:[{series:[{fecha:'2026-12-06T00:00:00',valorDatoPorPeriodo:448.15}]}]});
+  };
+  const auth='Bearer synthetic-user',input={kind:'sale',type:'01',id:9};
+  const registered=await electronicInvoicing(auth,'preview',input);
+  assert.equal(registered.payload.exchangeRate,447.26);
+  assert.equal(registered.fiscalExchange.date,'2026-12-07');
+  assert.deepEqual(calls,[]);
+
+  // The explicit emission instant is still December 6 in Costa Rica.
+  source.draft.fechaEmision='2026-12-07T03:00:00Z';
+  const contingency=await electronicInvoicing(auth,'preview',input);
+  assert.equal(contingency.payload.exchangeRate,448.15);
+  assert.equal(contingency.fiscalExchange.date,'2026-12-06');
+
+  delete source.bccrSellRate;
+  delete source.draft.fechaEmision;
+  const missing=await electronicInvoicing(auth,'validate',{...input,payload:{...registered.payload,exchangeRate:999}});
+  assert.equal(missing.token,undefined);
+  assert.match(missing.issues.join(),/BCCR para 2026-12-07/);
+  assert.deepEqual(calls,['2026/12/06','2026/12/07']);
 });
 
 test('Hacienda lookup uses only the current fiscal record and caches active activities',async t=>{

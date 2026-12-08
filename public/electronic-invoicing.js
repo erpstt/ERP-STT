@@ -181,6 +181,15 @@ function draftFields(value){
   }
   for(const [name,label] of Object.entries(labels)){
     if(!draft.fields[name])continue;
+    if(name==='exchangeRate'&&draft.fiscalExchange){
+      const quote=draft.fiscalExchange;
+      const input=field(commercial,name,label,quote.rate,()=>{},draft.fields[name]);
+      const hint=node('small',quote.source?[quote.source,quote.date].filter(Boolean).join(' · '):'Cotización pendiente de verificar');
+      hint.id='fiscalExchangeHelp';hint.className='issue-rate-help';
+      input.readOnly=true;input.setAttribute('aria-describedby',hint.id);
+      input.parentElement.append(hint);
+      continue;
+    }
     if(name==='exchangeRate'&&draft.currency==='CRC'&&value.exchangeRate===undefined)continue;
     const rule=name==='condicionVenta'?{...draft.fields[name],labels:codeLabels(saleConditionNames),required:true}:draft.fields[name];
     const input=field(commercial,name,label,value[name],next=>{
@@ -277,7 +286,9 @@ async function loadDraft(){
   $('sourceMeta').textContent=[types[type][0],result.date,result.saleTerms?.name].filter(Boolean).join(' · ');
   $('sourceTotal').textContent=result.currency+' '+Number(result.total).toLocaleString('es-CR',{minimumFractionDigits:2,maximumFractionDigits:2});
   $('payload').value=JSON.stringify(result.payload,null,2);
-  $('issues').replaceChildren(...(result.exemptionIssues??[]).map(issue=>node('li',issue)));
+  const issues=[...(result.exemptionIssues??[])];
+  if(result.fiscalExchange?.issue)issues.push(result.fiscalExchange.issue);
+  $('issues').replaceChildren(...issues.map(issue=>node('li',issue)));
   draftFields(result.payload);
   $('draft').hidden=false;
 }
@@ -506,9 +517,17 @@ $('draft').onsubmit=event=>{
   run(event.submitter,async()=>{
     const values=payload(),snapshot=JSON.stringify(values);
     const result=await api('validate',{kind:draft.kind,type:draft.type,id:draft.id,payload:values});
+    if(snapshot!==JSON.stringify(payload())||draft.type!==typeOf()||draft.id!==$('sourceId').value)return;
+    if(result.fiscalExchange){
+      const changed=JSON.stringify(draft.fiscalExchange)!==JSON.stringify(result.fiscalExchange);
+      draft.fiscalExchange=result.fiscalExchange;
+      if(result.fiscalExchange.rate===undefined)delete values.exchangeRate;
+      else values.exchangeRate=result.fiscalExchange.rate;
+      $('payload').value=JSON.stringify(values,null,2);
+      if(changed)draftFields(values);
+    }
     $('issues').replaceChildren(...result.issues.map(issue=>node('li',issue)));
     if(result.issues.length)return;
-    if(snapshot!==JSON.stringify(payload())||draft.type!==typeOf()||draft.id!==$('sourceId').value)return;
     validation={...result,kind:draft.kind,type:draft.type,id:draft.id,payload:values};
     $('emit').disabled=false;notify('Validación completada. Puede emitir en SANDBOX.');
   });

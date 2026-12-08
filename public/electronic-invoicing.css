@@ -49,6 +49,8 @@ details{background:#f5f8fc;padding:12px;border-radius:8px;margin:12px 0}summary{
 .issue-line-fields { grid-template-columns: repeat(auto-fit, minmax(min(154px, 100%), 1fr)); }
 .issue-source-fields label, .issue-field-grid label { min-width: 0; }
 .issue-field-grid select { text-overflow: ellipsis; }
+.issue-field-grid input[readonly] { background: #f0f5fa; border-color: #cbdcec; font-variant-numeric: tabular-nums; }
+.issue-rate-help { color: #425d7a; font-size: 11px; font-weight: 500; }
 .issue-contact { grid-column: 1 / -1; margin: 0; border: 1px solid #e0eaf3; }
 .issue-contact summary, #advanced summary { font-size: 13px; }
 .issue-contact:not([open]) summary, #advanced:not([open]) summary { margin: 0; }
