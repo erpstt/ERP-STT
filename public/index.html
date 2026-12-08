@@ -398,7 +398,8 @@
 <h1>{{ activeCatalog.title }}</h1>
 <p class="dashboard-copy">{{ activeCatalog.description }}</p>
 <p v-if="activeCatalog.inventoryGlobal" class="dashboard-copy">Catálogo global para todas las subsidiarias. Los cambios requieren permiso explícito; los registros utilizados tienen restricciones.</p>
-<p v-if="activeCatalog.inventoryMaster" class="dashboard-copy">Mantenimiento de la subsidiaria activa. Los maestros compartidos y sus asignaciones requieren mantenimiento central autorizado.</p>
+<p v-if="activeCatalog.slug==='products'" class="dashboard-copy">Edite el producto para seleccionar las empresas que pueden utilizarlo.</p>
+<p v-else-if="activeCatalog.inventoryMaster" class="dashboard-copy">Mantenimiento de la subsidiaria activa. Los maestros compartidos y sus asignaciones requieren mantenimiento central autorizado.</p>
 <p v-if="activeCatalog.inventoryReadOnly" class="dashboard-copy">Consulta de inventario. Los cambios de cantidades requieren un proceso operativo autorizado.</p>
 </div>
 <div class="records-head-actions gentia-header-actions">
@@ -511,6 +512,7 @@
 <td v-for="field in tableFields" :key="field.key" :class="'field-'+field.key" data-i18n-ignore>
 <strong v-if="field.key === 'name'" class="country-name">{{ displayValue(field,row[field.key]) }}</strong>
 <span v-else-if="fiscalPeriodControl(field)" class="fiscal-period-state" :class="{'is-on':row[field.key]}" :title="field.help">{{ fiscalPeriodState(field,row[field.key]) }}</span>
+<span v-else-if="activeCatalog.slug==='products' &amp;&amp; field.key==='subsidiary_ids' &amp;&amp; row.subsidiary_ids?.length>2" :title="displayValue(field,row.subsidiary_ids)">{{ row.subsidiary_ids.length }} empresas</span>
 <span v-else :class="{'bank-statement-amount':activeCatalog.slug==='bank-statements' &amp;&amp; field.numberFormat==='money','bank-statement-account':activeCatalog.slug==='bank-statements' &amp;&amp; field.key==='bank_account_id'}">{{ displayValue(field,row[field.key]) }}</span>
 <small v-if="bankStatementCatalog&&field.key==='opening_balance'" class="bank-statement-continuity" :class="'is-'+bankStatementContinuityFor(row).status"><strong>{{ bankStatementContinuityFor(row).label }}</strong><span>{{ bankStatementContinuityFor(row).detail }}</span></small>
 </td>
@@ -701,11 +703,11 @@
 <small v-if="!recordDialog.id" class="collections-user-hint">Guarde la subsidiaria y asigne el acceso del usuario para poder seleccionarlo.</small><small v-else-if="!recordDialog.values.collections_contact_user_id &amp;&amp; recordDialog.values.collections_contact_name" class="collections-user-hint">Contacto registrado anteriormente. Seleccione un usuario para vincularlo.</small>
 </div>
 <div v-else-if="field.type==='multi-reference'" class="multi-select">
-<div v-if="['chart-accounts','user-subsidiaries'].includes(activeCatalog.slug) &amp;&amp; field.key==='subsidiary_ids'" class="account-subsidiary-summary">
+<div v-if="['chart-accounts','user-subsidiaries','products'].includes(activeCatalog.slug) &amp;&amp; field.key==='subsidiary_ids'" class="account-subsidiary-summary">
 <div><strong>{{ selectedReferenceCount(field) }} de {{ filteredReferenceOptions(field).length }}</strong><span>{{ activeCatalog.slug==='user-subsidiaries' ? 'filiales asignadas' : 'subsidiarias habilitadas' }}</span></div>
 <span v-if="allReferenceSelected(field)" class="account-subsidiary-status">{{ activeCatalog.slug==='user-subsidiaries' ? 'Acceso completo' : 'Cobertura completa' }}</span>
 </div>
-<div v-if="['chart-accounts','user-subsidiaries'].includes(activeCatalog.slug) &amp;&amp; field.key==='subsidiary_ids'" class="account-subsidiary-search">
+<div v-if="['chart-accounts','user-subsidiaries','products'].includes(activeCatalog.slug) &amp;&amp; field.key==='subsidiary_ids'" class="account-subsidiary-search">
 <span aria-hidden="true">⌕</span><input v-model.trim="accountSubsidiarySearch" type="search" placeholder="Buscar subsidiaria" aria-label="Buscar subsidiaria">
 </div>
 <button type="button" class="multi-all" @click="toggleAllReferences(field)">
@@ -855,7 +857,7 @@
 </div>
 <script defer src="/gentia-brand.js?v=20260929"></script>
 <script type="module" src="/i18n.js?v=20261107-auto-template-rates"></script>
-<script type="module" src="/app.js?v=20261207-electronic-invoicing">
+<script type="module" src="/app.js?v=20261207-product-companies">
 </script>
 <script src="/approval-notifications.js?v=20261101-c04-approval-inbox"></script></body>
 </html>
