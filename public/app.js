@@ -3,7 +3,7 @@ import {collectionsUserName,collectionsUserOptions} from './collections-user-pic
 import {emptyInvoiceFilters,invoiceFilterError,filterInvoiceRows,invoiceEntityOptions,invoiceExportRows} from './invoice-catalog-tools.js?v=20261124-1';
 import {paginationWindow} from './pagination-window.js?v=20261110-list-pagination';
 import {bankContext} from './bank-ui.js?v=20261105-banking-functional';
-import {render} from '/generated/index-render.js?v=20261207-customer-editor';
+import {render} from '/generated/index-render.js?v=20261207-regional-location';
 import {safeNavigationUrl,safeImageUrl,configureImage} from './html-safety.js?v=20261102-a03-media';
 import {csvCell as protectedCsvCell} from '/spreadsheet-safety.js?v=20261102-a03-spreadsheet';
 import { createApp } from "/assets/vue.js?v=20261102-a03-csp";
@@ -967,6 +967,9 @@ const app = createApp({render,
       this.dialogError='';this.collectionsUserSearch='';this.collectionsUserOpen=false;this.collectionsUserIndex=0;this.subsidiaryLogoName='';this.subsidiaryLogoError='';this.subsidiaryLogoBusy=false;this.subsidiaryLogoSequence++;this.entityFormTab='general';this.subsidiaryFormTab='company';this.accountSubsidiarySearch='';this.autorentAccountSearch={active:'',passive:''};this.autorentPercentInput=this.autorentPercentageDisplay(values.autorent_percentage);
       this.customerEditorTab='details';
       this.recordDialog={open:true,mode:'form',id:row?.[this.activeCatalog.primaryKey]??null,values,label:row?this.recordLabel(row):''};
+      if(this.activeCatalog.slug==='locations'&&row?._regional_parent_name){
+        this.recordDialog.regionalParent={id:row.parent_id,name:row._regional_parent_name};
+      }
       await this.$nextTick();
       document.querySelectorAll('.modal input[type="number"]').forEach(input=>input.setAttribute('step','any'));
 

@@ -6,6 +6,32 @@ const q=async(sql,p=[])=>(await db.query(sql,p)).rows[0]?.d;
 async function denied(sql,p=[],code='42501'){await db.exec('savepoint denial');try{await assert.rejects(db.query(sql,p),e=>e.code===code);}finally{await db.exec('rollback to savepoint denial;release savepoint denial');}}
 const input=(k='departments',extra={})=>({name:'Synthetic dimension',subsidiary_ids:[1],...(k==='departments'?{type:'Interno',is_inactive:false}:{country_id:1}),...extra});
 const save=(k,p,id=null)=>q('select save_organization_master($1,$2,$3)d',[k,p,id]);
+test('una ubicación existente conserva su padre regional al asignar otra filial autorizada',async t=>{
+ await tx(t);
+ await db.exec(`insert into locations(location_id,name,parent_id,country_id,subsidiary_id)
+  overriding system value values
+   (7801,'Synthetic regional root',null,null,null),
+   (7802,'Synthetic country location',7801,1,1);
+  insert into location_subsidiaries(location_id,subsidiary_id) values (7802,1);
+  insert into fixture_dimension_usage(location_id) values (7802);`);
+ await assume();
+ const initial=await q("select organization_master_list('locations')d");
+ const child=initial.find(row=>row.location_id===7802);
+ assert.equal(child._regional_parent_name,'Synthetic regional root');
+ assert.ok(!initial.some(row=>row.location_id===7801));
+ const link=input('locations',{name:child.name,parent_id:7801,subsidiary_ids:[1,2],_revision:child._revision});
+ const updated=await save('locations',link,7802);
+ assert.deepEqual(updated.subsidiary_ids,[1,2]);
+ assert.equal(updated.parent_id,7801);
+ assert.equal(updated.subsidiary_id,1);
+ await assume(1,1,2);
+ assert.ok((await q("select organization_master_list('locations')d")).some(row=>row.location_id===7802));
+ await denied("select organization_master_private.regional_location_name(7801)");
+ await denied("select save_organization_master('locations',$1,null)",[input('locations',{parent_id:7801,subsidiary_ids:[2]})]);
+ const other=await save('locations',input('locations',{subsidiary_ids:[2]}));
+ await denied("select save_organization_master('locations',$1,$2)",[input('locations',{parent_id:7801,subsidiary_ids:[2],_revision:other._revision}),other.location_id]);
+ await denied("select save_organization_master('locations',$1,$2)",[{...link,subsidiary_ids:[1,2,999],_revision:updated._revision},7802]);
+});
 test('dimensiones nuevas alimentan factura con GL balanceado y conserva otros motores de inventario',async t=>{await tx(t);await assume();const d=await save('departments',input()),l=await save('locations',input('locations'));const supplier=await q("select save_entity_master('suppliers',$1,null)d",[{company_name:'Synthetic dimension supplier',tax_id:'SYN-ORG',supplier_type:'Empresa',is_intercompany:false,applies_withholding:false,subsidiary_ids:[1],currency_ids:[1],withholding_rules:[]}]);const product=await q("select save_inventory_master('products',$1,null)d",[{display_name:'Synthetic dimension product',item_type_id:1,uom_id:1,product_usage:'Compra',purchase_account_id:203,subsidiary_ids:[1],purchase_cost:5,sales_price:0,is_active:true}]);assert.ok(product.product_id);await db.exec("reset role;delete from role_access_matrix where role_id=1 and resource_key like 'organization:%'");await assume();const inv=await q('select save_supplier_invoice($1,null)d',[{invoice_number:'SYN-DIMENSION',invoice_type:'Factura estándar',supplier_id:supplier.supplier_id,location_id:l.location_id,payment_term_id:1,invoice_date:'2026-10-31',fiscal_period_id:10,currency_id:1,exchange_rate:1,memo:'Synthetic',lines:[{account_id:203,quantity:2,unit_price:50,amount:100,tax_rate:0,department_id:d.department_id}]}]);assert.equal(inv.total,100);await db.exec('reset role');const balance=(await db.query('select coalesce(sum(debit_amount-credit_amount),0)::numeric b from gl_impact where transaction_id=(select transaction_id from supplier_invoice where invoice_id=$1)',[inv.invoiceId])).rows[0].b;assert.equal(Number(balance),0);});
 test('filial principal se conserva al renombrar un departamento utilizado multiempresa',async t=>{await tx(t);await assume(1,1,2);const e=await save('departments',input('departments',{subsidiary_ids:[2,1]}));assert.deepEqual(e.subsidiary_ids,[2,1]);await db.exec('reset role');await db.query('insert into fixture_dimension_usage(department_id)values($1)',[e.department_id]);await assume(1,1,2);const changed=await save('departments',input('departments',{name:'Renamed',subsidiary_ids:e.subsidiary_ids,_revision:e._revision}),e.department_id);assert.equal(changed.subsidiary_id,2);});
 test('ambos maestros guardan asignaciones atómicas y exigen revisión vigente',async t=>{await tx(t);await assume();for(const k of['departments','locations']){const e=await save(k,input(k)),id=e[k==='departments'?'department_id':'location_id'];assert.deepEqual(e.subsidiary_ids,[1]);await denied('select save_organization_master($1,$2,$3)',[k,input(k,{_revision:'stale'}),id],'55000');const changed=await save(k,input(k,{name:'Updated',_revision:e._revision}),id);assert.notEqual(changed._revision,e._revision);assert.equal(changed.name,k==='departments'?'UPDATED':'Updated');}});
