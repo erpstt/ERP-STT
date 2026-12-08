@@ -2,7 +2,6 @@ import {readRouteId} from './route-id.js?v=20261103-route-id-guard';
 import {fiscalStatus,fiscalTypes,requestFiscal as request} from './electronic-invoicing-status.js?v=20261208-fiscal-files';
 
 const targets={
-  '/sales-note-view.html':new URLSearchParams(location.search).get('kind')==='DEBIT'?['02','debit']:['03','credit'],
   '/customer-payment-view.html':['10','payment'],
   '/supplier-invoice-view.html':['05','purchase'],
   '/supplier-invoice-entry.html':new URLSearchParams(location.search).get('view')==='1'?['05','purchase']:null

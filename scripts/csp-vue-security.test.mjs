@@ -11,6 +11,7 @@ test('CSP: all routes exclude inline scripts/events and eval',()=>{
  for(const path of ['/','/?v=1','/index.html','/index.html?workspace=1']){const p=contentSecurityPolicy(path);assert.match(p,/script-src 'self' https:\/\/challenges.cloudflare.com;/);assert.match(p,/script-src-attr 'none'/);assert.doesNotMatch(p,/unsafe-eval/);}
  for(const path of ['/supplier-invoice.html','/permission-catalog.html','/api/health','http://[','//[','/%']){const p=contentSecurityPolicy(path);assert.doesNotMatch(p,/unsafe-eval/);assert.match(p,/script-src 'self' https:\/\/challenges.cloudflare.com;/);assert.match(p,/script-src-attr 'none'/);assert.match(p,/object-src 'none'/);}
  assert.match(contentSecurityPolicy('/sales-invoice-view.html?id=7'),/frame-src [^;]* blob:/);
+ assert.match(contentSecurityPolicy('/sales-note-view.html?kind=CREDIT&id=7'),/frame-src [^;]* blob:/);
  assert.doesNotMatch(contentSecurityPolicy('/supplier-invoice-view.html?id=7'),/frame-src [^;]* blob:/);
 });
 

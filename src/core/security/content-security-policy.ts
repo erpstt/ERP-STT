@@ -1,6 +1,7 @@
 /** All pages use external scripts and precompiled Vue templates. */
 export function contentSecurityPolicy(requestTarget: string): string {
-  const invoicePreview=requestTarget.split('?',1)[0]==='/sales-invoice-view.html';
+  const pathname=requestTarget.split('?',1)[0];
+  const salesFiscalPreview=pathname==='/sales-invoice-view.html'||pathname==='/sales-note-view.html';
   return [
     "default-src 'self'",
     "base-uri 'self'",
@@ -14,6 +15,6 @@ export function contentSecurityPolicy(requestTarget: string): string {
     "img-src 'self' data: blob: https:",
     "media-src 'self' blob:",
     "connect-src 'self' https://challenges.cloudflare.com",
-    "frame-src 'self' https://challenges.cloudflare.com"+(invoicePreview?' blob:':'')
+    "frame-src 'self' https://challenges.cloudflare.com"+(salesFiscalPreview?' blob:':'')
   ].join('; ');
 }

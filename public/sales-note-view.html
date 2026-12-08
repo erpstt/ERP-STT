@@ -1,1 +1,64 @@
-<!doctype html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nota de venta</title><link rel="stylesheet" href="/sales-invoice-view.css"><link rel="stylesheet" href="/sales-invoice-print.css"><link rel="stylesheet" href="/gentia-page-header.css?v=20261201-integrated-navigation-3"><link rel="stylesheet" href="/electronic-invoicing-status.css?v=1"></head><body><header class="gentia-page-header gentia-document-banner" data-gentia-screen-header><div class="gentia-header-logo" aria-hidden="true"><img src="/gentia-logo-reversed.svg" alt="" width="128" height="56"></div><div class="gentia-header-copy"><p class="gentia-header-eyebrow">VENTAS · NOTAS</p><h1>Nota de venta</h1><p>Consulte el detalle y las opciones disponibles para este documento.</p></div></header><nav class="toolbar"><button id="back">Volver</button><a id="edit">Editar</a><button id="print" class="primary">Descargar PDF</button></nav><main id="invoice" class="invoice" hidden><header class="document-header"><div class="company-copy"><img id="logo" class="logo" hidden><div><h1 id="companyName"></h1><p id="companyAddress"></p></div></div><div class="document-identity"><small id="type"></small><strong id="number"></strong><span>CONTABILIZADA</span></div></header><section class="parties"><div class="customer-card"><h2>Cliente</h2><strong id="customer"></strong><p id="taxId"></p></div><dl class="document-data"><div><dt>Factura relacionada</dt><dd id="related"></dd></div><div><dt>Fecha</dt><dd id="date"></dd></div><div><dt>Moneda</dt><dd id="currency"></dd></div></dl></section><section class="lines-section"><table><thead><tr><th>Producto / descripción</th><th>País de servicio</th><th>Mes de servicio</th><th class="number">Cantidad</th><th class="number">Precio</th><th class="number">Subtotal</th><th class="number">Impuesto</th><th class="number">Total</th></tr></thead><tbody id="lines"></tbody></table></section><section class="closing"><div class="notes"><h2>Nota</h2><p id="memo"></p></div><div></div><dl class="totals"><div><dt>Subtotal</dt><dd id="subtotal"></dd></div><div><dt>Impuestos</dt><dd id="tax"></dd></div><div class="grand-total"><dt>Total</dt><dd id="total"></dd></div></dl></section><footer class="document-footer"><span id="footerCompany"></span><span>Documento generado desde GENTIA ERP</span></footer></main><p id="error"></p><script type="module" src="/sales-note-view.js?v=20261111-export-review"></script><script type="module" src="/electronic-invoicing-link.js?v=2"></script></body></html>
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Nota de venta</title>
+  <link rel="stylesheet" href="/sales-invoice-view.css?v=20261208-sales-note">
+  <link rel="stylesheet" href="/sales-invoice-print.css?v=20260928-sales-email">
+  <link rel="stylesheet" href="/gentia-page-header.css?v=20261201-integrated-navigation-3">
+  <link rel="stylesheet" href="/electronic-invoicing-status.css?v=1">
+</head>
+<body>
+  <div class="invoice-view-layout">
+    <header class="gentia-page-header gentia-document-banner" data-gentia-screen-header>
+      <div class="gentia-header-logo" aria-hidden="true"><img src="/gentia-logo-reversed.svg" alt="" width="128" height="56"></div>
+      <div class="gentia-header-copy"><p class="gentia-header-eyebrow">VENTAS · NOTAS</p><h1 id="noteTitle">Nota de venta</h1></div>
+    </header>
+    <nav class="toolbar invoice-view-toolbar" aria-label="Acciones de la nota">
+      <button id="back" type="button">Volver</button>
+      <div class="invoice-toolbar-actions">
+        <a id="edit" hidden>Editar</a>
+        <button id="print" class="primary" type="button" disabled>Descargar PDF de Gentia</button>
+      </div>
+    </nav>
+    <section id="fiscalDocuments" class="invoice-fiscal-card" aria-labelledby="invoiceFiscalTitle" hidden></section>
+    <main id="invoice" class="invoice" hidden>
+      <header class="document-header">
+        <div class="company-copy">
+          <img id="logo" class="logo" alt="Logo de la subsidiaria" hidden>
+          <div><h2 id="companyName"></h2><p id="companyAddress"></p></div>
+        </div>
+        <div class="document-identity"><small id="type"></small><strong id="number"></strong><span>CONTABILIZADA</span></div>
+      </header>
+      <section class="parties">
+        <div class="customer-card"><h2>Cliente</h2><strong id="customer"></strong><p id="taxId"></p></div>
+        <dl class="document-data">
+          <div><dt>Factura relacionada</dt><dd id="related"></dd></div>
+          <div><dt>Fecha de emisión</dt><dd id="date"></dd></div>
+          <div><dt>Moneda</dt><dd id="currency"></dd></div>
+        </dl>
+      </section>
+      <h2 class="invoice-lines-title" id="noteLinesTitle">Líneas de la nota</h2>
+      <section class="lines-section" aria-labelledby="noteLinesTitle" tabindex="0">
+        <table><thead><tr><th>Producto / descripción</th><th>País de servicio</th><th>Mes de servicio</th><th class="number">Cantidad</th><th class="number">Precio unitario</th><th class="number">Subtotal</th><th class="number">Impuesto</th><th class="number">Total</th></tr></thead><tbody id="lines"></tbody></table>
+      </section>
+      <section class="closing note-closing">
+        <div class="notes"><h2>Nota</h2><p id="memo"></p></div>
+        <dl class="totals">
+          <div><dt>Subtotal</dt><dd id="subtotal"></dd></div>
+          <div><dt>Impuestos</dt><dd id="tax"></dd></div>
+          <div class="grand-total"><dt>Total de la nota</dt><dd id="total"></dd></div>
+        </dl>
+      </section>
+      <footer class="document-footer"><span id="footerCompany"></span><span>Documento generado desde GENTIA ERP</span></footer>
+    </main>
+    <details id="noteAudit" class="invoice-audit-card" hidden>
+      <summary>Autoría del registro</summary>
+      <div data-record-audit-panel></div>
+    </details>
+    <p id="error" class="error" role="alert"></p>
+  </div>
+  <script type="module" src="/sales-note-view.js?v=20261208-sales-note"></script>
+</body>
+</html>

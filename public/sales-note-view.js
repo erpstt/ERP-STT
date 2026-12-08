@@ -1,6 +1,7 @@
 import {downloadPagePdf} from './document-pdf-download.js?v=20261111-export-review';
 import {escapeHtml,configureImage} from './html-safety.js?v=20261102-a03-media';
 import {readRouteId} from './route-id.js?v=20261103-route-id-guard';
+import {loadSalesFiscalDocuments} from './sales-fiscal-documents.js?v=20261208-sales-note';
 const routeId=readRouteId(location.search);
 if(routeId===null){
  document.getElementById('error').textContent='El identificador de la nota no es válido. Abra la nota desde la lista de notas.';
@@ -12,6 +13,8 @@ if(routeId===null){
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const kind = params.get('kind') === 'DEBIT' ? 'DEBIT' : 'CREDIT';
+const credit = kind === 'CREDIT';
+const title = credit ? 'Nota de crédito' : 'Nota de débito';
 const id = routeId;
 const token = localStorage.getItem('nexo_token') || sessionStorage.getItem('nexo_token');
 const device = localStorage.getItem('nexo_device_token');
@@ -30,17 +33,23 @@ const money = (value, symbol) => `${symbol} ${Number(value || 0).toLocaleString(
   minimumFractionDigits: 2,
   maximumFractionDigits: 2
 })}`;
-const date = value => String(value || '').slice(0, 10);
+const dateFormatter = new Intl.DateTimeFormat('es-CR', {day:'2-digit',month:'long',year:'numeric',timeZone:'UTC'});
+const date = value => {
+  const day = new Date(`${String(value || '').slice(0,10)}T12:00:00Z`);
+  return Number.isNaN(day.getTime()) ? '—' : dateFormatter.format(day);
+};
 const month = value => /^\d{4}-(0[1-9]|1[0-2])$/.test(String(value || ''))
   ? new Intl.DateTimeFormat('es-CR', { month: 'long', year: 'numeric', timeZone: 'UTC' })
       .format(new Date(`${value}-01T12:00:00Z`))
   : '—';
 
+$('noteTitle').textContent=title;
+$('back').onclick = () => history.length>1 ? history.back() : window.location.assign('/');
 try {
   const data=await api('/api/sales/note-context/'+kind+'?action=view&id='+encodeURIComponent(id));
   const {credits,debits,noteLines,invoices,customers,products,currencies,countries}=data;
-  const key = kind === 'CREDIT' ? 'cn_id' : 'dn_id';
-  const note = (kind === 'CREDIT' ? credits : debits)
+  const key = credit ? 'cn_id' : 'dn_id';
+  const note = (credit ? credits : debits)
     .find(row => String(row[key]) === String(id));
   if (!note) throw Error('No se encontró la nota.');
 
@@ -51,17 +60,18 @@ try {
   const symbol = currency.symbol || currency.currency_code || '';
   const lines = noteLines.filter(row => row.note_kind === kind && String(row.note_id) === String(id));
 
-  $('companyName').textContent = sub.name;
+  $('companyName').textContent = sub.name || 'Subsidiaria';
   $('companyAddress').textContent = sub.address || '';
-  $('footerCompany').textContent = sub.name;
+  $('footerCompany').textContent = sub.name || '';
   configureImage($('logo'),sub.logo_url);
-  $('type').textContent = kind === 'CREDIT' ? 'NOTA DE CRÉDITO' : 'NOTA DE DÉBITO';
-  $('number').textContent = note[kind === 'CREDIT' ? 'cn_number' : 'dn_number'];
-  $('customer').textContent = customer.company_name;
+  const number = note[credit ? 'cn_number' : 'dn_number'];
+  $('type').textContent = title.toUpperCase();
+  $('number').textContent = number;
+  $('customer').textContent = customer.company_name || 'Cliente';
   $('taxId').textContent = `Identificación fiscal: ${customer.tax_id || '—'}`;
-  $('related').textContent = invoice.invoice_number;
+  $('related').textContent = invoice.invoice_number || '—';
   $('date').textContent = date(note.note_date);
-  $('currency').textContent = `${currency.currency_code} - ${currency.name}`;
+  $('currency').textContent = [currency.currency_code,currency.name].filter(Boolean).join(' - ') || '—';
   $('memo').textContent = note.memo || '—';
 
   let subtotal = 0;
@@ -72,15 +82,22 @@ try {
     subtotal += Number(line.amount);
     tax += Number(line.tax_amount);
     return `<tr><td><strong>${esc(product.display_name || 'Producto')}</strong>${line.note ? `<span class="product-code">${esc(line.note)}</span>` : ''}</td><td>${esc(country?.name || '—')}</td><td>${esc(month(line.service_month))}</td><td class="number">${esc(line.quantity)}</td><td class="number">${esc(money(line.unit_price, symbol))}</td><td class="number">${esc(money(line.amount, symbol))}</td><td class="number">${esc(money(line.tax_amount, symbol))}</td><td class="number">${esc(money(line.gross_amount, symbol))}</td></tr>`;
-  }).join('');
+  }).join('')||'<tr><td colspan="8">La nota no contiene líneas.</td></tr>';
   $('subtotal').textContent = money(subtotal, symbol);
   $('tax').textContent = money(tax, symbol);
   $('total').textContent = money(note.amount, symbol);
   $('edit').hidden=!data.access?.canEdit;
   $('edit').href = `/sales-note-entry.html?kind=${kind}&id=${encodeURIComponent(id)}`;
+  document.title = `${title} ${number}`;
   $('invoice').hidden = false;
+  $('noteAudit').hidden = false;
+  $('print').disabled = false;
   $('print').onclick = () => downloadPagePdf();
-  $('back').onclick = () => history.back();
+  const country = countries.find(row => String(row.country_id) === String(sub.country_id));
+  void loadSalesFiscalDocuments({
+    kind:credit?'credit':'debit',type:credit?'03':'02',id,number,
+    costaRican:(sub.country_code_iso2??country?.country_code_iso2)==='CR'
+  });
 } catch (error) {
   $('error').textContent = error.message;
 }

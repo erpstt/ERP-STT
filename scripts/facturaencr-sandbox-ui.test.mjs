@@ -173,6 +173,43 @@ test('records customer authorizations and shows Hacienda status on the source in
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
 });
 
+test('sales notes use the invoice layout and the fiscal files for the selected note kind',async t=>{
+  const {page,baseURL}=await bankBrowserFixture(t);
+  await page.addInitScript(()=>localStorage.setItem('nexo_token','synthetic'));
+  const note={invoice_id:42,customer_id:5,currency_id:1,note_date:'2026-12-08',amount:113,memo:'Ajuste de prueba'};
+  const calls=[];
+  await page.route('**/api/sales/note-context/**',route=>route.fulfill({json:{
+    credits:[{...note,cn_id:7,cn_number:'NC-PRUEBA'}],debits:[{...note,dn_id:7,dn_number:'ND-PRUEBA'}],noteLines:[],
+    invoices:[{invoice_id:42,invoice_number:'FAC-PRUEBA'}],customers:[{customer_id:5,company_name:'Cliente de prueba'}],
+    products:[],currencies:[{currency_id:1,currency_code:'CRC',name:'Colón'}],countries:[{country_id:1,country_code_iso2:'CR'}],
+    subsidiaries:[{name:'Empresa de prueba',country_id:1}],access:{canEdit:false}
+  }}));
+  await page.route('**/api/electronic-invoicing/**',route=>{
+    const action=new URL(route.request().url()).pathname.split('/').at(-1);
+    const body=route.request().postDataJSON();
+    calls.push([action,body]);
+    if(action==='transaction-status')return route.fulfill({json:{eligible:true,documents:[{
+      id:body.kind+'-document',type:body.kind==='credit'?'03':'02',state:'accepted',available:true
+    }]}});
+    return route.fulfill({contentType:'application/xml',body:`<Comprobante>${body.id}</Comprobante>`});
+  });
+  for(const [routeKind,kind,type,title] of [['CREDIT','credit','03','Nota de crédito'],['DEBIT','debit','02','Nota de débito']]){
+    await page.goto(baseURL+'/sales-note-view.html?kind='+routeKind+'&id=7');
+    await expect(page.getByRole('heading',{level:1,name:title})).toBeVisible();
+    await expect(page.locator('#related')).toHaveText('FAC-PRUEBA');
+    await expect(page.locator('#edit')).toBeHidden();
+    const documents=page.getByRole('region',{name:'Comprobantes electrónicos'});
+    await expect(documents.getByText('Aceptado por Hacienda')).toBeVisible();
+    await expect(documents.getByRole('link',{name:'Ir a facturación electrónica'})).toHaveAttribute('href',`/electronic-invoicing.html?type=${type}&id=7`);
+    await documents.getByRole('button',{name:'Ver Respuesta de Hacienda'}).click();
+    await expect(page.locator('#invoiceFiscalPreview pre')).toHaveText(`<Comprobante>${kind}-document</Comprobante>`);
+    await page.getByRole('button',{name:'Cerrar',exact:true}).click();
+    assert.deepEqual(calls.slice(-2),[['transaction-status',{kind,id:'7'}],['xml-respuesta',{kind,id:kind+'-document'}]]);
+  }
+  await page.setViewportSize({width:390,height:844});
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+});
+
 test('looks up fiscal activities and filters Costa Rica locations by the chosen district',async t=>{
   const {page,baseURL}=await bankBrowserFixture(t);
   await page.addInitScript(()=>localStorage.setItem('nexo_token','synthetic'));

@@ -2,7 +2,7 @@ import {parseCustomerEmailRecipients} from './customer-email-recipients.js?v=202
 import {escapeHtml as htmlText,configureImage,configureAttachmentLink} from './html-safety.js?v=20261102-a03-media';
 import { createIndexedLookup } from './frontend-performance.js?v=20261023-second-pass-v3';
 import {readRouteId} from './route-id.js?v=20261103-route-id-guard';
-import {loadInvoiceFiscalDocuments} from './sales-invoice-fiscal.js?v=20261208-fiscal-files';
+import {loadSalesFiscalDocuments,downloadBlob,safeName} from './sales-fiscal-documents.js?v=20261208-sales-note';
 
 const routeId=readRouteId(location.search);
 if(routeId===null){
@@ -30,7 +30,6 @@ async function api(path,init={}){
 const find=createIndexedLookup();
 const formatDate=value=>value?new Intl.DateTimeFormat('es-CR',{day:'2-digit',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(`${String(value).slice(0,10)}T12:00:00Z`)):'—';
 const formatMonth=value=>/^\d{4}-(0[1-9]|1[0-2])$/.test(String(value||''))?new Intl.DateTimeFormat('es-CR',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(`${value}-01T12:00:00Z`)):'—';
-const safeName=value=>String(value||'factura.pdf').replace(/[\\/:*?"<>|\r\n]/g,'-');
 
 function showAction(message,type='success'){
   const box=$('actionMessage');
@@ -46,12 +45,6 @@ function filenameFrom(response,fallback){
   const encoded=/filename\*=UTF-8''([^;]+)/i.exec(disposition)?.[1];
   const plain=/filename="?([^";]+)"?/i.exec(disposition)?.[1];
   try{return safeName(encoded?decodeURIComponent(encoded):plain||fallback)}catch{return safeName(fallback)}
-}
-
-function downloadBlob(blob,fileName){
-  const url=URL.createObjectURL(blob),link=document.createElement('a');
-  link.href=url;link.download=fileName;document.body.append(link);link.click();link.remove();
-  setTimeout(()=>URL.revokeObjectURL(url),60000);
 }
 
 async function downloadInvoicePdf(invoiceNumber){
@@ -152,9 +145,9 @@ try{
   $('back').onclick=()=>history.length>1?history.back():window.location.assign('/');
   $('print').onclick=()=>downloadInvoicePdf(invoice.invoice_number);
   const country=find(countries,'country_id',subsidiary.country_id);
-  void loadInvoiceFiscalDocuments({
-    id:invoiceId,invoiceNumber:invoice.invoice_number,
-    costaRican:(subsidiary.country_code_iso2??country?.country_code_iso2)==='CR',downloadBlob,safeName
+  void loadSalesFiscalDocuments({
+    kind:'sale',type:'01',id:invoiceId,number:invoice.invoice_number,
+    costaRican:(subsidiary.country_code_iso2??country?.country_code_iso2)==='CR'
   });
 
   let recipients=[];try{recipients=parseCustomerEmailRecipients(customer.email);}catch{}

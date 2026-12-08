@@ -5,6 +5,7 @@
 .invoice-void-notice{border:1px solid #edb9b2;border-left:5px solid #b42318;border-radius:10px;background:#fff4f2;color:#8d231c;padding:18px 20px;margin:0 0 20px}.invoice-void-notice strong{font-size:18px;letter-spacing:.7px}.invoice-void-notice p{margin:8px 0;font-size:13px;line-height:1.5}.invoice-void-notice small{display:block;font-size:12px;line-height:1.5;color:#78534f}#status.invoice-status-void{background:#fee4e2;color:#b42318}@media print{.invoice-void-notice{break-inside:avoid}}
 
 .company-copy h2 { margin: 0; font-size: 24px; }
+.invoice .note-closing { grid-template-columns: minmax(0, 1fr) minmax(0, 300px); }
 
 @media screen {
   .invoice-view-layout { box-sizing: border-box; max-width: 1220px; margin: auto; padding: 20px 24px 30px; }
@@ -41,6 +42,7 @@
     .invoice-view-toolbar > #back { flex: 0 0 auto; }
     .invoice-view-layout .document-header, .invoice-view-layout .parties { gap: 14px; }
     .invoice-view-layout .company-copy h2 { font-size: 18px; }
+    .invoice .note-closing { grid-template-columns: minmax(0, 1fr); }
   }
 }
 
