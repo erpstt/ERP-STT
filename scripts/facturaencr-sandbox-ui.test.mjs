@@ -148,6 +148,40 @@ test('product fiscal profile searches CABYS by name and code and saves the selec
   assert.deepEqual(saved,{kind:'product',id:'42',data:{codigoCabys:'0111100000100',unidadMedida:'Kg'}});
 });
 
+test('the tax profile selects the Hacienda tax and rate codes from its fiscal equivalence',async t=>{
+  const {page,baseURL}=await bankBrowserFixture(t);
+  await page.addInitScript(()=>localStorage.setItem('nexo_token','synthetic'));
+  let saved;
+  await page.route('**/api/electronic-invoicing/**',route=>{
+    const action=new URL(route.request().url()).pathname.split('/').at(-1);
+    if(action==='profile-save')saved=route.request().postDataJSON();
+    const responses={
+      availability:{enabled:true,id:29},
+      profiles:[
+        {id:2,name:'CR_IVA_13%',data:{codigo:'01',codigoTarifa:'08'}},
+        {id:3,name:'CR_IVA_EXENTO',data:{codigo:'01',codigoTarifa:'10'}},
+        {id:51,name:'RET-REM-CR-8.5-TRANSP',data:{}}
+      ],
+      'profile-save':{ok:true}
+    };
+    return route.fulfill({json:responses[action]});
+  });
+  await page.goto(baseURL+'/electronic-invoicing.html?page=fichas&entity=tax&entityId=2');
+  const tax=page.getByLabel('Código de impuesto de Hacienda');
+  const rate=page.getByLabel('Código de tarifa IVA');
+  await expect(tax).toHaveValue('01');
+  await expect(rate).toHaveValue('08');
+  await expect(rate.locator('option:checked')).toHaveText('08 - 13 %');
+  await page.getByLabel('Registro').selectOption('51');
+  await expect(tax).toHaveValue('');
+  await expect(rate).toHaveValue('');
+  await page.getByLabel('Registro').selectOption('3');
+  await expect(rate).toHaveValue('10');
+  await page.getByRole('button',{name:'Guardar ficha fiscal'}).click();
+  await expect(page.getByText('Ficha fiscal guardada.')).toBeVisible();
+  assert.deepEqual(saved,{kind:'tax',id:'3',data:{codigo:'01',codigoTarifa:'10'}});
+});
+
 test('connection view presents the active society and accessible verification states on desktop and mobile',async t=>{
   const {page,baseURL}=await bankBrowserFixture(t);
   await page.addInitScript(()=>localStorage.setItem('nexo_token','synthetic'));

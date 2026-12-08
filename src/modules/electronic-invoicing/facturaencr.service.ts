@@ -3,7 +3,7 @@ import {readFileSync, realpathSync} from 'node:fs';
 import {isAbsolute, join, relative, resolve, sep} from 'node:path';
 import {contract} from './facturaencr-contract.js';
 import {lookupCrTaxpayer,normalizeCrIdentification} from './cr-taxpayer.service.js';
-import {applyCustomerExemptions,exemptionFields,normalizeExemption,validateAppliedExemptions} from './facturaencr-exemptions.js';
+import {applyCustomerExemptions,exemptionFields,normalizeExemption,validateAppliedExemptions,vatRates} from './facturaencr-exemptions.js';
 import {fetchSupabase, getSupabaseConfig} from '../../core/database/supabase.client.js';
 
 type ObjectData = Record<string, any>;
@@ -160,6 +160,10 @@ function validateSchema(schema:Schema,value:any,path:string):string[] {
 }
 function profileData(kind:string,input:unknown) {
   const data=picked(input,profileFields[kind]??[]);
+  if(kind==='tax'&&Object.keys(data).length){
+    const issues=validateSchema(contract.Impuesto,data,'Equivalencia fiscal');
+    if(issues.length)fail(400,issues[0]!);
+  }
   const exemptions=asObject(input).exoneraciones;
   if(kind!=='customer'||exemptions===undefined)return data;
   if(!Array.isArray(exemptions)||exemptions.length>15)fail(400,'Ingrese hasta 15 autorizaciones de exoneración por cliente.');
@@ -210,10 +214,18 @@ function basePayload(type:string,source:ObjectData) {
   if(references.length)result.referencia=references;
   return result;
 }
-function draftPayload(type:string,source:ObjectData,input:unknown) {
+function draftPayload(type:string,source:ObjectData,input:unknown,preview=false) {
   const [,schema]=documents[type]!, keys=Object.keys(properties(contract[schema]));
   const edits=picked(input,keys.filter(key=>!serverFields.includes(key)));
   const base=basePayload(type,source),payload={...base,...structuredClone(edits)};
+  if(preview&&Array.isArray(edits.detalle)&&Array.isArray(base.detalle)&&edits.detalle.length===base.detalle.length){
+    // Older drafts may predate the fiscal mapping. Reuse it only for the matching ledger line.
+    for(const [index,line] of payload.detalle.entries()){
+      const original=base.detalle[index];
+      if(line&&!Object.hasOwn(line,'impuesto')&&original.impuesto&&line.detalle===original.detalle&&
+        line.cantidad===original.cantidad&&line.precioUnitario===original.precioUnitario)line.impuesto=original.impuesto;
+    }
+  }
   if(['05','06','07'].includes(type))payload.mensaje=type;
   const exemptionIssues=applyCustomerExemptions(type,source,payload);
   return {payload,exemptionIssues};
@@ -252,6 +264,11 @@ function prefixErrors(type:string,source:ObjectData,payload:ObjectData) {
           issues.push('Línea '+(index+1)+': la cantidad y precio deben coincidir con Gentia.');
         const taxes=Array.isArray(line.impuesto)?line.impuesto:[];
         if(!taxes.some((tax:ObjectData)=>['01','07','08'].includes(tax?.codigo)))issues.push('Línea '+(index+1)+': indique un impuesto de la familia IVA, incluso si está exenta.');
+        for(const tax of taxes){
+          if(tax?.codigo!=='01')continue;
+          if(!Object.hasOwn(vatRates,tax.codigoTarifa)||tax.tarifa!==vatRates[tax.codigoTarifa])
+            issues.push('Línea '+(index+1)+': la tarifa de IVA debe coincidir con el código de tarifa de Hacienda.');
+        }
         const taxTotal=taxes.reduce((sum:number,tax:ObjectData)=>sum+Number(tax?.monto??0)-Number(tax?.exoneracion?.montoExoneracion??0),0);
         if(Math.abs(taxTotal-Number(original.impuestoERP??0))>.005)issues.push('Línea '+(index+1)+': el impuesto neto debe coincidir con Gentia. Revise el impuesto registrado y los puntos exonerados.');
       }
@@ -364,7 +381,7 @@ export async function electronicInvoicing(auth:string,action:string,input:Object
   if(!doc||doc[2]!==kind)fail(400,'Tipo de comprobante incompatible con la transacción.');
   const source=await context(auth,action==='preview'?'source':'emit',kind,id(input.id),{type});
   if(['credit','debit'].includes(kind))source.originalFiscal=await transactionDocuments(auth,kind,source.id,true);
-  const prepared=draftPayload(type,source,action==='preview'?source.draft:input.payload);
+  const prepared=draftPayload(type,source,action==='preview'?source.draft:input.payload,action==='preview');
   if(action==='preview')return {number:source.number,total:source.total,currency:source.currency,...prepared,fields:properties(contract[doc[1]])};
   const payload=canonical(prepared.payload);
   if(action==='draft-save')return context(auth,'draft-save',kind,id(input.id),{type,payload});

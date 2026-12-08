@@ -45,3 +45,4 @@ Configurar el emisor en **Fichas fiscales**, disponer de su certificado SANDBOX 
 Aplicar `scripts/gentia-fe-cr.sql` a la base que atiende la instancia de pruebas. La operación requiere el secreto de servicio de Supabase, ya utilizado por otros procesos internos de Gentia, para registrar los resultados del proveedor. Las sesiones de navegador solo acceden a los registros correspondientes a su sociedad y permisos.
 Aplicar después `scripts/gentia-fe-cr-exemptions-status.sql` para almacenar el estado de Hacienda en la transacción.
 Aplicar `scripts/gentia-fe-cr-vault.sql` para habilitar la lectura del par desde Vault.
+Aplicar `scripts/gentia-fe-cr-tax-equivalences.sql` para completar las fichas y los comprobantes a partir de las tarifas y tratamientos de IVA registrados en Gentia. Las equivalencias guardadas en la ficha tienen prioridad.

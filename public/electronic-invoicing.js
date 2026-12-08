@@ -20,6 +20,18 @@ const identificationNames={
   '04':'NITE (Número de Identificación Tributaria Especial)',
   '05':'Extranjero no domiciliado','06':'No contribuyente'
 };
+// Hacienda v4.4, notas 8 y 8.1.
+const taxCodeNames={
+  '01':'Impuesto al Valor Agregado (IVA)','02':'Impuesto selectivo de consumo','03':'Impuesto a los combustibles',
+  '04':'Impuesto a bebidas alcohólicas','05':'Impuesto a bebidas sin alcohol y jabones de tocador',
+  '06':'Impuesto a productos de tabaco','07':'IVA de cálculo especial','08':'IVA de bienes usados',
+  '12':'Impuesto al cemento','99':'Otros impuestos'
+};
+const vatTariffNames={
+  '01':'0 % con derecho a crédito','02':'1 %','03':'2 %','04':'4 %',
+  '05':'Transitorio 0 %','06':'Transitorio 4 %','07':'Transitorio 8 %','08':'13 %',
+  '09':'0,5 %','10':'Exento','11':'0 % sin derecho a crédito'
+};
 const fiscalParties=['company','customer','supplier'];
 const types={
   '01':['Factura electrónica','sale'],'02':['Nota de débito','debit'],'03':['Nota de crédito','credit'],
@@ -277,6 +289,13 @@ function renderProfileFields(row,kind,activities=[]){
       continue;
     }
     let rule;
+    if(kind==='tax'){
+      const names=key==='codigo'?taxCodeNames:vatTariffNames;
+      const entries=Object.entries(names).sort(([a],[b])=>a.localeCompare(b));
+      const current=profile[key];
+      if(current&&!Object.hasOwn(names,current))entries.push([current,'Valor guardado']);
+      rule={enum:entries.map(([code])=>code),labels:Object.fromEntries(entries.map(([code,name])=>[code,code+' - '+name]))};
+    }
     if(key==='unidadMedida'){
       const entries=[...fiscalUnits];
       const current=profile[key];

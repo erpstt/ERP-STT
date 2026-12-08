@@ -6,7 +6,7 @@ const documentFields = [
 ];
 const noteOnly = ['01','05','06','07','11'];
 const requiredArticle = ['02','03','06','07','08'];
-const vatRates: Record<string,number> = {'02':1,'03':2,'04':4,'06':4,'07':8,'08':13,'09':0.5};
+export const vatRates: Readonly<Record<string,number>> = {'01':0,'02':1,'03':2,'04':4,'05':0,'06':4,'07':8,'08':13,'09':0.5,'10':0,'11':0};
 const money = (number:number) => Math.round(number*100000)/100000;
 const exemptionDocumentTypes = new Set(['01','02','03','04','08']);
 
