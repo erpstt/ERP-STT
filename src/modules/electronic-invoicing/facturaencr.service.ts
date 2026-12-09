@@ -61,7 +61,7 @@ async function db(name:string,payload:ObjectData,auth?:string) {
 const context=(auth:string,action:string,kind?:string,record?:number,data?:ObjectData)=>
   db('gentia_fe_cr_context',{p_action:action,p_kind:kind,p_id:record,p_data:data},auth);
 const track=(action:string,data:ObjectData)=>db('gentia_fe_cr_track',{p_action:action,p:data});
-const trackCreditReplacement=(action:string,data:ObjectData)=>db('gentia_fe_cr_replace_credit',{p_action:action,p:data});
+const trackReplacement=(action:string,data:ObjectData)=>db('gentia_fe_cr_replace_document',{p_action:action,p:data});
 const transactionDocuments=(auth:string,kind:string,record:number,original=false)=>
   db('gentia_fe_cr_transaction_documents',{p_kind:kind,p_id:record,p_original:original},auth);
 type CredentialParts = {key?:string;secret?:string};
@@ -190,6 +190,7 @@ function profileData(kind:string,input:unknown) {
 const issuerFields=['emisorLegalId','codigoActividad','branchCode','terminalCode'];
 const serverFields=['certificateId','emisorLegalId','environment','clave','claveIntegrador','consecutivoNumero','codigoSeguridad','allowResend','pdfBase64','sustituye'];
 const fiscalInvoiceTypes=new Set(['01','04','08','09']);
+const replacementTypes=new Set(['01','02','03','04']);
 const creditReferenceCodeNames:Readonly<Record<string,string>>={
   '01':'Anula documento de referencia','02':'Corrige monto','04':'Referencia a otro documento',
   '05':'Sustituye comprobante provisional por contingencia','06':'Devolución de mercancía',
@@ -246,7 +247,7 @@ function signedIssueDate(xml:string,expectedKey:string):string|undefined {
     Number.isFinite(Date.parse(fiscalDate)))return fiscalDate;
 }
 
-async function creditReferenceDetails(company:number,key:string) {
+async function fiscalReferenceDetails(company:number,key:string) {
   if(!/^\d{50}$/.test(key))return;
   try {
     const config=await credentials(company);
@@ -332,7 +333,7 @@ function restoreCreditFields(authoritative:unknown,edits:unknown,locked:string[]
   locked.push(path);
   return authoritative;
 }
-function draftPayload(type:string,source:ObjectData,input:unknown,preview=false,referenceIssueDate?:string) {
+function draftPayload(type:string,source:ObjectData,input:unknown,preview=false,referenceIssueDate?:string,debitReplacement=false) {
   const [,schema]=documents[type]!, keys=Object.keys(properties(contract[schema]));
   const edits=picked(input,keys.filter(key=>!serverFields.includes(key)));
   const base=basePayload(type,source,referenceIssueDate),lockedFields:string[]=[];
@@ -349,6 +350,12 @@ function draftPayload(type:string,source:ObjectData,input:unknown,preview=false,
     delete copy.referencia[0].razon;
   }
   const payload=type==='03'?restoreCreditFields(base,copy,lockedFields):{...base,...copy};
+  if(debitReplacement&&base.referencia?.[0]){
+    const [original]=base.referencia;
+    const [first,...additional]=Array.isArray(payload.referencia)?payload.referencia:[];
+    payload.referencia=[{...asObject(first),...picked(original,['tipoDocumento','numero']),fechaEmision:referenceIssueDate},...additional];
+    lockedFields.push('referencia.0.tipoDocumento','referencia.0.numero','referencia.0.fechaEmision');
+  }
   if(fiscalInvoiceTypes.has(type))delete payload.exchangeRate;
   if(preview&&base.receptor&&payload.receptor)payload.receptor={...base.receptor,...payload.receptor};
   if(edits.condicionVenta&&!['02','10'].includes(payload.condicionVenta)&&!Object.hasOwn(edits,'plazoCredito'))delete payload.plazoCredito;
@@ -376,7 +383,7 @@ function draftPayload(type:string,source:ObjectData,input:unknown,preview=false,
     }
   }
   const exemptionIssues=applyCustomerExemptions(type,source,payload);
-  return {payload,exemptionIssues,...(type==='03'?{lockedFields}:{})};
+  return {payload,exemptionIssues,...(type==='03'||debitReplacement?{lockedFields}:{})};
 }
 function prefixErrors(type:string,source:ObjectData,payload:ObjectData,fiscalExchange?:FiscalExchange) {
   const issues=[...validateSchema(contract[documents[type]![1]],payload,'Comprobante'),...validateAppliedExemptions(type,source,payload)];
@@ -554,37 +561,39 @@ export async function electronicInvoicing(auth:string,action:string,input:Object
   const type=String(input.type??''), doc=documents[type];
   if(!doc||doc[2]!==kind)fail(400,'Tipo de comprobante incompatible con la transacción.');
   const replaceId=input.replaceId===undefined?undefined:String(input.replaceId);
-  if(replaceId!==undefined&&(type!=='03'||!fiscalIdPattern.test(replaceId)))fail(400,'Seleccione una nota de crédito rechazada.');
+  if(replaceId!==undefined&&(!replacementTypes.has(type)||!fiscalIdPattern.test(replaceId)))fail(400,'Seleccione un comprobante rechazado que pueda sustituirse.');
   const source=await context(auth,action==='preview'&&!replaceId?'source':'emit',kind,id(input.id),{type});
   const previewData={number:source.number,date:source.date,total:source.total,currency:source.currency,
     saleTerms:source.saleTerms,fields:properties(contract[doc[1]]),
     ...(type==='03'?{referenceCodeNames:creditReferenceCodeNames}:{})};
   const issued=source.issuedDocument??source.issuedCredit;
-  const replaceable=type==='03'&&issued?.state==='rejected'&&fiscalIdPattern.test(issued.id)&&
+  const issuedType=issued?.type??type;
+  const replaceable=replacementTypes.has(issuedType)&&issued?.state==='rejected'&&fiscalIdPattern.test(issued.id)&&
     providerIdPattern.test(issued.providerId??'')&&/^\d{50}$/.test(issued.clave??'');
-  if(replaceId&&(!replaceable||issued.id!==replaceId))
-    fail(409,'La nota ya tiene una sustitución en curso o el rechazo seleccionado dejó de estar vigente. Consulte Comprobantes.');
+  if(replaceId&&(!replaceable||issued.id!==replaceId||issuedType!==type))
+    fail(409,'El rechazo seleccionado dejó de estar disponible para este tipo de comprobante. Consulte Comprobantes.');
   if(issued&&!replaceId){
     if(action!=='preview')fail(409,'La transacción ya tiene un envío electrónico. Consúltelo en Comprobantes.');
     const {payload,providerId:_,...info}=issued;
-    const issuedType=issued.type??type;
     const issuedSchema=documents[issuedType]?.[1]??doc[1];
     return {...previewData,fields:properties(contract[issuedSchema]),payload,
       issuedDocument:{...info,type:issuedType,...(replaceable?{canReplace:true}:{})}};
   }
   if(['credit','debit'].includes(kind))source.originalFiscal=await transactionDocuments(auth,kind,source.id,true);
-  const creditReference=type==='03'?source.related?.find((item:ObjectData)=>item.key):undefined;
-  const originalDetails=creditReference?await creditReferenceDetails(source.subsidiary_id,creditReference.key):undefined;
+  const debitReplacement=Boolean(replaceId)&&type==='02';
+  const usesOriginalReference=type==='03'||debitReplacement;
+  const originalReference=usesOriginalReference?source.related?.find((item:ObjectData)=>item.key):undefined;
+  const originalDetails=originalReference?await fiscalReferenceDetails(source.subsidiary_id,originalReference.key):undefined;
   const referenceIssueDate=originalDetails?.issueDate;
-  const referenceIssue=replaceId&&!creditReference?'La nota debe conservar su referencia al comprobante original aceptado.':
-    creditReference&&!referenceIssueDate?
+  const referenceIssue=replaceId&&usesOriginalReference&&!originalReference?'La nota debe conservar su referencia al comprobante original aceptado.':
+    originalReference&&!referenceIssueDate?
       'No se pudo verificar en FacturaenCR la fecha y hora del comprobante original. Vuelva a cargar la nota e intente validar de nuevo.':undefined;
   const useStoredDraft=action==='preview'&&(type!=='03'||!Object.hasOwn(input,'payload'));
   const savedDraft=replaceId&&source.draft?.replacesFiscalId!==replaceId?issued.payload:source.draft;
-  const prepared=draftPayload(type,source,useStoredDraft?savedDraft:input.payload,action==='preview',referenceIssueDate);
+  const prepared=draftPayload(type,source,useStoredDraft?savedDraft:input.payload,action==='preview',referenceIssueDate,debitReplacement);
   const fiscalExchange=fiscalInvoiceTypes.has(type)&&action!=='draft-save'?await invoiceFiscalExchange(source,prepared.payload):undefined;
   if(fiscalExchange?.rate!==undefined)prepared.payload.exchangeRate=fiscalExchange.rate;
-  const creditBalanceIssue=replaceId&&originalDetails?.currency===source.currency&&
+  const creditBalanceIssue=replaceId&&type==='03'&&originalDetails?.currency===source.currency&&
     originalDetails?.balance!==undefined&&Number(source.total)>originalDetails.balance+.005?
     'El importe de la nota supera el saldo fiscal disponible del comprobante original. Revise las notas aceptadas antes de sustituirla.':undefined;
   if(action==='preview')return {...previewData,fiscalExchange,referenceIssue:referenceIssue??creditBalanceIssue,...prepared,
@@ -592,13 +601,13 @@ export async function electronicInvoicing(auth:string,action:string,input:Object
   const payload=canonical(prepared.payload);
   if(action==='draft-save')return context(auth,'draft-save',kind,id(input.id),
     {type,payload:replaceId?{...payload,replacesFiscalId:replaceId}:payload,...(replaceId?{replaceId}:{})});
-  const replacementIssue=replaceId&&payload.referencia?.[0]?.codigo==='16'?
-    'Seleccione el motivo del crédito sobre el comprobante original. La sustitución de la nota rechazada se agrega automáticamente.':undefined;
+  const replacementIssue=replaceId&&Array.isArray(payload.referencia)&&payload.referencia.some((ref:ObjectData)=>ref?.codigo==='16')?
+    'Quite la referencia con código 16. FacturaenCR agrega automáticamente la referencia al comprobante rechazado.':undefined;
   if(action==='validate') {
     const issues=[...prepared.exemptionIssues,...(referenceIssue?[referenceIssue]:prefixErrors(type,source,payload,fiscalExchange))];
     if(replacementIssue)issues.push(replacementIssue);
     if(creditBalanceIssue)issues.push(creditBalanceIssue);
-    const validation={issues,fiscalExchange,...(type==='03'?{payload,lockedFields:prepared.lockedFields}:{})};
+    const validation={issues,fiscalExchange,...(prepared.lockedFields?{payload,lockedFields:prepared.lockedFields}:{})};
     if(issues.length)return validation;
     const parts=await credentials(source.subsidiary_id);
     const status=await connection(parts,payload.emisorLegalId);
@@ -628,7 +637,7 @@ export async function electronicInvoicing(auth:string,action:string,input:Object
   if(!status.active)fail(409,status.state);
   const config=requiredCredentials(parts);
   const reserve={sid:source.subsidiary_id,kind,sourceId:source.id,revision:source.revision,type,number:source.number,payload,actor:source.actor};
-  const trackAttempt=replaceId?trackCreditReplacement:track;
+  const trackAttempt=replaceId?trackReplacement:track;
   const attempt=await trackAttempt('reserve',replaceId?{...reserve,replaceId}:reserve);
   if(!attempt)fail(409,'La transacción cambió o ya tiene un envío. Revise el listado y vuelva a validar los datos.');
   let sent;

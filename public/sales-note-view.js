@@ -1,7 +1,7 @@
 import {downloadPagePdf} from './document-pdf-download.js?v=20261111-export-review';
 import {escapeHtml,configureImage} from './html-safety.js?v=20261102-a03-media';
 import {readRouteId} from './route-id.js?v=20261103-route-id-guard';
-import {loadSalesFiscalDocuments} from './sales-fiscal-documents.js?v=20261208-credit-replacement';
+import {loadSalesFiscalDocuments} from './sales-fiscal-documents.js?v=20261208-rejected-replacement';
 const routeId=readRouteId(location.search);
 if(routeId===null){
  document.getElementById('error').textContent='El identificador de la nota no es válido. Abra la nota desde la lista de notas.';

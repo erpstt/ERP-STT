@@ -148,6 +148,41 @@ test('credit note protects sourced fields and describes the reference reason',as
   await expect(page.getByRole('button',{name:'Corregir y volver a emitir'})).toBeHidden();
 });
 
+test('rejected invoices, debit notes and tickets open a replacement in their own document type',async t=>{
+  const {page,baseURL}=await bankBrowserFixture(t);
+  await page.addInitScript(()=>localStorage.setItem('nexo_token','synthetic'));
+  const ids={'01':'101','02':'102','04':'104'};
+  const rejectedId='cb2d5225-6056-407b-9320-e85016b38dc0';
+  const consecutive=type=>'00100001'+type+'0000000001';
+  await page.route('**/api/electronic-invoicing/**',route=>{
+    const action=new URL(route.request().url()).pathname.split('/').at(-1);
+    const {type,kind,id,replaceId}=route.request().postDataJSON();
+    if(action==='availability')return route.fulfill({json:{enabled:true,id:29}});
+    if(action==='sources')return route.fulfill({json:[]});
+    if(action==='list')return route.fulfill({json:Object.keys(ids).filter(code=>kind===(code==='02'?'debit':'sale')).map(code=>({
+      source_id:ids[code],source_number:'RECHAZADO-'+code,document_type:code,id:rejectedId,state:'rejected',can_replace:true,
+      consecutivo:consecutive(code)
+    }))});
+    if(action==='preview'){
+      assert.equal(id,ids[type]);
+      assert.equal(replaceId,rejectedId);
+      return route.fulfill({json:{number:'RECHAZADO-'+type,date:'2026-12-08',total:113,currency:'CRC',fields:{},
+        payload:{},replacement:{id:replaceId,consecutivo:consecutive(type)}}});
+    }
+    return route.abort();
+  });
+  for(const type of Object.keys(ids)){
+    await page.goto(baseURL+'/electronic-invoicing.html?page=documentos&type='+type);
+    await page.getByRole('button',{name:'Corregir y volver a emitir'}).click();
+    await expect(page.locator('#documentType')).toHaveValue(type);
+    await expect(page.locator('#creditReplacementSummary')).toContainText(consecutive(type));
+    await expect(page.getByRole('button',{name:'Validar comprobante'})).toBeVisible();
+    await expect(page.getByRole('button',{name:'Emitir sustitución en SANDBOX'})).toBeDisabled();
+  }
+  await page.goto(baseURL+'/electronic-invoicing.html?type=04&id=104&replace='+rejectedId);
+  await expect(page.locator('#creditReplacementSummary')).toContainText(consecutive('04'));
+});
+
 test('accepted invoices stay out of the selector and open as read-only by ID',async t=>{
   const {page,baseURL}=await bankBrowserFixture(t);
   await page.addInitScript(()=>localStorage.setItem('nexo_token','synthetic'));

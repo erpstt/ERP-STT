@@ -106,7 +106,7 @@ function previewFiles(number,request){
   };
 }
 
-function renderDocument(doc,number,preview,request){
+function renderDocument(doc,number,preview,request,reload){
   const card=element('article',undefined,'invoice-fiscal-document');
   const header=element('header',undefined,'invoice-fiscal-document-header');
   const info=element('div'),title=element('h3',fiscalTypes[doc.type]??'Comprobante electrónico');
@@ -165,7 +165,13 @@ function renderDocument(doc,number,preview,request){
   }
   refresh.onclick=async()=>{
     refresh.disabled=true;showMessage(feedback,'');
-    try{Object.assign(doc,await request('status',doc.id));renderStatus();}
+    try{
+      const status=await request('status',doc.id);
+      const justRejected=doc.state!==status.state&&status.state==='rejected'&&!doc.historical;
+      Object.assign(doc,status);
+      renderStatus();
+      if(justRejected)await reload();
+    }
     catch(error){showMessage(feedback,error.message,true);}
     finally{refresh.disabled=false;}
   };
@@ -189,9 +195,9 @@ export async function loadSalesFiscalDocuments({kind,type,id,number,costaRican})
       const rejected=documents.find(doc=>doc.canReplace);
       section.hidden=!eligible&&!documents.length;
       workspace.hidden=!eligible;
-      workspace.href='/electronic-invoicing.html?'+new URLSearchParams({type:documents[0]?.type??type,id,...(rejected?{replace:rejected.id}:{})});
-      if(kind==='credit')workspace.textContent=rejected?'Corregir y volver a emitir':'Ir a facturación electrónica';
-      list.replaceChildren(...documents.map(doc=>renderDocument(doc,number,preview,request)));
+      workspace.href='/electronic-invoicing.html?'+new URLSearchParams({type:rejected?.type??documents[0]?.type??type,id,...(rejected?{replace:rejected.id}:{})});
+      workspace.textContent=rejected?'Corregir y volver a emitir':'Ir a facturación electrónica';
+      list.replaceChildren(...documents.map(doc=>renderDocument(doc,number,preview,request,load)));
       showMessage(message,eligible&&!documents.length?'Pendiente de emisión electrónica.':'');
     }catch(error){
       if(section.hidden)return;

@@ -5,6 +5,7 @@ import {fiscalUnits} from './electronic-invoicing-units.js?v=1';
 
 const $ = id => document.getElementById(id);
 const params=new URLSearchParams(location.search);
+const replacementTypes=new Set(['01','02','03','04']);
 const embeddedProfile=params.get('embedded')==='1'&&params.get('page')==='fichas'&&/^\d+$/.test(params.get('entityId')??'');
 if(embeddedProfile)document.body.classList.add('embedded-profile');
 const masterFields={
@@ -318,7 +319,7 @@ function draftFields(value){
       const isReasonCode=type==='03'&&key==='codigo';
       const docTypes=Object.fromEntries(Object.entries(types).map(([code,[name]])=>[code,name]));
       const rule=isReasonCode?{enum:Object.keys(referenceCodeNames),labels:codeLabels(referenceCodeNames),required:true}
-        :type==='03'&&key==='tipoDocumento'&&firstReference?.tipoDocumento&&(draft.issuedDocument||locked.has('referencia.0.tipoDocumento'))
+        :key==='tipoDocumento'&&firstReference?.tipoDocumento&&(draft.issuedDocument||locked.has('referencia.0.tipoDocumento'))
           ?{enum:[firstReference.tipoDocumento],labels:codeLabels({...docTypes,'19':'Factura de exportación','20':'Recibo de pago'})}
           :{};
       const control=documentField(reference,'referencia.0.'+key,label,firstReference?.[key],next=>{
@@ -396,7 +397,7 @@ async function loadDraft(additionalPayload,replaceId){
   $('prepareCreditReplacement').hidden=!result.issuedDocument?.canReplace;
   $('creditReplacementSummary').hidden=!result.replacement;
   $('creditReplacementSummary').textContent=result.replacement
-    ?'Se sustituirá el consecutivo rechazado '+result.replacement.consecutivo+'. La emisión utilizará el asiento de esta nota.'
+    ?'Se sustituirá el consecutivo rechazado '+result.replacement.consecutivo+'. La emisión utilizará el asiento de esta transacción.'
     :'';
   $('emit').textContent=result.replacement?'Emitir sustitución en SANDBOX':'Emitir en SANDBOX';
   if(result.issuedDocument)removeSourceOption(id);
@@ -427,7 +428,7 @@ async function listDocuments(){
         button.onclick=()=>run(button,async()=>{
           const result=await api(name,{kind,id:document.id},name!=='status');
           if(name==='status'){
-            if(type==='03'&&!document.historical&&document.state!==result.state&&result.state==='rejected')await listDocuments();
+            if(replacementTypes.has(type)&&!document.historical&&document.state!==result.state&&result.state==='rejected')await listDocuments();
             else state.textContent=fiscalStatus(result)+(document.historical?' · Intento anterior':'');
             renderHaciendaResponse($('notice'),result,{showStatus:true,number:document.source_number});
           }
@@ -443,8 +444,8 @@ async function listDocuments(){
       const replace=node('button','Corregir y volver a emitir');
       action.append(replace);
       replace.onclick=()=>run(replace,async()=>{
-        $('documentType').value='03';
-        previousKind='credit';
+        $('documentType').value=document.document_type;
+        previousKind=kind;
         draft=null;
         $('draft').hidden=true;
         await showPage('emitir');
@@ -649,7 +650,12 @@ $('documentType').onchange=()=>{
 $('source').onchange=()=>{$('sourceId').value=$('source').value;$('draft').hidden=true;invalidate();};
 $('sourceId').oninput=()=>{$('draft').hidden=true;invalidate();};
 $('loadSource').onclick=()=>run($('loadSource'),()=>loadDraft());
-$('prepareCreditReplacement').onclick=()=>run($('prepareCreditReplacement'),()=>loadDraft(undefined,draft?.issuedDocument?.id));
+$('prepareCreditReplacement').onclick=()=>run($('prepareCreditReplacement'),()=>{
+  const rejected=draft?.issuedDocument;
+  if(!rejected?.canReplace)return;
+  $('documentType').value=rejected.type;
+  return loadDraft(undefined,rejected.id);
+});
 $('applyCreditSupplement').onclick=()=>run($('applyCreditSupplement'),()=>{
   if(draft?.type!=='03'||draft.issuedDocument)return;
   let addition;
@@ -674,7 +680,7 @@ $('draft').onsubmit=event=>{
     const replaceId=draft.replacement?.id;
     const result=await api('validate',{kind:draft.kind,type:draft.type,id:draft.id,replaceId,payload:values});
     if(snapshot!==JSON.stringify(payload())||draft.type!==typeOf()||draft.id!==$('sourceId').value||draft.replacement?.id!==replaceId)return;
-    if(draft.type==='03'&&result.payload){
+    if(result.payload){
       values=result.payload;
       draft.lockedFields=result.lockedFields??[];
       $('payload').value=JSON.stringify(values,null,2);
@@ -816,5 +822,5 @@ run(null,async()=>{
   const requested=params.get('id');
   if(requested&&/^\d+$/.test(requested))$('sourceId').value=requested;
   await listSources();
-  if($('sourceId').value)await loadDraft(undefined,requestedDocument==='03'?params.get('replace')??undefined:undefined);
+  if($('sourceId').value)await loadDraft(undefined,replacementTypes.has(requestedDocument)?params.get('replace')??undefined:undefined);
 });

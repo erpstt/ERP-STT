@@ -78,7 +78,7 @@ test('credit notes restore original fiscal data, including at validation and emi
     if(url.pathname.endsWith('/gentia_fe_cr_context'))return json(source);
     if(url.pathname.endsWith('/gentia_fe_cr_transaction_documents'))return json({detalle:[]});
     if(url.pathname.endsWith('/gentia_fe_cr_track'))return json({id:'attempt-credit'});
-    if(url.pathname.endsWith('/gentia_fe_cr_replace_credit')){
+    if(url.pathname.endsWith('/gentia_fe_cr_replace_document')){
       const body=JSON.parse(init.body);
       replacementTracking.push(body);
       return json({id:'attempt-replacement'});
@@ -204,6 +204,83 @@ test('credit notes restore original fiscal data, including at validation and emi
   assert.equal(replacements.at(-1).referencia[0].numero,originalKey);
   assert.equal(replacements.at(-1).referencia[0].fechaEmision,originalIssueDate);
   assert.equal(emissions.length,1);
+});
+
+test('a rejected invoice, debit note and ticket can each be replaced on their own transaction',async t=>{
+  const env={SUPABASE_URL:'https://supabase.example.test',SUPABASE_ANON_KEY:'test-anon',SUPABASE_SERVICE_ROLE_KEY:'test-service',
+    FACTURAENCR_SANDBOX_24_API_KEY:'test-key',FACTURAENCR_SANDBOX_24_API_SECRET:'test-secret'};
+  const previousFetch=globalThis.fetch;
+  for(const [key,value] of Object.entries(env))process.env[key]=value;
+  t.after(()=>{globalThis.fetch=previousFetch;for(const key of Object.keys(env))delete process.env[key];});
+
+  const replaceId='cb2d5225-6056-407b-9320-e85016b38dc0', originalKey='506'+'1'.repeat(47);
+  const originalIssueDate='2026-12-08T12:12:20-06:00';
+  const tracking=[],reissued=[];
+  let source;
+  globalThis.fetch=async(input,init)=>{
+    const path=new URL(input).pathname;
+    if(path.endsWith('/gentia_fe_cr_context'))return Response.json(source);
+    if(path.endsWith('/gentia_fe_cr_transaction_documents'))return Response.json({detalle:[]});
+    if(path.endsWith('/gentia_fe_cr_replace_document')||path.endsWith('/gentia_fe_cr_track')){
+      tracking.push(JSON.parse(init.body));
+      return Response.json({id:'fiscal-attempt'});
+    }
+    if(path.endsWith('/documents/clave/'+originalKey))return Response.json({clave:originalKey,documentId:'accepted-original',status:'accepted',environment:'sandbox'});
+    if(path.endsWith('/documents/accepted-original/xml'))return new Response(
+      `<FacturaElectronica><Clave>${originalKey}</Clave><FechaEmision>${originalIssueDate}</FechaEmision></FacturaElectronica>`,
+      {headers:{'Content-Type':'application/xml'}});
+    if(path.endsWith('/auth/verify'))return Response.json({ok:true,apiKey:{environment:'sandbox',scopes:['documents:read','documents:write']}});
+    if(path.endsWith('/certificates'))return Response.json({items:[{environment:'sandbox',status:'active',estadoFirma:'usable',notAfter:'2038-01-01',emisor:{numeroIdentificacion:'3101000000'}}]});
+    if(path.endsWith('/catalogs/cabys'))return Response.json({items:[{codigo:'8314300000000'}]});
+    const type=source.issuedDocument.type;
+    if(path.endsWith('/documents/rejected-'+type+'/reemitir')){
+      assert.equal(init.method,'POST');
+      assert.equal(new Headers(init.headers).get('Idempotency-Key'),'fiscal-attempt');
+      reissued.push(JSON.parse(init.body));
+      return Response.json({documentId:'substitute-'+type,clave:'506'+'4'.repeat(47),
+        consecutivo:'00100001'+type+'0000000002',environment:'sandbox',status:'queued'},{status:202});
+    }
+    throw Error('Unexpected request: '+path);
+  };
+  for(const [kind,type,id] of [['sale','01',101],['debit','02',102],['sale','04',104]]){
+    const line={cantidad:1,precioUnitario:100,detalle:'Servicio',codigoCabys:'8314300000000',unidadMedida:'Sp',
+      impuesto:[{codigo:'01',codigoTarifa:'08',tarifa:13,monto:13}]};
+    const payload={currency:'CRC',codigoActividad:'6201.0',condicionVenta:'01',medioPago:[{tipo:'04'}],
+      receptor:{tipoIdentificacion:'02',numeroIdentificacion:'3101000001',nombre:'Cliente de prueba'},detalle:[line],
+      ...(type==='02'?{referencia:[{tipoDocumento:'01',numero:originalKey,fechaEmision:'2026-12-08T00:00:00-06:00',codigo:'02',razon:'Corrige monto'}]}:{})};
+    source={id,kind,revision:'101',actor:4,number:'DOCUMENTO-'+id,subsidiary_id:24,date:'2026-12-08',total:113,currency:'CRC',
+      company:{emisorLegalId:'3101000000',codigoActividad:'6201.0'},party:payload.receptor,
+      lines:[{...line,tarifa:13,impuestoERP:13,impuesto:{codigo:'01',codigoTarifa:'08'}}],
+      related:type==='02'?[{type:'01',date:'2026-12-08',key:originalKey}]:[],
+      issuedDocument:{id:replaceId,type,state:'rejected',providerId:'rejected-'+type,
+        clave:'506'+'3'.repeat(47),consecutivo:'00100001'+type+'0000000001',payload}};
+    const run=(action,values={})=>electronicInvoicing('Bearer test-user',action,{kind,type,id,...values});
+    const issued=await run('preview');
+    assert.equal(issued.issuedDocument.canReplace,true);
+    await assert.rejects(()=>run('validate',{payload}),{status:409});
+    if(kind==='sale')await assert.rejects(()=>run('preview',{type:type==='01'?'04':'01',replaceId}),{status:409});
+
+    const draft=await run('preview',{replaceId});
+    assert.equal(draft.replacement.id,replaceId);
+    if(type==='02'){
+      assert.equal(draft.payload.referencia[0].fechaEmision,originalIssueDate);
+      assert.ok(draft.lockedFields.includes('referencia.0.fechaEmision'));
+    }
+    const invalid=await run('validate',{replaceId,payload:{...draft.payload,detalle:[{...line,precioUnitario:50}]}});
+    assert.match(invalid.issues.join(' '),/precio deben coincidir/);
+    const review=await run('validate',{replaceId,payload:draft.payload});
+    assert.deepEqual(review.issues,[]);
+    const result=await run('emit',{...review,replaceId,payload:draft.payload});
+    assert.equal(result.consecutivo,'00100001'+type+'0000000002');
+    const reserve=tracking.at(-2);
+    assert.equal(reserve.p_action,'reserve');
+    assert.deepEqual([reserve.p.kind,reserve.p.type,reserve.p.sourceId,reserve.p.replaceId],[kind,type,id,replaceId]);
+    if(type==='02')assert.equal(reissued.at(-1).referencia[0].fechaEmision,originalIssueDate);
+    source.issuedDocument.state='accepted';
+    assert.equal((await run('preview')).issuedDocument.canReplace,undefined);
+    await assert.rejects(()=>run('preview',{replaceId}),{status:409});
+  }
+  assert.equal(reissued.length,3);
 });
 
 test('validates a finalized sale, signs the review and emits once in sandbox',async t=>{
