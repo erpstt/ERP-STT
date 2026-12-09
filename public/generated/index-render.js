@@ -490,417 +490,455 @@ const _hoisted_246 = {
 }
 const _hoisted_247 = { class: "modal-actions" }
 const _hoisted_248 = ["disabled"]
-const _hoisted_249 = { class: "modal-head" }
-const _hoisted_250 = { class: "modal-icon" }
-const _hoisted_251 = { key: 0 }
-const _hoisted_252 = { id: "country-modal-title" }
+const _hoisted_249 = { class: "customer-viewer-heading" }
+const _hoisted_250 = { class: "customer-viewer-identity" }
+const _hoisted_251 = { "data-i18n-ignore": "" }
+const _hoisted_252 = { key: 0 }
 const _hoisted_253 = {
+  id: "customer-view-title",
+  "data-i18n-ignore": ""
+}
+const _hoisted_254 = {
+  class: "customer-viewer-tabs",
+  role: "tablist",
+  "aria-label": "Apartados del cliente"
+}
+const _hoisted_255 = ["id", "aria-selected", "aria-controls", "tabindex", "onClick", "onKeydown"]
+const _hoisted_256 = ["id", "aria-labelledby"]
+const _hoisted_257 = {
+  key: 0,
+  class: "customer-viewer-message",
+  role: "status"
+}
+const _hoisted_258 = { class: "customer-viewer-sections" }
+const _hoisted_259 = ["data-section", "aria-labelledby"]
+const _hoisted_260 = ["id"]
+const _hoisted_261 = {
+  key: 0,
+  class: "customer-viewer-note",
+  "data-i18n-ignore": ""
+}
+const _hoisted_262 = {
+  key: 1,
+  class: "customer-viewer-fields"
+}
+const _hoisted_263 = ["data-field"]
+const _hoisted_264 = {
+  key: 1,
+  class: "customer-viewer-missing"
+}
+const _hoisted_265 = {
+  key: 1,
+  class: "customer-viewer-card",
+  "aria-labelledby": "customer-view-centers-title"
+}
+const _hoisted_266 = { class: "customer-viewer-section-head" }
+const _hoisted_267 = { "data-i18n-ignore": "" }
+const _hoisted_268 = {
+  key: 0,
+  class: "customer-viewer-message",
+  role: "status"
+}
+const _hoisted_269 = {
+  key: 1,
+  class: "customer-viewer-message",
+  role: "alert"
+}
+const _hoisted_270 = {
+  key: 2,
+  class: "customer-viewer-costs"
+}
+const _hoisted_271 = {
+  key: 3,
+  class: "customer-viewer-message"
+}
+const _hoisted_272 = ["src"]
+const _hoisted_273 = ["src"]
+const _hoisted_274 = ["table", "record-id"]
+const _hoisted_275 = { class: "customer-viewer-actions" }
+const _hoisted_276 = { class: "modal-head" }
+const _hoisted_277 = { class: "modal-icon" }
+const _hoisted_278 = { key: 0 }
+const _hoisted_279 = { id: "country-modal-title" }
+const _hoisted_280 = {
   key: 1,
   class: "record-editor-identity",
   "data-i18n-ignore": ""
 }
-const _hoisted_254 = {
+const _hoisted_281 = {
   key: 2,
   class: "record-editor-identity",
   "data-i18n-ignore": ""
 }
-const _hoisted_255 = {
+const _hoisted_282 = {
   key: 3,
   class: "record-editor-identity",
   "data-i18n-ignore": ""
 }
-const _hoisted_256 = {
-  key: 0,
-  class: "customer-view-tabs"
-}
-const _hoisted_257 = {
+const _hoisted_283 = {
   key: 0,
   class: "customer-editor-tabs",
   role: "tablist",
   "aria-label": "Apartados del cliente"
 }
-const _hoisted_258 = ["id", "aria-selected", "aria-controls", "tabindex", "onClick", "onKeydown"]
-const _hoisted_259 = {
+const _hoisted_284 = ["id", "aria-selected", "aria-controls", "tabindex", "onClick", "onKeydown"]
+const _hoisted_285 = {
   key: 1,
   id: "customer-editor-panel-fiscal",
   class: "customer-editor-fiscal",
   role: "tabpanel",
   "aria-labelledby": "customer-editor-tab-fiscal"
 }
-const _hoisted_260 = ["src"]
-const _hoisted_261 = {
+const _hoisted_286 = ["src"]
+const _hoisted_287 = {
   key: 2,
   id: "customer-editor-panel-audit",
   class: "customer-editor-audit",
   role: "tabpanel",
   "aria-labelledby": "customer-editor-tab-audit"
 }
-const _hoisted_262 = ["table", "record-id"]
-const _hoisted_263 = {
+const _hoisted_288 = ["table", "record-id"]
+const _hoisted_289 = {
   key: 3,
   class: "record-fiscal-profile"
 }
-const _hoisted_264 = ["src"]
-const _hoisted_265 = ["hide-heading", "table", "record-id"]
-const _hoisted_266 = ["id", "role", "aria-labelledby", "novalidate"]
-const _hoisted_267 = { class: "record-form-content" }
-const _hoisted_268 = {
+const _hoisted_290 = ["src"]
+const _hoisted_291 = ["hide-heading", "table", "record-id"]
+const _hoisted_292 = ["id", "role", "aria-labelledby", "novalidate"]
+const _hoisted_293 = { class: "record-form-content" }
+const _hoisted_294 = {
   key: 0,
   class: "subsidiary-form-tabs",
   role: "tablist",
   "aria-label": "Apartados de la subsidiaria"
 }
-const _hoisted_269 = ["id", "aria-selected", "aria-controls", "onClick"]
-const _hoisted_270 = { class: "subsidiary-tab-step" }
-const _hoisted_271 = ["id", "aria-labelledby"]
-const _hoisted_272 = {
+const _hoisted_295 = ["id", "aria-selected", "aria-controls", "onClick"]
+const _hoisted_296 = { class: "subsidiary-tab-step" }
+const _hoisted_297 = ["id", "aria-labelledby"]
+const _hoisted_298 = {
   key: 2,
   class: "subsidiary-form-tabs entity-form-tabs",
   role: "tablist",
   "aria-label": "Apartados de la entidad"
 }
-const _hoisted_273 = ["id", "data-entity-tab", "aria-selected", "aria-controls", "tabindex", "onClick", "onKeydown"]
-const _hoisted_274 = { class: "subsidiary-tab-step" }
-const _hoisted_275 = ["id", "aria-labelledby"]
-const _hoisted_276 = {
+const _hoisted_299 = ["id", "data-entity-tab", "aria-selected", "aria-controls", "tabindex", "onClick", "onKeydown"]
+const _hoisted_300 = { class: "subsidiary-tab-step" }
+const _hoisted_301 = ["id", "aria-labelledby"]
+const _hoisted_302 = {
   key: 4,
   class: "bank-statement-form-overview"
 }
-const _hoisted_277 = {
+const _hoisted_303 = {
   class: "bank-statement-company",
   "data-i18n-ignore": ""
 }
-const _hoisted_278 = ["data-tax-section", "role", "aria-labelledby", "data-customer-section"]
-const _hoisted_279 = {
+const _hoisted_304 = ["data-tax-section", "role", "aria-labelledby", "data-customer-section"]
+const _hoisted_305 = {
   key: 0,
   class: "record-editor-section-title"
 }
-const _hoisted_280 = {
+const _hoisted_306 = {
   key: 1,
   class: "record-editor-section-title"
 }
-const _hoisted_281 = ["id"]
-const _hoisted_282 = {
+const _hoisted_307 = ["id"]
+const _hoisted_308 = {
   key: 0,
   class: "approver-section"
 }
-const _hoisted_283 = {
+const _hoisted_309 = {
   key: 1,
   class: "subsidiary-collections-intro"
 }
-const _hoisted_284 = {
+const _hoisted_310 = {
   key: 2,
   class: "fiscal-period-controls-intro"
 }
-const _hoisted_285 = ["data-field-key"]
-const _hoisted_286 = ["for"]
-const _hoisted_287 = { class: "fiscal-period-toggle-copy" }
-const _hoisted_288 = ["id"]
-const _hoisted_289 = { class: "gentia-switch-control" }
-const _hoisted_290 = ["id", "onUpdate:modelValue", "aria-labelledby", "aria-describedby", "disabled"]
-const _hoisted_291 = ["id"]
-const _hoisted_292 = {
+const _hoisted_311 = ["data-field-key"]
+const _hoisted_312 = ["for"]
+const _hoisted_313 = { class: "fiscal-period-toggle-copy" }
+const _hoisted_314 = ["id"]
+const _hoisted_315 = { class: "gentia-switch-control" }
+const _hoisted_316 = ["id", "onUpdate:modelValue", "aria-labelledby", "aria-describedby", "disabled"]
+const _hoisted_317 = ["id"]
+const _hoisted_318 = {
   key: 4,
   "data-field-key": "pending_fx_revaluation"
 }
-const _hoisted_293 = {
+const _hoisted_319 = {
   class: "toggle-field",
   for: "chartAccountFxRevaluation"
 }
-const _hoisted_294 = { class: "gentia-switch-control" }
-const _hoisted_295 = ["disabled"]
-const _hoisted_296 = {
+const _hoisted_320 = { class: "gentia-switch-control" }
+const _hoisted_321 = ["disabled"]
+const _hoisted_322 = {
   id: "chartAccountFxHelp",
   class: "field-help"
 }
-const _hoisted_297 = { key: 0 }
-const _hoisted_298 = ["disabled"]
-const _hoisted_299 = {
+const _hoisted_323 = { key: 0 }
+const _hoisted_324 = ["disabled"]
+const _hoisted_325 = {
   key: 5,
   class: "subsidiary-logo-card",
   "data-field-key": "logo_url",
   "aria-labelledby": "subsidiaryLogoTitle"
 }
-const _hoisted_300 = { class: "subsidiary-logo-layout" }
-const _hoisted_301 = { class: "subsidiary-logo-preview" }
-const _hoisted_302 = ["src"]
-const _hoisted_303 = {
+const _hoisted_326 = { class: "subsidiary-logo-layout" }
+const _hoisted_327 = { class: "subsidiary-logo-preview" }
+const _hoisted_328 = ["src"]
+const _hoisted_329 = {
   key: 1,
   class: "subsidiary-logo-empty",
   "aria-hidden": "true"
 }
-const _hoisted_304 = ["disabled"]
-const _hoisted_305 = { class: "subsidiary-logo-actions" }
-const _hoisted_306 = ["disabled"]
-const _hoisted_307 = ["disabled"]
-const _hoisted_308 = { class: "subsidiary-logo-meta" }
-const _hoisted_309 = { key: 0 }
-const _hoisted_310 = {
+const _hoisted_330 = ["disabled"]
+const _hoisted_331 = { class: "subsidiary-logo-actions" }
+const _hoisted_332 = ["disabled"]
+const _hoisted_333 = ["disabled"]
+const _hoisted_334 = { class: "subsidiary-logo-meta" }
+const _hoisted_335 = { key: 0 }
+const _hoisted_336 = {
   key: 0,
   class: "form-error",
   role: "alert"
 }
-const _hoisted_311 = {
+const _hoisted_337 = {
   key: 0,
   id: "record-editor-company-label",
   class: "record-editor-section-title"
 }
-const _hoisted_312 = ["id"]
-const _hoisted_313 = { key: 0 }
-const _hoisted_314 = ["onUpdate:modelValue", "required", "onChange"]
-const _hoisted_315 = ["value"]
-const _hoisted_316 = {
+const _hoisted_338 = ["id"]
+const _hoisted_339 = { key: 0 }
+const _hoisted_340 = ["onUpdate:modelValue", "required", "onChange"]
+const _hoisted_341 = ["value"]
+const _hoisted_342 = {
   key: 3,
   class: "collections-user-picker"
 }
-const _hoisted_317 = { class: "collections-user-input" }
-const _hoisted_318 = ["aria-expanded", "aria-activedescendant", "value", "placeholder", "disabled"]
-const _hoisted_319 = ["disabled"]
-const _hoisted_320 = {
+const _hoisted_343 = { class: "collections-user-input" }
+const _hoisted_344 = ["aria-expanded", "aria-activedescendant", "value", "placeholder", "disabled"]
+const _hoisted_345 = ["disabled"]
+const _hoisted_346 = {
   key: 0,
   id: "collectionsUserList",
   class: "collections-user-list",
   role: "listbox",
   "aria-label": "Usuarios disponibles para Cobros"
 }
-const _hoisted_321 = ["id", "aria-selected", "onClick"]
-const _hoisted_322 = {
+const _hoisted_347 = ["id", "aria-selected", "onClick"]
+const _hoisted_348 = {
   key: 0,
   "aria-hidden": "true"
 }
-const _hoisted_323 = {
+const _hoisted_349 = {
   key: 0,
   role: "status"
 }
-const _hoisted_324 = {
+const _hoisted_350 = {
   key: 1,
   class: "collections-user-hint"
 }
-const _hoisted_325 = {
+const _hoisted_351 = {
   key: 2,
   class: "collections-user-hint"
 }
-const _hoisted_326 = ["role", "aria-labelledby"]
-const _hoisted_327 = {
+const _hoisted_352 = ["role", "aria-labelledby"]
+const _hoisted_353 = {
   key: 0,
   class: "account-subsidiary-summary"
 }
-const _hoisted_328 = {
+const _hoisted_354 = {
   key: 0,
   class: "account-subsidiary-status"
 }
-const _hoisted_329 = {
+const _hoisted_355 = {
   key: 1,
   class: "account-subsidiary-search"
 }
-const _hoisted_330 = ["placeholder", "aria-label"]
-const _hoisted_331 = ["onClick"]
-const _hoisted_332 = ["onUpdate:modelValue", "value", "onChange"]
-const _hoisted_333 = { key: 0 }
-const _hoisted_334 = ["onUpdate:modelValue", "required", "disabled", "onChange"]
-const _hoisted_335 = { value: "" }
-const _hoisted_336 = ["value"]
-const _hoisted_337 = ["value", "disabled"]
-const _hoisted_338 = {
+const _hoisted_356 = ["placeholder", "aria-label"]
+const _hoisted_357 = ["onClick"]
+const _hoisted_358 = ["onUpdate:modelValue", "value", "onChange"]
+const _hoisted_359 = { key: 0 }
+const _hoisted_360 = ["onUpdate:modelValue", "required", "disabled", "onChange"]
+const _hoisted_361 = { value: "" }
+const _hoisted_362 = ["value"]
+const _hoisted_363 = ["value", "disabled"]
+const _hoisted_364 = {
   key: 6,
   class: "bank-statement-money-input"
 }
-const _hoisted_339 = ["onUpdate:modelValue", "required", "readonly", "onBlur"]
-const _hoisted_340 = ["onUpdate:modelValue", "required", "readonly", "rows"]
-const _hoisted_341 = ["onUpdate:modelValue", "type", "required", "readonly", "placeholder", "step", "inputmode", "maxlength"]
-const _hoisted_342 = {
+const _hoisted_365 = ["onUpdate:modelValue", "required", "readonly", "onBlur"]
+const _hoisted_366 = ["onUpdate:modelValue", "required", "readonly", "rows"]
+const _hoisted_367 = ["onUpdate:modelValue", "type", "required", "readonly", "placeholder", "step", "inputmode", "maxlength"]
+const _hoisted_368 = {
   key: 9,
   class: "gentia-switch-control"
 }
-const _hoisted_343 = ["onUpdate:modelValue", "disabled"]
-const _hoisted_344 = {
+const _hoisted_369 = ["onUpdate:modelValue", "disabled"]
+const _hoisted_370 = {
   key: 10,
   class: "account-subsidiary-help"
 }
-const _hoisted_345 = {
+const _hoisted_371 = {
   key: 11,
   class: "field-help"
 }
-const _hoisted_346 = {
+const _hoisted_372 = {
   key: 12,
   class: "user-invitation-warning"
 }
-const _hoisted_347 = {
+const _hoisted_373 = {
   key: 13,
   class: "user-invitation-warning"
 }
-const _hoisted_348 = {
+const _hoisted_374 = {
   key: 5,
   class: "entity-bank-accounts",
   "aria-label": "Cuentas bancarias del beneficiario"
 }
-const _hoisted_349 = ["data-bank-slot", "aria-labelledby"]
-const _hoisted_350 = { class: "entity-bank-step" }
-const _hoisted_351 = ["id"]
-const _hoisted_352 = {
+const _hoisted_375 = ["data-bank-slot", "aria-labelledby"]
+const _hoisted_376 = { class: "entity-bank-step" }
+const _hoisted_377 = ["id"]
+const _hoisted_378 = {
   key: 0,
   class: "entity-bank-optional"
 }
-const _hoisted_353 = { class: "form-grid entity-bank-fields" }
-const _hoisted_354 = ["data-field-key"]
-const _hoisted_355 = ["onUpdate:modelValue", "disabled", "onChange"]
-const _hoisted_356 = ["value"]
-const _hoisted_357 = ["onUpdate:modelValue"]
-const _hoisted_358 = ["value"]
-const _hoisted_359 = ["onUpdate:modelValue", "readonly", "autocomplete", "placeholder"]
-const _hoisted_360 = {
+const _hoisted_379 = { class: "form-grid entity-bank-fields" }
+const _hoisted_380 = ["data-field-key"]
+const _hoisted_381 = ["onUpdate:modelValue", "disabled", "onChange"]
+const _hoisted_382 = ["value"]
+const _hoisted_383 = ["onUpdate:modelValue"]
+const _hoisted_384 = ["value"]
+const _hoisted_385 = ["onUpdate:modelValue", "readonly", "autocomplete", "placeholder"]
+const _hoisted_386 = {
   key: 6,
   class: "autorent-editor",
   "aria-labelledby": "autorent-title"
 }
-const _hoisted_361 = ["disabled"]
-const _hoisted_362 = {
+const _hoisted_387 = ["disabled"]
+const _hoisted_388 = {
   key: 0,
   class: "autorent-new-help"
 }
-const _hoisted_363 = {
+const _hoisted_389 = {
   key: 1,
   class: "autorent-grid"
 }
-const _hoisted_364 = ["value", "disabled"]
-const _hoisted_365 = {
+const _hoisted_390 = ["value", "disabled"]
+const _hoisted_391 = {
   key: 0,
   class: "autorent-empty"
 }
-const _hoisted_366 = {
+const _hoisted_392 = {
   key: 1,
   class: "autorent-assignment-note"
 }
-const _hoisted_367 = ["value", "disabled"]
-const _hoisted_368 = {
+const _hoisted_393 = ["value", "disabled"]
+const _hoisted_394 = {
   key: 0,
   class: "autorent-empty"
 }
-const _hoisted_369 = {
+const _hoisted_395 = {
   key: 1,
   class: "autorent-assignment-note"
 }
-const _hoisted_370 = { class: "autorent-percentage" }
-const _hoisted_371 = { class: "percentage-control" }
-const _hoisted_372 = {
+const _hoisted_396 = { class: "autorent-percentage" }
+const _hoisted_397 = { class: "percentage-control" }
+const _hoisted_398 = {
   key: 7,
   class: "withholding-rules-editor"
 }
-const _hoisted_373 = { class: "withholding-rules-head" }
-const _hoisted_374 = ["disabled"]
-const _hoisted_375 = {
+const _hoisted_399 = { class: "withholding-rules-head" }
+const _hoisted_400 = ["disabled"]
+const _hoisted_401 = {
   key: 0,
   class: "withholding-empty"
 }
-const _hoisted_376 = {
+const _hoisted_402 = {
   key: 1,
   class: "withholding-empty"
 }
-const _hoisted_377 = {
+const _hoisted_403 = {
   key: 2,
   class: "withholding-rule-list"
 }
-const _hoisted_378 = { class: "withholding-rule-number" }
-const _hoisted_379 = { class: "withholding-select-shell" }
-const _hoisted_380 = ["onUpdate:modelValue", "onChange"]
-const _hoisted_381 = ["value"]
-const _hoisted_382 = { class: "withholding-select-shell" }
-const _hoisted_383 = ["onUpdate:modelValue", "disabled"]
-const _hoisted_384 = {
+const _hoisted_404 = { class: "withholding-rule-number" }
+const _hoisted_405 = { class: "withholding-select-shell" }
+const _hoisted_406 = ["onUpdate:modelValue", "onChange"]
+const _hoisted_407 = ["value"]
+const _hoisted_408 = { class: "withholding-select-shell" }
+const _hoisted_409 = ["onUpdate:modelValue", "disabled"]
+const _hoisted_410 = {
   value: "",
   disabled: ""
 }
-const _hoisted_385 = ["value"]
-const _hoisted_386 = { key: 0 }
-const _hoisted_387 = {
+const _hoisted_411 = ["value"]
+const _hoisted_412 = { key: 0 }
+const _hoisted_413 = {
   key: 1,
   class: "withholding-tax-summary"
 }
-const _hoisted_388 = ["onClick"]
-const _hoisted_389 = {
+const _hoisted_414 = ["onClick"]
+const _hoisted_415 = {
   key: 0,
   class: "record-fiscal-profile"
 }
-const _hoisted_390 = ["src"]
-const _hoisted_391 = { key: 1 }
-const _hoisted_392 = ["table", "record-id"]
-const _hoisted_393 = {
+const _hoisted_416 = ["src"]
+const _hoisted_417 = { key: 1 }
+const _hoisted_418 = ["table", "record-id"]
+const _hoisted_419 = {
   key: 0,
   class: "dialog-error",
   role: "alert"
 }
-const _hoisted_394 = { class: "modal-actions" }
-const _hoisted_395 = ["disabled"]
-const _hoisted_396 = ["disabled"]
-const _hoisted_397 = {
+const _hoisted_420 = { class: "modal-actions" }
+const _hoisted_421 = ["disabled"]
+const _hoisted_422 = ["disabled"]
+const _hoisted_423 = {
   key: 6,
   class: "modal-actions",
   style: {"padding":"16px 24px"}
 }
-const _hoisted_398 = {
+const _hoisted_424 = {
   key: 7,
-  class: "record-view"
-}
-const _hoisted_399 = {
-  key: 0,
-  class: "record-view-grid"
-}
-const _hoisted_400 = { "data-i18n-ignore": "" }
-const _hoisted_401 = ["src"]
-const _hoisted_402 = {
-  key: 2,
-  class: "customer-cost-centers standalone"
-}
-const _hoisted_403 = { class: "record-section-title" }
-const _hoisted_404 = { "data-i18n-ignore": "" }
-const _hoisted_405 = {
-  key: 0,
-  class: "cost-center-list"
-}
-const _hoisted_406 = { "data-i18n-ignore": "" }
-const _hoisted_407 = { "data-i18n-ignore": "" }
-const _hoisted_408 = { key: 1 }
-const _hoisted_409 = { class: "modal-actions" }
-const _hoisted_410 = {
-  key: 8,
   class: "delete-confirm"
 }
-const _hoisted_411 = { key: 0 }
-const _hoisted_412 = { key: 1 }
-const _hoisted_413 = {
+const _hoisted_425 = { key: 0 }
+const _hoisted_426 = { key: 1 }
+const _hoisted_427 = {
   key: 2,
   class: "dialog-error"
 }
-const _hoisted_414 = { class: "modal-actions" }
-const _hoisted_415 = ["disabled"]
-const _hoisted_416 = { class: "invoice-void-heading" }
-const _hoisted_417 = ["disabled"]
-const _hoisted_418 = { class: "invoice-void-body" }
-const _hoisted_419 = { class: "invoice-void-summary" }
-const _hoisted_420 = { class: "invoice-void-customer" }
-const _hoisted_421 = ["disabled", "aria-invalid"]
-const _hoisted_422 = {
+const _hoisted_428 = { class: "modal-actions" }
+const _hoisted_429 = ["disabled"]
+const _hoisted_430 = { class: "invoice-void-heading" }
+const _hoisted_431 = ["disabled"]
+const _hoisted_432 = { class: "invoice-void-body" }
+const _hoisted_433 = { class: "invoice-void-summary" }
+const _hoisted_434 = { class: "invoice-void-customer" }
+const _hoisted_435 = ["disabled", "aria-invalid"]
+const _hoisted_436 = {
   id: "invoiceVoidReasonHelp",
   class: "invoice-void-reason-help"
 }
-const _hoisted_423 = {
+const _hoisted_437 = {
   class: "invoice-void-attachment",
   "aria-labelledby": "invoiceVoidAttachmentTitle"
 }
-const _hoisted_424 = { class: "invoice-void-file-picker" }
-const _hoisted_425 = ["disabled"]
-const _hoisted_426 = ["disabled", "onClick"]
-const _hoisted_427 = { class: "invoice-void-acknowledgement" }
-const _hoisted_428 = { class: "invoice-void-switch" }
-const _hoisted_429 = ["disabled"]
-const _hoisted_430 = {
+const _hoisted_438 = { class: "invoice-void-file-picker" }
+const _hoisted_439 = ["disabled"]
+const _hoisted_440 = ["disabled", "onClick"]
+const _hoisted_441 = { class: "invoice-void-acknowledgement" }
+const _hoisted_442 = { class: "invoice-void-switch" }
+const _hoisted_443 = ["disabled"]
+const _hoisted_444 = {
   key: 0,
   class: "invoice-void-progress",
   role: "status"
 }
-const _hoisted_431 = { class: "invoice-void-actions" }
-const _hoisted_432 = ["disabled"]
-const _hoisted_433 = ["disabled"]
+const _hoisted_445 = { class: "invoice-void-actions" }
+const _hoisted_446 = ["disabled"]
+const _hoisted_447 = ["disabled"]
 
 export function render(_ctx, _cache) {
   return (!_ctx.sessionReady)
@@ -2695,1172 +2733,1268 @@ export function render(_ctx, _cache) {
                   ])
                 ]))
               : _createCommentVNode("v-if", true),
-            (_ctx.recordDialog.open&&!_ctx.activeCatalog?.auditRawRestricted)
-              ? (_openBlock(), _createElementBlock("div", {
+            (_ctx.recordDialog.open && _ctx.customerViewer)
+              ? (_openBlock(), _createElementBlock("dialog", {
                   key: 3,
-                  class: "modal-backdrop",
-                  onClick: _cache[112] || (_cache[112] = _withModifiers((...args) => (_ctx.closeRecordDialog && _ctx.closeRecordDialog(...args)), ["self"]))
+                  ref: "customerViewDialog",
+                  class: "customer-viewer",
+                  "aria-labelledby": "customer-view-title",
+                  onCancel: _cache[76] || (_cache[76] = _withModifiers((...args) => (_ctx.closeRecordDialog && _ctx.closeRecordDialog(...args)), ["prevent"])),
+                  onClick: _cache[77] || (_cache[77] = _withModifiers((...args) => (_ctx.closeRecordDialog && _ctx.closeRecordDialog(...args)), ["self"]))
                 }, [
-                  _createElementVNode("section", {
-                    class: _normalizeClass(["modal", {'record-editor-modal':_ctx.productEditor || _ctx.customerEditor || _ctx.taxCodeEditor,'product-editor-modal':_ctx.productEditor,'customer-editor-modal':_ctx.customerEditor,'tax-code-editor-modal':_ctx.taxCodeEditor,'entity-master-modal':['customers','suppliers'].includes(_ctx.activeCatalog.slug),'entity-section-modal':_ctx.isEntitySectioned(),'other-names-modal':_ctx.activeCatalog.slug==='other-names','subsidiary-master-modal':_ctx.activeCatalog.slug==='subsidiaries','account-master-modal':_ctx.activeCatalog.slug==='chart-accounts','user-company-access-modal':_ctx.activeCatalog.slug==='user-subsidiaries','bank-statement-modal':_ctx.activeCatalog.slug==='bank-statements','fiscal-period-modal':_ctx.activeCatalog.slug==='accounting-periods'}]),
-                    role: "dialog",
-                    "aria-modal": "true",
-                    "aria-labelledby": "country-modal-title"
-                  }, [
-                    _createElementVNode("div", _hoisted_249, [
-                      _createElementVNode("div", null, [
-                        _createElementVNode("span", _hoisted_250, _toDisplayString(_ctx.recordDialog.mode === 'audit' ? '◉' : _ctx.recordDialog.mode === 'delete' ? '!' : (_ctx.recordDialog.mode === 'view' ? '◉' : (_ctx.recordDialog.id ? '✎' : '+'))), 1 /* TEXT */),
-                        _createElementVNode("div", null, [
-                          (!_ctx.productEditor && !_ctx.customerEditor && !_ctx.taxCodeEditor)
-                            ? (_openBlock(), _createElementBlock("p", _hoisted_251, _toDisplayString(_ctx.recordDialog.mode === 'audit' ? 'CONTROL DEL REGISTRO' : _ctx.recordDialog.mode === 'delete' ? 'CONFIRMAR ACCIÓN' : (_ctx.activeCatalog.slug==='user-subsidiaries' ? 'SEGURIDAD · ACCESO POR EMPRESA' : (_ctx.activeCatalog.slug==='subsidiaries' ? 'CONFIGURACIÓN ORGANIZACIONAL' : (_ctx.activeCatalog.slug==='bank-statements' ? 'BANCOS · CONTROL DE EXTRACTOS' : (_ctx.activeCatalog.apiRoot==='entities' ? 'ENTIDADES · CATÁLOGOS' : 'CATÁLOGO DE CORE'))))), 1 /* TEXT */))
-                            : _createCommentVNode("v-if", true),
-                          _createElementVNode("h2", _hoisted_252, _toDisplayString(_ctx.recordDialog.mode === 'audit' ? `Autoría: ${_ctx.recordDialog.label}` : _ctx.recordDialog.mode === 'delete' ? `Eliminar ${_ctx.activeCatalog.singular}` : (_ctx.recordDialog.mode === 'view' ? `Ver ${_ctx.activeCatalog.singular}` : (_ctx.activeCatalog.slug==='user-subsidiaries' ? (_ctx.recordDialog.id ? 'Editar empresas autorizadas' : 'Asignar empresas a un usuario') : (_ctx.recordDialog.id ? `Editar ${_ctx.activeCatalog.singular}` : `Crear ${_ctx.activeCatalog.singular}`)))), 1 /* TEXT */),
-                          (_ctx.productEditor)
-                            ? (_openBlock(), _createElementBlock("small", _hoisted_253, [
-                                _createTextVNode(_toDisplayString(_ctx.recordDialog.values.item_code), 1 /* TEXT */),
-                                (_ctx.recordDialog.values.display_name)
-                                  ? (_openBlock(), _createElementBlock(_Fragment, { key: 0 }, [
-                                      _createTextVNode(" · " + _toDisplayString(_ctx.recordDialog.values.display_name), 1 /* TEXT */)
-                                    ], 64 /* STABLE_FRAGMENT */))
-                                  : _createCommentVNode("v-if", true)
-                              ]))
-                            : _createCommentVNode("v-if", true),
-                          (_ctx.customerEditor)
-                            ? (_openBlock(), _createElementBlock("small", _hoisted_254, [
-                                _createTextVNode(_toDisplayString(_ctx.recordDialog.values.customer_number), 1 /* TEXT */),
-                                (_ctx.recordDialog.values.company_name)
-                                  ? (_openBlock(), _createElementBlock(_Fragment, { key: 0 }, [
-                                      _createTextVNode(" · " + _toDisplayString(_ctx.recordDialog.values.company_name), 1 /* TEXT */)
-                                    ], 64 /* STABLE_FRAGMENT */))
-                                  : _createCommentVNode("v-if", true)
-                              ]))
-                            : _createCommentVNode("v-if", true),
-                          (_ctx.taxCodeEditor)
-                            ? (_openBlock(), _createElementBlock("small", _hoisted_255, _toDisplayString(_ctx.recordDialog.label), 1 /* TEXT */))
-                            : _createCommentVNode("v-if", true)
-                        ]),
-                        (_ctx.recordDialog.mode==='view'&&_ctx.activeCatalog.slug==='customers')
-                          ? (_openBlock(), _createElementBlock("div", _hoisted_256, [
-                              _createElementVNode("button", {
-                                class: _normalizeClass({active:_ctx.customerViewTab==='details'}),
-                                onClick: _cache[72] || (_cache[72] = $event => (_ctx.customerViewTab='details'))
-                              }, "Ver cliente", 2 /* CLASS */),
-                              _createElementVNode("button", {
-                                class: _normalizeClass({active:_ctx.customerViewTab==='costCenters'}),
-                                onClick: _cache[73] || (_cache[73] = $event => (_ctx.customerViewTab='costCenters'))
-                              }, "Ver centros de costos", 2 /* CLASS */),
-                              _createElementVNode("button", {
-                                class: _normalizeClass({active:_ctx.customerViewTab==='communications'}),
-                                onClick: _cache[74] || (_cache[74] = $event => (_ctx.customerViewTab='communications'))
-                              }, "Historial de Comunicaciones", 2 /* CLASS */),
-                              _createElementVNode("button", {
-                                onClick: _cache[75] || (_cache[75] = $event => (_ctx.openCustomerStatement(_ctx.recordDialog.id)))
-                              }, "Enviar Estado de Cuenta")
-                            ]))
+                  _createElementVNode("header", _hoisted_249, [
+                    _createElementVNode("div", null, [
+                      _createElementVNode("p", _hoisted_250, [
+                        _createElementVNode("b", _hoisted_251, _toDisplayString(_ctx.recordDialog.values.customer_number || _ctx.recordDialog.label), 1 /* TEXT */),
+                        (_ctx.recordDialog.values.customer_type)
+                          ? (_openBlock(), _createElementBlock("span", _hoisted_252, _toDisplayString(_ctx.recordDialog.values.customer_type), 1 /* TEXT */))
                           : _createCommentVNode("v-if", true)
                       ]),
-                      _createElementVNode("button", {
-                        class: "modal-close",
-                        onClick: _cache[76] || (_cache[76] = (...args) => (_ctx.closeRecordDialog && _ctx.closeRecordDialog(...args))),
-                        "aria-label": "Cerrar"
-                      }, "×")
+                      _createElementVNode("h2", _hoisted_253, _toDisplayString(_ctx.recordDialog.values.company_name || 'Cliente'), 1 /* TEXT */)
                     ]),
-                    (_ctx.customerEditor)
-                      ? (_openBlock(), _createElementBlock("nav", _hoisted_257, [
-                          (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.customerEditorTabs, (tab, index) => {
-                            return (_openBlock(), _createElementBlock("button", {
-                              id: 'customer-editor-tab-'+tab.id,
-                              key: tab.id,
-                              type: "button",
-                              role: "tab",
-                              "aria-selected": _ctx.customerEditorTab===tab.id,
-                              "aria-controls": 'customer-editor-panel-'+tab.id,
-                              tabindex: _ctx.customerEditorTab===tab.id ? 0 : -1,
-                              onClick: $event => (_ctx.customerEditorTab=tab.id),
-                              onKeydown: $event => (_ctx.customerEditorTabKeydown($event,index))
-                            }, _toDisplayString(tab.label), 41 /* TEXT, PROPS, NEED_HYDRATION */, _hoisted_258))
-                          }), 128 /* KEYED_FRAGMENT */))
-                        ]))
-                      : _createCommentVNode("v-if", true),
-                    (_ctx.customerEditor && _ctx.electronicFiscalUrl(_ctx.recordDialog.id))
-                      ? _withDirectives((_openBlock(), _createElementBlock("section", _hoisted_259, [
-                          _createElementVNode("iframe", {
-                            src: _ctx.electronicFiscalUrl(_ctx.recordDialog.id,true),
-                            title: "Ficha fiscal CR",
-                            loading: "lazy"
-                          }, null, 8 /* PROPS */, _hoisted_260)
-                        ], 512 /* NEED_PATCH */)), [
-                          [_vShow, _ctx.customerEditorTab==='fiscal']
-                        ])
-                      : _createCommentVNode("v-if", true),
-                    (_ctx.customerEditor && _ctx.activeCatalog.allowAudit!==false)
-                      ? _withDirectives((_openBlock(), _createElementBlock("section", _hoisted_261, [
-                          _createElementVNode("record-audit", {
-                            "hide-heading": "",
+                    _createElementVNode("button", {
+                      type: "button",
+                      class: "customer-viewer-close",
+                      "aria-label": "Cerrar ficha del cliente",
+                      autofocus: "",
+                      onClick: _cache[72] || (_cache[72] = (...args) => (_ctx.closeRecordDialog && _ctx.closeRecordDialog(...args)))
+                    }, "×")
+                  ]),
+                  _createElementVNode("nav", _hoisted_254, [
+                    (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.customerViewTabs, (tab, index) => {
+                      return (_openBlock(), _createElementBlock("button", {
+                        key: tab.id,
+                        id: 'customer-view-tab-'+tab.id,
+                        type: "button",
+                        role: "tab",
+                        "aria-selected": _ctx.customerViewTab===tab.id,
+                        "aria-controls": 'customer-view-panel-'+tab.id,
+                        tabindex: _ctx.customerViewTab===tab.id ? 0 : -1,
+                        onClick: $event => (_ctx.customerViewTab=tab.id),
+                        onKeydown: $event => (_ctx.customerTabKeydown($event,index,'view'))
+                      }, _toDisplayString(tab.label), 41 /* TEXT, PROPS, NEED_HYDRATION */, _hoisted_255))
+                    }), 128 /* KEYED_FRAGMENT */))
+                  ]),
+                  (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.customerViewTabs, (tab) => {
+                    return _withDirectives((_openBlock(), _createElementBlock("section", {
+                      key: tab.id,
+                      id: 'customer-view-panel-'+tab.id,
+                      class: "customer-viewer-panel",
+                      role: "tabpanel",
+                      "aria-labelledby": 'customer-view-tab-'+tab.id,
+                      tabindex: "0"
+                    }, [
+                      (tab.id==='details')
+                        ? (_openBlock(), _createElementBlock(_Fragment, { key: 0 }, [
+                            (_ctx.dialogError)
+                              ? (_openBlock(), _createElementBlock("p", _hoisted_257, _toDisplayString(_ctx.dialogError), 1 /* TEXT */))
+                              : _createCommentVNode("v-if", true),
+                            _createElementVNode("div", _hoisted_258, [
+                              (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.customerViewSections, (section) => {
+                                return (_openBlock(), _createElementBlock("section", {
+                                  key: section.id,
+                                  class: "customer-viewer-card",
+                                  "data-section": section.id,
+                                  "aria-labelledby": 'customer-view-section-'+section.id
+                                }, [
+                                  _createElementVNode("h3", {
+                                    id: 'customer-view-section-'+section.id
+                                  }, _toDisplayString(section.title), 9 /* TEXT, PROPS */, _hoisted_260),
+                                  (section.id==='comments')
+                                    ? (_openBlock(), _createElementBlock("p", _hoisted_261, _toDisplayString(_ctx.recordDialog.values.comments), 1 /* TEXT */))
+                                    : (_openBlock(), _createElementBlock("dl", _hoisted_262, [
+                                        (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(section.fields, (field) => {
+                                          return (_openBlock(), _createElementBlock("div", {
+                                            key: field.key,
+                                            "data-field": field.key,
+                                            class: _normalizeClass({'customer-viewer-field-wide':field.wide || field.type==='multi-reference'})
+                                          }, [
+                                            _createElementVNode("dt", null, _toDisplayString(field.label), 1 /* TEXT */),
+                                            (field.values.length)
+                                              ? (_openBlock(), _createElementBlock("dd", {
+                                                  key: 0,
+                                                  class: _normalizeClass({'customer-viewer-tags':field.type==='multi-reference'}),
+                                                  "data-i18n-ignore": ""
+                                                }, [
+                                                  (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(field.values, (value, index) => {
+                                                    return (_openBlock(), _createElementBlock("span", { key: index }, _toDisplayString(value), 1 /* TEXT */))
+                                                  }), 128 /* KEYED_FRAGMENT */))
+                                                ], 2 /* CLASS */))
+                                              : (_openBlock(), _createElementBlock("dd", _hoisted_264, "Sin registrar"))
+                                          ], 10 /* CLASS, PROPS */, _hoisted_263))
+                                        }), 128 /* KEYED_FRAGMENT */))
+                                      ]))
+                                ], 8 /* PROPS */, _hoisted_259))
+                              }), 128 /* KEYED_FRAGMENT */))
+                            ])
+                          ], 64 /* STABLE_FRAGMENT */))
+                        : (tab.id==='costCenters')
+                          ? (_openBlock(), _createElementBlock("section", _hoisted_265, [
+                              _createElementVNode("header", _hoisted_266, [
+                                _cache[241] || (_cache[241] = _createElementVNode("h3", { id: "customer-view-centers-title" }, "Centros de costos", -1 /* CACHED */)),
+                                _createElementVNode("p", _hoisted_267, _toDisplayString(_ctx.activeCompany?.name), 1 /* TEXT */)
+                              ]),
+                              (_ctx.customerCostCenters.status==='loading')
+                                ? (_openBlock(), _createElementBlock("p", _hoisted_268, "Consultando centros de costos…"))
+                                : (_ctx.customerCostCenters.status==='error')
+                                  ? (_openBlock(), _createElementBlock("p", _hoisted_269, "No fue posible consultar los centros de costos."))
+                                  : (_ctx.customerCostCenters.rows.length)
+                                    ? (_openBlock(), _createElementBlock("ul", _hoisted_270, [
+                                        (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.customerCostCenters.rows, (center) => {
+                                          return (_openBlock(), _createElementBlock("li", {
+                                            key: center.cost_center_id,
+                                            "data-i18n-ignore": ""
+                                          }, [
+                                            _createElementVNode("b", null, _toDisplayString(center.code), 1 /* TEXT */),
+                                            _createElementVNode("span", null, _toDisplayString(center.name), 1 /* TEXT */)
+                                          ]))
+                                        }), 128 /* KEYED_FRAGMENT */))
+                                      ]))
+                                    : (_openBlock(), _createElementBlock("p", _hoisted_271, "El cliente no tiene centros de costos vinculados en la subsidiaria activa."))
+                            ]))
+                          : (tab.id==='communications' && _ctx.customerViewTab===tab.id)
+                            ? (_openBlock(), _createElementBlock("iframe", {
+                                key: 2,
+                                class: "customer-viewer-frame",
+                                src: '/customer-statement-notifications.html?id='+_ctx.recordDialog.id,
+                                title: "Historial de comunicaciones"
+                              }, null, 8 /* PROPS */, _hoisted_272))
+                            : (tab.id==='fiscal' && _ctx.customerViewTab===tab.id)
+                              ? (_openBlock(), _createElementBlock("iframe", {
+                                  key: 3,
+                                  class: "customer-viewer-frame",
+                                  src: _ctx.electronicFiscalUrl(_ctx.recordDialog.id,true),
+                                  title: "Ficha fiscal CR"
+                                }, null, 8 /* PROPS */, _hoisted_273))
+                              : (tab.id==='audit' && _ctx.customerViewTab===tab.id)
+                                ? (_openBlock(), _createElementBlock("record-audit", {
+                                    key: 4,
+                                    "hide-heading": "",
+                                    table: _ctx.activeCatalog.table,
+                                    "record-id": _ctx.recordDialog.id
+                                  }, null, 8 /* PROPS */, _hoisted_274))
+                                : _createCommentVNode("v-if", true)
+                    ], 8 /* PROPS */, _hoisted_256)), [
+                      [_vShow, _ctx.customerViewTab===tab.id]
+                    ])
+                  }), 128 /* KEYED_FRAGMENT */)),
+                  _createElementVNode("footer", _hoisted_275, [
+                    _createElementVNode("button", {
+                      type: "button",
+                      class: "button-secondary",
+                      onClick: _cache[73] || (_cache[73] = $event => (_ctx.openCustomerStatement(_ctx.recordDialog.id)))
+                    }, "Enviar estado de cuenta"),
+                    _createElementVNode("div", null, [
+                      _createElementVNode("button", {
+                        type: "button",
+                        class: "button-secondary",
+                        onClick: _cache[74] || (_cache[74] = (...args) => (_ctx.closeRecordDialog && _ctx.closeRecordDialog(...args)))
+                      }, "Cerrar"),
+                      (_ctx.canCurrentAction('edit') && _ctx.activeCatalog.allowEdit !== false && _ctx.recordDialog.values._actions?.canEdit === true)
+                        ? (_openBlock(), _createElementBlock("button", {
+                            key: 0,
+                            type: "button",
+                            class: "button-primary",
+                            onClick: _cache[75] || (_cache[75] = $event => (_ctx.openRecordForm(_ctx.recordDialog.values)))
+                          }, "Editar cliente"))
+                        : _createCommentVNode("v-if", true)
+                    ])
+                  ])
+                ], 544 /* NEED_HYDRATION, NEED_PATCH */))
+              : (_ctx.recordDialog.open&&!_ctx.activeCatalog?.auditRawRestricted)
+                ? (_openBlock(), _createElementBlock("div", {
+                    key: 4,
+                    class: "modal-backdrop",
+                    onClick: _cache[112] || (_cache[112] = _withModifiers((...args) => (_ctx.closeRecordDialog && _ctx.closeRecordDialog(...args)), ["self"]))
+                  }, [
+                    _createElementVNode("section", {
+                      class: _normalizeClass(["modal", {'record-editor-modal':_ctx.productEditor || _ctx.customerEditor || _ctx.taxCodeEditor,'product-editor-modal':_ctx.productEditor,'customer-editor-modal':_ctx.customerEditor,'tax-code-editor-modal':_ctx.taxCodeEditor,'entity-master-modal':['customers','suppliers'].includes(_ctx.activeCatalog.slug),'entity-section-modal':_ctx.isEntitySectioned(),'other-names-modal':_ctx.activeCatalog.slug==='other-names','subsidiary-master-modal':_ctx.activeCatalog.slug==='subsidiaries','account-master-modal':_ctx.activeCatalog.slug==='chart-accounts','user-company-access-modal':_ctx.activeCatalog.slug==='user-subsidiaries','bank-statement-modal':_ctx.activeCatalog.slug==='bank-statements','fiscal-period-modal':_ctx.activeCatalog.slug==='accounting-periods'}]),
+                      role: "dialog",
+                      "aria-modal": "true",
+                      "aria-labelledby": "country-modal-title"
+                    }, [
+                      _createElementVNode("div", _hoisted_276, [
+                        _createElementVNode("div", null, [
+                          _createElementVNode("span", _hoisted_277, _toDisplayString(_ctx.recordDialog.mode === 'audit' ? '◉' : _ctx.recordDialog.mode === 'delete' ? '!' : (_ctx.recordDialog.id ? '✎' : '+')), 1 /* TEXT */),
+                          _createElementVNode("div", null, [
+                            (!_ctx.productEditor && !_ctx.customerEditor && !_ctx.taxCodeEditor)
+                              ? (_openBlock(), _createElementBlock("p", _hoisted_278, _toDisplayString(_ctx.recordDialog.mode === 'audit' ? 'CONTROL DEL REGISTRO' : _ctx.recordDialog.mode === 'delete' ? 'CONFIRMAR ACCIÓN' : (_ctx.activeCatalog.slug==='user-subsidiaries' ? 'SEGURIDAD · ACCESO POR EMPRESA' : (_ctx.activeCatalog.slug==='subsidiaries' ? 'CONFIGURACIÓN ORGANIZACIONAL' : (_ctx.activeCatalog.slug==='bank-statements' ? 'BANCOS · CONTROL DE EXTRACTOS' : (_ctx.activeCatalog.apiRoot==='entities' ? 'ENTIDADES · CATÁLOGOS' : 'CATÁLOGO DE CORE'))))), 1 /* TEXT */))
+                              : _createCommentVNode("v-if", true),
+                            _createElementVNode("h2", _hoisted_279, _toDisplayString(_ctx.recordDialog.mode === 'audit' ? `Autoría: ${_ctx.recordDialog.label}` : _ctx.recordDialog.mode === 'delete' ? `Eliminar ${_ctx.activeCatalog.singular}` : (_ctx.activeCatalog.slug==='user-subsidiaries' ? (_ctx.recordDialog.id ? 'Editar empresas autorizadas' : 'Asignar empresas a un usuario') : (_ctx.recordDialog.id ? `Editar ${_ctx.activeCatalog.singular}` : `Crear ${_ctx.activeCatalog.singular}`))), 1 /* TEXT */),
+                            (_ctx.productEditor)
+                              ? (_openBlock(), _createElementBlock("small", _hoisted_280, [
+                                  _createTextVNode(_toDisplayString(_ctx.recordDialog.values.item_code), 1 /* TEXT */),
+                                  (_ctx.recordDialog.values.display_name)
+                                    ? (_openBlock(), _createElementBlock(_Fragment, { key: 0 }, [
+                                        _createTextVNode(" · " + _toDisplayString(_ctx.recordDialog.values.display_name), 1 /* TEXT */)
+                                      ], 64 /* STABLE_FRAGMENT */))
+                                    : _createCommentVNode("v-if", true)
+                                ]))
+                              : _createCommentVNode("v-if", true),
+                            (_ctx.customerEditor)
+                              ? (_openBlock(), _createElementBlock("small", _hoisted_281, [
+                                  _createTextVNode(_toDisplayString(_ctx.recordDialog.values.customer_number), 1 /* TEXT */),
+                                  (_ctx.recordDialog.values.company_name)
+                                    ? (_openBlock(), _createElementBlock(_Fragment, { key: 0 }, [
+                                        _createTextVNode(" · " + _toDisplayString(_ctx.recordDialog.values.company_name), 1 /* TEXT */)
+                                      ], 64 /* STABLE_FRAGMENT */))
+                                    : _createCommentVNode("v-if", true)
+                                ]))
+                              : _createCommentVNode("v-if", true),
+                            (_ctx.taxCodeEditor)
+                              ? (_openBlock(), _createElementBlock("small", _hoisted_282, _toDisplayString(_ctx.recordDialog.label), 1 /* TEXT */))
+                              : _createCommentVNode("v-if", true)
+                          ])
+                        ]),
+                        _createElementVNode("button", {
+                          class: "modal-close",
+                          onClick: _cache[78] || (_cache[78] = (...args) => (_ctx.closeRecordDialog && _ctx.closeRecordDialog(...args))),
+                          "aria-label": "Cerrar"
+                        }, "×")
+                      ]),
+                      (_ctx.customerEditor)
+                        ? (_openBlock(), _createElementBlock("nav", _hoisted_283, [
+                            (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.customerEditorTabs, (tab, index) => {
+                              return (_openBlock(), _createElementBlock("button", {
+                                id: 'customer-editor-tab-'+tab.id,
+                                key: tab.id,
+                                type: "button",
+                                role: "tab",
+                                "aria-selected": _ctx.customerEditorTab===tab.id,
+                                "aria-controls": 'customer-editor-panel-'+tab.id,
+                                tabindex: _ctx.customerEditorTab===tab.id ? 0 : -1,
+                                onClick: $event => (_ctx.customerEditorTab=tab.id),
+                                onKeydown: $event => (_ctx.customerTabKeydown($event,index,'editor'))
+                              }, _toDisplayString(tab.label), 41 /* TEXT, PROPS, NEED_HYDRATION */, _hoisted_284))
+                            }), 128 /* KEYED_FRAGMENT */))
+                          ]))
+                        : _createCommentVNode("v-if", true),
+                      (_ctx.customerEditor && _ctx.electronicFiscalUrl(_ctx.recordDialog.id))
+                        ? _withDirectives((_openBlock(), _createElementBlock("section", _hoisted_285, [
+                            _createElementVNode("iframe", {
+                              src: _ctx.electronicFiscalUrl(_ctx.recordDialog.id,true),
+                              title: "Ficha fiscal CR",
+                              loading: "lazy"
+                            }, null, 8 /* PROPS */, _hoisted_286)
+                          ], 512 /* NEED_PATCH */)), [
+                            [_vShow, _ctx.customerEditorTab==='fiscal']
+                          ])
+                        : _createCommentVNode("v-if", true),
+                      (_ctx.customerEditor && _ctx.activeCatalog.allowAudit!==false)
+                        ? _withDirectives((_openBlock(), _createElementBlock("section", _hoisted_287, [
+                            _createElementVNode("record-audit", {
+                              "hide-heading": "",
+                              table: _ctx.activeCatalog.table,
+                              "record-id": _ctx.recordDialog.id
+                            }, null, 8 /* PROPS */, _hoisted_288)
+                          ], 512 /* NEED_PATCH */)), [
+                            [_vShow, _ctx.customerEditorTab==='audit']
+                          ])
+                        : _createCommentVNode("v-if", true),
+                      (!_ctx.productEditor && !_ctx.customerEditor && !_ctx.taxCodeEditor && _ctx.recordDialog.mode==='form' && _ctx.electronicFiscalUrl(_ctx.recordDialog.id))
+                        ? (_openBlock(), _createElementBlock("details", _hoisted_289, [
+                            _cache[242] || (_cache[242] = _createElementVNode("summary", null, "Ficha fiscal CR", -1 /* CACHED */)),
+                            _createElementVNode("iframe", {
+                              src: _ctx.electronicFiscalUrl(_ctx.recordDialog.id,true),
+                              loading: "lazy",
+                              title: "Ficha fiscal CR"
+                            }, null, 8 /* PROPS */, _hoisted_290)
+                          ]))
+                        : _createCommentVNode("v-if", true),
+                      (!_ctx.productEditor && !_ctx.customerEditor && !_ctx.taxCodeEditor && _ctx.recordDialog.mode !== 'delete' && _ctx.activeCatalog.allowAudit !== false)
+                        ? (_openBlock(), _createElementBlock("record-audit", {
+                            key: 4,
+                            "hide-heading": _ctx.recordDialog.mode === 'audit' ? '' : null,
                             table: _ctx.activeCatalog.table,
                             "record-id": _ctx.recordDialog.id
-                          }, null, 8 /* PROPS */, _hoisted_262)
-                        ], 512 /* NEED_PATCH */)), [
-                          [_vShow, _ctx.customerEditorTab==='audit']
-                        ])
-                      : _createCommentVNode("v-if", true),
-                    (!_ctx.productEditor && !_ctx.customerEditor && !_ctx.taxCodeEditor && ['view','form'].includes(_ctx.recordDialog.mode) && _ctx.electronicFiscalUrl(_ctx.recordDialog.id))
-                      ? (_openBlock(), _createElementBlock("details", _hoisted_263, [
-                          _cache[241] || (_cache[241] = _createElementVNode("summary", null, "Ficha fiscal CR", -1 /* CACHED */)),
-                          _createElementVNode("iframe", {
-                            src: _ctx.electronicFiscalUrl(_ctx.recordDialog.id,true),
-                            loading: "lazy",
-                            title: "Ficha fiscal CR"
-                          }, null, 8 /* PROPS */, _hoisted_264)
-                        ]))
-                      : _createCommentVNode("v-if", true),
-                    (!_ctx.productEditor && !_ctx.customerEditor && !_ctx.taxCodeEditor && _ctx.recordDialog.mode !== 'delete' && _ctx.activeCatalog.allowAudit !== false)
-                      ? (_openBlock(), _createElementBlock("record-audit", {
-                          key: 4,
-                          "hide-heading": _ctx.recordDialog.mode === 'audit' ? '' : null,
-                          table: _ctx.activeCatalog.table,
-                          "record-id": _ctx.recordDialog.id
-                        }, null, 8 /* PROPS */, _hoisted_265))
-                      : _createCommentVNode("v-if", true),
-                    (_ctx.recordDialog.mode === 'form')
-                      ? _withDirectives((_openBlock(), _createElementBlock("form", {
-                          key: 5,
-                          id: _ctx.customerEditor ? 'customer-editor-panel-details' : null,
-                          role: _ctx.customerEditor ? 'tabpanel' : null,
-                          "aria-labelledby": _ctx.customerEditor ? 'customer-editor-tab-details' : null,
-                          novalidate: _ctx.activeCatalog.slug==='subsidiaries' || _ctx.isEntitySectioned(),
-                          onSubmit: _cache[106] || (_cache[106] = _withModifiers((...args) => (_ctx.submitRecord && _ctx.submitRecord(...args)), ["prevent"]))
-                        }, [
-                          _createElementVNode("div", _hoisted_267, [
-                            (_ctx.activeCatalog.slug==='subsidiaries')
-                              ? (_openBlock(), _createElementBlock("nav", _hoisted_268, [
-                                  (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.subsidiaryTabs(), (tab) => {
-                                    return (_openBlock(), _createElementBlock("button", {
-                                      id: `subsidiary-tab-${tab.id}`,
-                                      key: tab.id,
-                                      type: "button",
-                                      role: "tab",
-                                      "aria-selected": _ctx.subsidiaryFormTab===tab.id,
-                                      "aria-controls": `subsidiary-panel-${tab.id}`,
-                                      class: _normalizeClass({active:_ctx.subsidiaryFormTab===tab.id}),
-                                      onClick: $event => (_ctx.selectSubsidiaryTab(tab.id))
-                                    }, [
-                                      _createElementVNode("span", _hoisted_270, _toDisplayString(tab.step), 1 /* TEXT */),
-                                      _createElementVNode("span", null, [
-                                        _createElementVNode("strong", null, _toDisplayString(tab.label), 1 /* TEXT */),
-                                        _createElementVNode("small", null, _toDisplayString(tab.caption), 1 /* TEXT */)
-                                      ])
-                                    ], 10 /* CLASS, PROPS */, _hoisted_269))
-                                  }), 128 /* KEYED_FRAGMENT */))
-                                ]))
-                              : _createCommentVNode("v-if", true),
-                            (_ctx.activeCatalog.slug==='subsidiaries')
-                              ? (_openBlock(), _createElementBlock("section", {
-                                  key: 1,
-                                  id: `subsidiary-panel-${_ctx.subsidiaryFormTab}`,
-                                  class: "subsidiary-tab-heading",
-                                  role: "tabpanel",
-                                  "aria-labelledby": `subsidiary-tab-${_ctx.subsidiaryFormTab}`
-                                }, [
-                                  _createElementVNode("span", null, _toDisplayString(_ctx.subsidiaryActiveTab().eyebrow), 1 /* TEXT */),
-                                  _createElementVNode("h3", null, _toDisplayString(_ctx.subsidiaryActiveTab().title), 1 /* TEXT */),
-                                  _createElementVNode("p", null, _toDisplayString(_ctx.subsidiaryActiveTab().description), 1 /* TEXT */)
-                                ], 8 /* PROPS */, _hoisted_271))
-                              : _createCommentVNode("v-if", true),
-                            (_ctx.isEntitySectioned())
-                              ? (_openBlock(), _createElementBlock("nav", _hoisted_272, [
-                                  (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.entityTabs(), (tab, index) => {
-                                    return (_openBlock(), _createElementBlock("button", {
-                                      id: `entity-tab-${tab.id}`,
-                                      key: tab.id,
-                                      type: "button",
-                                      role: "tab",
-                                      "data-entity-tab": tab.id,
-                                      "aria-selected": _ctx.entityFormTab===tab.id,
-                                      "aria-controls": `entity-panel-${tab.id}`,
-                                      tabindex: _ctx.entityFormTab===tab.id ? 0 : -1,
-                                      class: _normalizeClass({active:_ctx.entityFormTab===tab.id}),
-                                      onClick: $event => (_ctx.selectEntityTab(tab.id)),
-                                      onKeydown: $event => (_ctx.entityTabKeydown($event,index))
-                                    }, [
-                                      _createElementVNode("span", _hoisted_274, _toDisplayString(tab.step), 1 /* TEXT */),
-                                      _createElementVNode("span", null, [
-                                        _createElementVNode("strong", null, _toDisplayString(tab.label), 1 /* TEXT */),
-                                        _createElementVNode("small", null, _toDisplayString(tab.caption), 1 /* TEXT */)
-                                      ])
-                                    ], 42 /* CLASS, PROPS, NEED_HYDRATION */, _hoisted_273))
-                                  }), 128 /* KEYED_FRAGMENT */))
-                                ]))
-                              : _createCommentVNode("v-if", true),
-                            (_ctx.isEntitySectioned())
-                              ? (_openBlock(), _createElementBlock("section", {
-                                  key: 3,
-                                  id: `entity-panel-${_ctx.entityFormTab}`,
-                                  class: "subsidiary-tab-heading entity-tab-heading",
-                                  role: "tabpanel",
-                                  "aria-labelledby": `entity-tab-${_ctx.entityFormTab}`
-                                }, [
-                                  _createElementVNode("span", null, _toDisplayString(_ctx.entityActiveTab().eyebrow), 1 /* TEXT */),
-                                  _createElementVNode("h3", null, _toDisplayString(_ctx.entityActiveTab().title), 1 /* TEXT */),
-                                  _createElementVNode("p", null, _toDisplayString(_ctx.entityActiveTab().description), 1 /* TEXT */)
-                                ], 8 /* PROPS */, _hoisted_275))
-                              : _createCommentVNode("v-if", true),
-                            (_ctx.activeCatalog.slug==='bank-statements')
-                              ? (_openBlock(), _createElementBlock("section", _hoisted_276, [
-                                  _cache[242] || (_cache[242] = _createElementVNode("span", {
-                                    class: "bank-statement-form-icon",
-                                    "aria-hidden": "true"
-                                  }, "▤", -1 /* CACHED */)),
-                                  _cache[243] || (_cache[243] = _createElementVNode("div", null, [
-                                    _createElementVNode("strong", null, "Saldos del extracto bancario"),
-                                    _createElementVNode("small", null, "Seleccione la cuenta y registre los saldos oficiales de apertura y cierre.")
-                                  ], -1 /* CACHED */)),
-                                  _createElementVNode("span", _hoisted_277, _toDisplayString(_ctx.activeCompany?.name), 1 /* TEXT */)
-                                ]))
-                              : _createCommentVNode("v-if", true),
-                            (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.recordFormGroups, (group) => {
-                              return _withDirectives((_openBlock(), _createElementBlock("div", {
-                                key: group.id,
-                                class: _normalizeClass(["form-grid", {'product-editor-fields':_ctx.productEditor && group.id==='fields','product-editor-companies':_ctx.productEditor && group.id==='companies','subsidiary-tab-grid':_ctx.activeCatalog.slug==='subsidiaries','entity-section-grid':_ctx.isEntitySectioned(),'entity-banking-shared':_ctx.isEntitySectioned() && _ctx.entityFormTab==='banking','bank-statement-form-grid':_ctx.activeCatalog.slug==='bank-statements'}]),
-                                "data-tax-section": _ctx.taxCodeEditor ? group.id : null,
-                                role: _ctx.taxCodeEditor && group.title ? 'group' : null,
-                                "aria-labelledby": _ctx.taxCodeEditor && group.title ? 'tax-code-editor-'+group.id : null,
-                                "data-customer-section": _ctx.customerEditor ? group.id : null
-                              }, [
-                                (_ctx.productEditor && group.id==='fields')
-                                  ? (_openBlock(), _createElementBlock("h3", _hoisted_279, "Datos del producto"))
-                                  : _createCommentVNode("v-if", true),
-                                (_ctx.customerEditor)
-                                  ? (_openBlock(), _createElementBlock("h3", _hoisted_280, _toDisplayString(group.title), 1 /* TEXT */))
-                                  : _createCommentVNode("v-if", true),
-                                (_ctx.taxCodeEditor && group.title)
-                                  ? (_openBlock(), _createElementBlock("h3", {
-                                      key: 2,
-                                      id: 'tax-code-editor-'+group.id,
-                                      class: "record-editor-section-title"
-                                    }, _toDisplayString(group.title), 9 /* TEXT, PROPS */, _hoisted_281))
-                                  : _createCommentVNode("v-if", true),
-                                (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(group.fields, (field) => {
-                                  return (_openBlock(), _createElementBlock(_Fragment, {
-                                    key: field.key
+                          }, null, 8 /* PROPS */, _hoisted_291))
+                        : _createCommentVNode("v-if", true),
+                      (_ctx.recordDialog.mode === 'form')
+                        ? _withDirectives((_openBlock(), _createElementBlock("form", {
+                            key: 5,
+                            id: _ctx.customerEditor ? 'customer-editor-panel-details' : null,
+                            role: _ctx.customerEditor ? 'tabpanel' : null,
+                            "aria-labelledby": _ctx.customerEditor ? 'customer-editor-tab-details' : null,
+                            novalidate: _ctx.activeCatalog.slug==='subsidiaries' || _ctx.isEntitySectioned(),
+                            onSubmit: _cache[108] || (_cache[108] = _withModifiers((...args) => (_ctx.submitRecord && _ctx.submitRecord(...args)), ["prevent"]))
+                          }, [
+                            _createElementVNode("div", _hoisted_293, [
+                              (_ctx.activeCatalog.slug==='subsidiaries')
+                                ? (_openBlock(), _createElementBlock("nav", _hoisted_294, [
+                                    (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.subsidiaryTabs(), (tab) => {
+                                      return (_openBlock(), _createElementBlock("button", {
+                                        id: `subsidiary-tab-${tab.id}`,
+                                        key: tab.id,
+                                        type: "button",
+                                        role: "tab",
+                                        "aria-selected": _ctx.subsidiaryFormTab===tab.id,
+                                        "aria-controls": `subsidiary-panel-${tab.id}`,
+                                        class: _normalizeClass({active:_ctx.subsidiaryFormTab===tab.id}),
+                                        onClick: $event => (_ctx.selectSubsidiaryTab(tab.id))
+                                      }, [
+                                        _createElementVNode("span", _hoisted_296, _toDisplayString(tab.step), 1 /* TEXT */),
+                                        _createElementVNode("span", null, [
+                                          _createElementVNode("strong", null, _toDisplayString(tab.label), 1 /* TEXT */),
+                                          _createElementVNode("small", null, _toDisplayString(tab.caption), 1 /* TEXT */)
+                                        ])
+                                      ], 10 /* CLASS, PROPS */, _hoisted_295))
+                                    }), 128 /* KEYED_FRAGMENT */))
+                                  ]))
+                                : _createCommentVNode("v-if", true),
+                              (_ctx.activeCatalog.slug==='subsidiaries')
+                                ? (_openBlock(), _createElementBlock("section", {
+                                    key: 1,
+                                    id: `subsidiary-panel-${_ctx.subsidiaryFormTab}`,
+                                    class: "subsidiary-tab-heading",
+                                    role: "tabpanel",
+                                    "aria-labelledby": `subsidiary-tab-${_ctx.subsidiaryFormTab}`
                                   }, [
-                                    (_ctx.activeCatalog.slug==='customers' && !_ctx.customerEditor && field.key==='envio_estado_cuenta_auto')
-                                      ? (_openBlock(), _createElementBlock("div", _hoisted_282, [...(_cache[244] || (_cache[244] = [
-                                          _createElementVNode("h3", null, "Crédito y Cobro", -1 /* CACHED */)
-                                        ]))]))
-                                      : _createCommentVNode("v-if", true),
-                                    (_ctx.activeCatalog.slug==='subsidiaries' && _ctx.subsidiaryFormTab==='company' && field.key==='collections_contact_user_id')
-                                      ? (_openBlock(), _createElementBlock("div", _hoisted_283, [...(_cache[245] || (_cache[245] = [
-                                          _createElementVNode("h3", null, "Contacto del departamento de Cobros", -1 /* CACHED */),
-                                          _createElementVNode("p", null, "Seleccione a la persona encargada y registre su teléfono para consultas y seguimiento de cobros.", -1 /* CACHED */)
-                                        ]))]))
-                                      : _createCommentVNode("v-if", true),
-                                    (_ctx.activeCatalog.slug==='accounting-periods' && field.key==='checklist_completed')
-                                      ? (_openBlock(), _createElementBlock("div", _hoisted_284, [
-                                          _cache[246] || (_cache[246] = _createElementVNode("h3", null, "Bloqueos y cierre del período", -1 /* CACHED */)),
-                                          _cache[247] || (_cache[247] = _createElementVNode("p", { id: "fiscalPeriodControlsHelp" }, "Cambiar un interruptor prepara el cambio. Pulse Guardar cambios para aplicarlo.", -1 /* CACHED */)),
-                                          _createElementVNode("p", {
-                                            id: "fiscalPeriodPermissionHelp",
-                                            class: _normalizeClass({'is-restricted':field.readOnly})
-                                          }, _toDisplayString(_ctx.fiscalPeriodPermissionHelp()), 3 /* TEXT, CLASS */)
-                                        ]))
-                                      : _createCommentVNode("v-if", true),
-                                    (_ctx.fiscalPeriodControl(field))
-                                      ? (_openBlock(), _createElementBlock("div", {
-                                          key: 3,
-                                          class: _normalizeClass(["fiscal-period-control-card", {'is-wide':field.key==='checklist_completed'||field.key==='is_inactive','is-readonly':field.readOnly}]),
-                                          "data-field-key": field.key
-                                        }, [
-                                          _createElementVNode("label", {
-                                            class: "fiscal-period-toggle-row",
-                                            for: 'fiscalPeriodInput-'+field.key
+                                    _createElementVNode("span", null, _toDisplayString(_ctx.subsidiaryActiveTab().eyebrow), 1 /* TEXT */),
+                                    _createElementVNode("h3", null, _toDisplayString(_ctx.subsidiaryActiveTab().title), 1 /* TEXT */),
+                                    _createElementVNode("p", null, _toDisplayString(_ctx.subsidiaryActiveTab().description), 1 /* TEXT */)
+                                  ], 8 /* PROPS */, _hoisted_297))
+                                : _createCommentVNode("v-if", true),
+                              (_ctx.isEntitySectioned())
+                                ? (_openBlock(), _createElementBlock("nav", _hoisted_298, [
+                                    (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.entityTabs(), (tab, index) => {
+                                      return (_openBlock(), _createElementBlock("button", {
+                                        id: `entity-tab-${tab.id}`,
+                                        key: tab.id,
+                                        type: "button",
+                                        role: "tab",
+                                        "data-entity-tab": tab.id,
+                                        "aria-selected": _ctx.entityFormTab===tab.id,
+                                        "aria-controls": `entity-panel-${tab.id}`,
+                                        tabindex: _ctx.entityFormTab===tab.id ? 0 : -1,
+                                        class: _normalizeClass({active:_ctx.entityFormTab===tab.id}),
+                                        onClick: $event => (_ctx.selectEntityTab(tab.id)),
+                                        onKeydown: $event => (_ctx.entityTabKeydown($event,index))
+                                      }, [
+                                        _createElementVNode("span", _hoisted_300, _toDisplayString(tab.step), 1 /* TEXT */),
+                                        _createElementVNode("span", null, [
+                                          _createElementVNode("strong", null, _toDisplayString(tab.label), 1 /* TEXT */),
+                                          _createElementVNode("small", null, _toDisplayString(tab.caption), 1 /* TEXT */)
+                                        ])
+                                      ], 42 /* CLASS, PROPS, NEED_HYDRATION */, _hoisted_299))
+                                    }), 128 /* KEYED_FRAGMENT */))
+                                  ]))
+                                : _createCommentVNode("v-if", true),
+                              (_ctx.isEntitySectioned())
+                                ? (_openBlock(), _createElementBlock("section", {
+                                    key: 3,
+                                    id: `entity-panel-${_ctx.entityFormTab}`,
+                                    class: "subsidiary-tab-heading entity-tab-heading",
+                                    role: "tabpanel",
+                                    "aria-labelledby": `entity-tab-${_ctx.entityFormTab}`
+                                  }, [
+                                    _createElementVNode("span", null, _toDisplayString(_ctx.entityActiveTab().eyebrow), 1 /* TEXT */),
+                                    _createElementVNode("h3", null, _toDisplayString(_ctx.entityActiveTab().title), 1 /* TEXT */),
+                                    _createElementVNode("p", null, _toDisplayString(_ctx.entityActiveTab().description), 1 /* TEXT */)
+                                  ], 8 /* PROPS */, _hoisted_301))
+                                : _createCommentVNode("v-if", true),
+                              (_ctx.activeCatalog.slug==='bank-statements')
+                                ? (_openBlock(), _createElementBlock("section", _hoisted_302, [
+                                    _cache[243] || (_cache[243] = _createElementVNode("span", {
+                                      class: "bank-statement-form-icon",
+                                      "aria-hidden": "true"
+                                    }, "▤", -1 /* CACHED */)),
+                                    _cache[244] || (_cache[244] = _createElementVNode("div", null, [
+                                      _createElementVNode("strong", null, "Saldos del extracto bancario"),
+                                      _createElementVNode("small", null, "Seleccione la cuenta y registre los saldos oficiales de apertura y cierre.")
+                                    ], -1 /* CACHED */)),
+                                    _createElementVNode("span", _hoisted_303, _toDisplayString(_ctx.activeCompany?.name), 1 /* TEXT */)
+                                  ]))
+                                : _createCommentVNode("v-if", true),
+                              (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.recordFormGroups, (group) => {
+                                return _withDirectives((_openBlock(), _createElementBlock("div", {
+                                  key: group.id,
+                                  class: _normalizeClass(["form-grid", {'product-editor-fields':_ctx.productEditor && group.id==='fields','product-editor-companies':_ctx.productEditor && group.id==='companies','subsidiary-tab-grid':_ctx.activeCatalog.slug==='subsidiaries','entity-section-grid':_ctx.isEntitySectioned(),'entity-banking-shared':_ctx.isEntitySectioned() && _ctx.entityFormTab==='banking','bank-statement-form-grid':_ctx.activeCatalog.slug==='bank-statements'}]),
+                                  "data-tax-section": _ctx.taxCodeEditor ? group.id : null,
+                                  role: _ctx.taxCodeEditor && group.title ? 'group' : null,
+                                  "aria-labelledby": _ctx.taxCodeEditor && group.title ? 'tax-code-editor-'+group.id : null,
+                                  "data-customer-section": _ctx.customerEditor ? group.id : null
+                                }, [
+                                  (_ctx.productEditor && group.id==='fields')
+                                    ? (_openBlock(), _createElementBlock("h3", _hoisted_305, "Datos del producto"))
+                                    : _createCommentVNode("v-if", true),
+                                  (_ctx.customerEditor)
+                                    ? (_openBlock(), _createElementBlock("h3", _hoisted_306, _toDisplayString(group.title), 1 /* TEXT */))
+                                    : _createCommentVNode("v-if", true),
+                                  (_ctx.taxCodeEditor && group.title)
+                                    ? (_openBlock(), _createElementBlock("h3", {
+                                        key: 2,
+                                        id: 'tax-code-editor-'+group.id,
+                                        class: "record-editor-section-title"
+                                      }, _toDisplayString(group.title), 9 /* TEXT, PROPS */, _hoisted_307))
+                                    : _createCommentVNode("v-if", true),
+                                  (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(group.fields, (field) => {
+                                    return (_openBlock(), _createElementBlock(_Fragment, {
+                                      key: field.key
+                                    }, [
+                                      (_ctx.activeCatalog.slug==='customers' && !_ctx.customerEditor && field.key==='envio_estado_cuenta_auto')
+                                        ? (_openBlock(), _createElementBlock("div", _hoisted_308, [...(_cache[245] || (_cache[245] = [
+                                            _createElementVNode("h3", null, "Crédito y Cobro", -1 /* CACHED */)
+                                          ]))]))
+                                        : _createCommentVNode("v-if", true),
+                                      (_ctx.activeCatalog.slug==='subsidiaries' && _ctx.subsidiaryFormTab==='company' && field.key==='collections_contact_user_id')
+                                        ? (_openBlock(), _createElementBlock("div", _hoisted_309, [...(_cache[246] || (_cache[246] = [
+                                            _createElementVNode("h3", null, "Contacto del departamento de Cobros", -1 /* CACHED */),
+                                            _createElementVNode("p", null, "Seleccione a la persona encargada y registre su teléfono para consultas y seguimiento de cobros.", -1 /* CACHED */)
+                                          ]))]))
+                                        : _createCommentVNode("v-if", true),
+                                      (_ctx.activeCatalog.slug==='accounting-periods' && field.key==='checklist_completed')
+                                        ? (_openBlock(), _createElementBlock("div", _hoisted_310, [
+                                            _cache[247] || (_cache[247] = _createElementVNode("h3", null, "Bloqueos y cierre del período", -1 /* CACHED */)),
+                                            _cache[248] || (_cache[248] = _createElementVNode("p", { id: "fiscalPeriodControlsHelp" }, "Cambiar un interruptor prepara el cambio. Pulse Guardar cambios para aplicarlo.", -1 /* CACHED */)),
+                                            _createElementVNode("p", {
+                                              id: "fiscalPeriodPermissionHelp",
+                                              class: _normalizeClass({'is-restricted':field.readOnly})
+                                            }, _toDisplayString(_ctx.fiscalPeriodPermissionHelp()), 3 /* TEXT, CLASS */)
+                                          ]))
+                                        : _createCommentVNode("v-if", true),
+                                      (_ctx.fiscalPeriodControl(field))
+                                        ? (_openBlock(), _createElementBlock("div", {
+                                            key: 3,
+                                            class: _normalizeClass(["fiscal-period-control-card", {'is-wide':field.key==='checklist_completed'||field.key==='is_inactive','is-readonly':field.readOnly}]),
+                                            "data-field-key": field.key
                                           }, [
-                                            _createElementVNode("span", _hoisted_287, [
-                                              _createElementVNode("strong", {
-                                                id: 'fiscalPeriodLabel-'+field.key
-                                              }, _toDisplayString(field.label), 9 /* TEXT, PROPS */, _hoisted_288),
-                                              _createElementVNode("small", null, _toDisplayString(_ctx.fiscalPeriodState(field,_ctx.recordDialog.values[field.key])), 1 /* TEXT */)
-                                            ]),
-                                            _createElementVNode("span", _hoisted_289, [
-                                              _withDirectives(_createElementVNode("input", {
-                                                id: 'fiscalPeriodInput-'+field.key,
-                                                "onUpdate:modelValue": $event => ((_ctx.recordDialog.values[field.key]) = $event),
-                                                class: "gentia-switch-input",
-                                                type: "checkbox",
-                                                role: "switch",
-                                                "aria-labelledby": 'fiscalPeriodLabel-'+field.key,
-                                                "aria-describedby": 'fiscalPeriodHelp-'+field.key+' fiscalPeriodPermissionHelp fiscalPeriodControlsHelp',
-                                                disabled: field.readOnly || _ctx.dialogSaving
-                                              }, null, 8 /* PROPS */, _hoisted_290), [
-                                                [_vModelCheckbox, _ctx.recordDialog.values[field.key]]
+                                            _createElementVNode("label", {
+                                              class: "fiscal-period-toggle-row",
+                                              for: 'fiscalPeriodInput-'+field.key
+                                            }, [
+                                              _createElementVNode("span", _hoisted_313, [
+                                                _createElementVNode("strong", {
+                                                  id: 'fiscalPeriodLabel-'+field.key
+                                                }, _toDisplayString(field.label), 9 /* TEXT, PROPS */, _hoisted_314),
+                                                _createElementVNode("small", null, _toDisplayString(_ctx.fiscalPeriodState(field,_ctx.recordDialog.values[field.key])), 1 /* TEXT */)
                                               ]),
-                                              _cache[248] || (_cache[248] = _createElementVNode("span", {
-                                                class: "gentia-switch-track",
-                                                "aria-hidden": "true"
-                                              }, null, -1 /* CACHED */))
-                                            ])
-                                          ], 8 /* PROPS */, _hoisted_286),
-                                          _createElementVNode("p", {
-                                            id: 'fiscalPeriodHelp-'+field.key,
-                                            class: "fiscal-period-field-help"
-                                          }, _toDisplayString(field.help), 9 /* TEXT, PROPS */, _hoisted_291)
-                                        ], 10 /* CLASS, PROPS */, _hoisted_285))
-                                      : (_ctx.activeCatalog.slug==='chart-accounts' && field.key==='pending_fx_revaluation')
-                                        ? _withDirectives((_openBlock(), _createElementBlock("div", _hoisted_292, [
-                                            _createElementVNode("label", _hoisted_293, [
-                                              _createElementVNode("span", null, _toDisplayString(field.label), 1 /* TEXT */),
-                                              _createElementVNode("span", _hoisted_294, [
+                                              _createElementVNode("span", _hoisted_315, [
                                                 _withDirectives(_createElementVNode("input", {
-                                                  id: "chartAccountFxRevaluation",
-                                                  "onUpdate:modelValue": _cache[77] || (_cache[77] = $event => ((_ctx.recordDialog.values.pending_fx_revaluation) = $event)),
+                                                  id: 'fiscalPeriodInput-'+field.key,
+                                                  "onUpdate:modelValue": $event => ((_ctx.recordDialog.values[field.key]) = $event),
                                                   class: "gentia-switch-input",
                                                   type: "checkbox",
                                                   role: "switch",
-                                                  "aria-describedby": "chartAccountFxHelp",
-                                                  disabled: _ctx.dialogSaving,
-                                                  onChange: _cache[78] || (_cache[78] = (...args) => (_ctx.changeChartAccountFx && _ctx.changeChartAccountFx(...args)))
-                                                }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_295), [
-                                                  [_vModelCheckbox, _ctx.recordDialog.values.pending_fx_revaluation]
+                                                  "aria-labelledby": 'fiscalPeriodLabel-'+field.key,
+                                                  "aria-describedby": 'fiscalPeriodHelp-'+field.key+' fiscalPeriodPermissionHelp fiscalPeriodControlsHelp',
+                                                  disabled: field.readOnly || _ctx.dialogSaving
+                                                }, null, 8 /* PROPS */, _hoisted_316), [
+                                                  [_vModelCheckbox, _ctx.recordDialog.values[field.key]]
                                                 ]),
                                                 _cache[249] || (_cache[249] = _createElementVNode("span", {
                                                   class: "gentia-switch-track",
                                                   "aria-hidden": "true"
                                                 }, null, -1 /* CACHED */))
                                               ])
-                                            ]),
-                                            _createElementVNode("small", _hoisted_296, _toDisplayString(_ctx.chartAccountFxHelp()), 1 /* TEXT */),
-                                            (_ctx.recordDialog.values.pending_fx_revaluation_override!==null)
-                                              ? (_openBlock(), _createElementBlock("div", _hoisted_297, [
-                                                  _createElementVNode("button", {
-                                                    class: "button-secondary",
-                                                    type: "button",
-                                                    disabled: _ctx.dialogSaving || !_ctx.chartAccountFxGroup(),
-                                                    onClick: _cache[79] || (_cache[79] = (...args) => (_ctx.resetChartAccountFx && _ctx.resetChartAccountFx(...args)))
-                                                  }, "Usar valor del grupo", 8 /* PROPS */, _hoisted_298)
-                                                ]))
-                                              : _createCommentVNode("v-if", true)
-                                          ], 512 /* NEED_PATCH */)), [
-                                            [_vShow, _ctx.fieldVisible(field)]
-                                          ])
-                                        : (_ctx.activeCatalog.slug==='subsidiaries' && field.key==='logo_url')
-                                          ? _withDirectives((_openBlock(), _createElementBlock("section", _hoisted_299, [
-                                              _cache[252] || (_cache[252] = _createElementVNode("header", null, [
-                                                _createElementVNode("h3", { id: "subsidiaryLogoTitle" }, "Logo de la empresa"),
-                                                _createElementVNode("p", null, "Personalice la identidad visual de esta subsidiaria.")
-                                              ], -1 /* CACHED */)),
-                                              _createElementVNode("div", _hoisted_300, [
-                                                _createElementVNode("div", _hoisted_301, [
-                                                  (_ctx.subsidiaryLogoPreview())
-                                                    ? (_openBlock(), _createElementBlock("img", {
-                                                        key: 0,
-                                                        src: _ctx.subsidiaryLogoPreview(),
-                                                        alt: "Vista previa del logo de la empresa",
-                                                        referrerpolicy: "no-referrer"
-                                                      }, null, 8 /* PROPS */, _hoisted_302))
-                                                    : (_openBlock(), _createElementBlock("div", _hoisted_303, "▧")),
-                                                  _createElementVNode("span", null, _toDisplayString(_ctx.subsidiaryLogoPreview() ? 'Vista previa' : 'Sin logo'), 1 /* TEXT */)
-                                                ]),
-                                                _createElementVNode("div", {
-                                                  class: "subsidiary-logo-drop",
-                                                  onDragover: _cache[83] || (_cache[83] = _withModifiers(() => {}, ["prevent"])),
-                                                  onDrop: _cache[84] || (_cache[84] = _withModifiers($event => (_ctx.loadSubsidiaryLogo($event.dataTransfer.files)), ["prevent"]))
-                                                }, [
-                                                  _cache[251] || (_cache[251] = _createElementVNode("div", { class: "subsidiary-logo-copy" }, [
-                                                    _createElementVNode("svg", {
-                                                      viewBox: "0 0 24 24",
-                                                      fill: "none",
-                                                      stroke: "currentColor",
-                                                      "stroke-width": "1.7",
-                                                      "stroke-linecap": "round",
-                                                      "stroke-linejoin": "round",
-                                                      "aria-hidden": "true"
-                                                    }, [
-                                                      _createElementVNode("path", { d: "M12 16V3m-5 5 5-5 5 5M4 14v7h16v-7" })
-                                                    ]),
-                                                    _createElementVNode("div", null, [
-                                                      _createElementVNode("strong", null, "Arrastre el logo de la empresa aquí"),
-                                                      _createElementVNode("small", null, "o selecciónelo desde su equipo")
-                                                    ])
-                                                  ], -1 /* CACHED */)),
-                                                  _createElementVNode("input", {
-                                                    id: "subsidiaryLogoFile",
-                                                    class: "subsidiary-logo-native",
-                                                    type: "file",
-                                                    accept: "image/png,image/jpeg,image/webp",
-                                                    "aria-label": "Archivo del logo de la empresa",
-                                                    disabled: _ctx.dialogSaving || _ctx.subsidiaryLogoBusy,
-                                                    onChange: _cache[80] || (_cache[80] = $event => (_ctx.changeSubsidiaryLogo($event)))
-                                                  }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_304),
-                                                  _createElementVNode("div", _hoisted_305, [
+                                            ], 8 /* PROPS */, _hoisted_312),
+                                            _createElementVNode("p", {
+                                              id: 'fiscalPeriodHelp-'+field.key,
+                                              class: "fiscal-period-field-help"
+                                            }, _toDisplayString(field.help), 9 /* TEXT, PROPS */, _hoisted_317)
+                                          ], 10 /* CLASS, PROPS */, _hoisted_311))
+                                        : (_ctx.activeCatalog.slug==='chart-accounts' && field.key==='pending_fx_revaluation')
+                                          ? _withDirectives((_openBlock(), _createElementBlock("div", _hoisted_318, [
+                                              _createElementVNode("label", _hoisted_319, [
+                                                _createElementVNode("span", null, _toDisplayString(field.label), 1 /* TEXT */),
+                                                _createElementVNode("span", _hoisted_320, [
+                                                  _withDirectives(_createElementVNode("input", {
+                                                    id: "chartAccountFxRevaluation",
+                                                    "onUpdate:modelValue": _cache[79] || (_cache[79] = $event => ((_ctx.recordDialog.values.pending_fx_revaluation) = $event)),
+                                                    class: "gentia-switch-input",
+                                                    type: "checkbox",
+                                                    role: "switch",
+                                                    "aria-describedby": "chartAccountFxHelp",
+                                                    disabled: _ctx.dialogSaving,
+                                                    onChange: _cache[80] || (_cache[80] = (...args) => (_ctx.changeChartAccountFx && _ctx.changeChartAccountFx(...args)))
+                                                  }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_321), [
+                                                    [_vModelCheckbox, _ctx.recordDialog.values.pending_fx_revaluation]
+                                                  ]),
+                                                  _cache[250] || (_cache[250] = _createElementVNode("span", {
+                                                    class: "gentia-switch-track",
+                                                    "aria-hidden": "true"
+                                                  }, null, -1 /* CACHED */))
+                                                ])
+                                              ]),
+                                              _createElementVNode("small", _hoisted_322, _toDisplayString(_ctx.chartAccountFxHelp()), 1 /* TEXT */),
+                                              (_ctx.recordDialog.values.pending_fx_revaluation_override!==null)
+                                                ? (_openBlock(), _createElementBlock("div", _hoisted_323, [
                                                     _createElementVNode("button", {
+                                                      class: "button-secondary",
                                                       type: "button",
-                                                      class: "subsidiary-logo-select",
-                                                      disabled: _ctx.dialogSaving || _ctx.subsidiaryLogoBusy,
-                                                      onClick: _cache[81] || (_cache[81] = (...args) => (_ctx.chooseSubsidiaryLogo && _ctx.chooseSubsidiaryLogo(...args)))
-                                                    }, _toDisplayString(_ctx.subsidiaryLogoBusy ? 'Cargando imagen…' : _ctx.subsidiaryLogoPreview() ? 'Cambiar logo' : 'Seleccionar logo'), 9 /* TEXT, PROPS */, _hoisted_306),
-                                                    (_ctx.subsidiaryLogoPreview())
-                                                      ? (_openBlock(), _createElementBlock("button", {
-                                                          key: 0,
-                                                          type: "button",
-                                                          class: "subsidiary-logo-remove",
-                                                          disabled: _ctx.dialogSaving || _ctx.subsidiaryLogoBusy,
-                                                          onClick: _cache[82] || (_cache[82] = (...args) => (_ctx.removeSubsidiaryLogo && _ctx.removeSubsidiaryLogo(...args)))
-                                                        }, "Quitar logo", 8 /* PROPS */, _hoisted_307))
-                                                      : _createCommentVNode("v-if", true)
-                                                  ]),
-                                                  _createElementVNode("p", _hoisted_308, [
-                                                    _cache[250] || (_cache[250] = _createTextVNode("PNG, JPG o WebP · Máximo 1 MB", -1 /* CACHED */)),
-                                                    (_ctx.subsidiaryLogoName)
-                                                      ? (_openBlock(), _createElementBlock("span", _hoisted_309, " · " + _toDisplayString(_ctx.subsidiaryLogoName), 1 /* TEXT */))
-                                                      : _createCommentVNode("v-if", true)
-                                                  ]),
-                                                  (_ctx.subsidiaryLogoError)
-                                                    ? (_openBlock(), _createElementBlock("p", _hoisted_310, _toDisplayString(_ctx.subsidiaryLogoError), 1 /* TEXT */))
-                                                    : _createCommentVNode("v-if", true)
-                                                ], 32 /* NEED_HYDRATION */)
-                                              ])
+                                                      disabled: _ctx.dialogSaving || !_ctx.chartAccountFxGroup(),
+                                                      onClick: _cache[81] || (_cache[81] = (...args) => (_ctx.resetChartAccountFx && _ctx.resetChartAccountFx(...args)))
+                                                    }, "Usar valor del grupo", 8 /* PROPS */, _hoisted_324)
+                                                  ]))
+                                                : _createCommentVNode("v-if", true)
                                             ], 512 /* NEED_PATCH */)), [
-                                              [_vShow, _ctx.subsidiaryFormTab==='company']
+                                              [_vShow, _ctx.fieldVisible(field)]
                                             ])
-                                          : _withDirectives((_openBlock(), _createBlock(_resolveDynamicComponent((_ctx.productEditor || _ctx.customerEditor || _ctx.taxCodeEditor) && field.type==='multi-reference' ? 'div' : 'label'), {
-                                              key: 6,
-                                              "data-field-key": field.key,
-                                              class: _normalizeClass({'entity-field-wide':_ctx.isEntitySectioned() && (field.wide || field.type==='textarea' || field.type==='multi-reference'),'toggle-field':field.type==='boolean','multi-field':field.type==='multi-reference','subsidiary-field-wide':_ctx.activeCatalog.slug==='subsidiaries' && ['logo_url','address','secondary_currency_ids'].includes(field.key),'user-invitation-field':_ctx.activeCatalog.slug==='users' && field.key==='notify_user'})
-                                            }, {
-                                              default: _withCtx(() => [
-                                                ((_ctx.productEditor && group.id==='companies') || (_ctx.taxCodeEditor && group.id==='coverage'))
-                                                  ? (_openBlock(), _createElementBlock("h3", _hoisted_311, _toDisplayString(field.label), 1 /* TEXT */))
-                                                  : (_openBlock(), _createElementBlock("span", {
-                                                      key: 1,
-                                                      id: _ctx.customerEditor && field.type==='multi-reference' ? 'customer-field-label-'+field.key : null
-                                                    }, [
-                                                      _createTextVNode(_toDisplayString(_ctx.taxCodeEditor && field.key==='rate_percentage' ? 'Tasa (%)' : field.label), 1 /* TEXT */),
-                                                      (_ctx.taxCodeEditor ? _ctx.fieldRequired(field) : field.required)
-                                                        ? (_openBlock(), _createElementBlock("b", _hoisted_313, " *"))
+                                          : (_ctx.activeCatalog.slug==='subsidiaries' && field.key==='logo_url')
+                                            ? _withDirectives((_openBlock(), _createElementBlock("section", _hoisted_325, [
+                                                _cache[253] || (_cache[253] = _createElementVNode("header", null, [
+                                                  _createElementVNode("h3", { id: "subsidiaryLogoTitle" }, "Logo de la empresa"),
+                                                  _createElementVNode("p", null, "Personalice la identidad visual de esta subsidiaria.")
+                                                ], -1 /* CACHED */)),
+                                                _createElementVNode("div", _hoisted_326, [
+                                                  _createElementVNode("div", _hoisted_327, [
+                                                    (_ctx.subsidiaryLogoPreview())
+                                                      ? (_openBlock(), _createElementBlock("img", {
+                                                          key: 0,
+                                                          src: _ctx.subsidiaryLogoPreview(),
+                                                          alt: "Vista previa del logo de la empresa",
+                                                          referrerpolicy: "no-referrer"
+                                                        }, null, 8 /* PROPS */, _hoisted_328))
+                                                      : (_openBlock(), _createElementBlock("div", _hoisted_329, "▧")),
+                                                    _createElementVNode("span", null, _toDisplayString(_ctx.subsidiaryLogoPreview() ? 'Vista previa' : 'Sin logo'), 1 /* TEXT */)
+                                                  ]),
+                                                  _createElementVNode("div", {
+                                                    class: "subsidiary-logo-drop",
+                                                    onDragover: _cache[85] || (_cache[85] = _withModifiers(() => {}, ["prevent"])),
+                                                    onDrop: _cache[86] || (_cache[86] = _withModifiers($event => (_ctx.loadSubsidiaryLogo($event.dataTransfer.files)), ["prevent"]))
+                                                  }, [
+                                                    _cache[252] || (_cache[252] = _createElementVNode("div", { class: "subsidiary-logo-copy" }, [
+                                                      _createElementVNode("svg", {
+                                                        viewBox: "0 0 24 24",
+                                                        fill: "none",
+                                                        stroke: "currentColor",
+                                                        "stroke-width": "1.7",
+                                                        "stroke-linecap": "round",
+                                                        "stroke-linejoin": "round",
+                                                        "aria-hidden": "true"
+                                                      }, [
+                                                        _createElementVNode("path", { d: "M12 16V3m-5 5 5-5 5 5M4 14v7h16v-7" })
+                                                      ]),
+                                                      _createElementVNode("div", null, [
+                                                        _createElementVNode("strong", null, "Arrastre el logo de la empresa aquí"),
+                                                        _createElementVNode("small", null, "o selecciónelo desde su equipo")
+                                                      ])
+                                                    ], -1 /* CACHED */)),
+                                                    _createElementVNode("input", {
+                                                      id: "subsidiaryLogoFile",
+                                                      class: "subsidiary-logo-native",
+                                                      type: "file",
+                                                      accept: "image/png,image/jpeg,image/webp",
+                                                      "aria-label": "Archivo del logo de la empresa",
+                                                      disabled: _ctx.dialogSaving || _ctx.subsidiaryLogoBusy,
+                                                      onChange: _cache[82] || (_cache[82] = $event => (_ctx.changeSubsidiaryLogo($event)))
+                                                    }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_330),
+                                                    _createElementVNode("div", _hoisted_331, [
+                                                      _createElementVNode("button", {
+                                                        type: "button",
+                                                        class: "subsidiary-logo-select",
+                                                        disabled: _ctx.dialogSaving || _ctx.subsidiaryLogoBusy,
+                                                        onClick: _cache[83] || (_cache[83] = (...args) => (_ctx.chooseSubsidiaryLogo && _ctx.chooseSubsidiaryLogo(...args)))
+                                                      }, _toDisplayString(_ctx.subsidiaryLogoBusy ? 'Cargando imagen…' : _ctx.subsidiaryLogoPreview() ? 'Cambiar logo' : 'Seleccionar logo'), 9 /* TEXT, PROPS */, _hoisted_332),
+                                                      (_ctx.subsidiaryLogoPreview())
+                                                        ? (_openBlock(), _createElementBlock("button", {
+                                                            key: 0,
+                                                            type: "button",
+                                                            class: "subsidiary-logo-remove",
+                                                            disabled: _ctx.dialogSaving || _ctx.subsidiaryLogoBusy,
+                                                            onClick: _cache[84] || (_cache[84] = (...args) => (_ctx.removeSubsidiaryLogo && _ctx.removeSubsidiaryLogo(...args)))
+                                                          }, "Quitar logo", 8 /* PROPS */, _hoisted_333))
                                                         : _createCommentVNode("v-if", true)
-                                                    ], 8 /* PROPS */, _hoisted_312)),
-                                                (field.options)
+                                                    ]),
+                                                    _createElementVNode("p", _hoisted_334, [
+                                                      _cache[251] || (_cache[251] = _createTextVNode("PNG, JPG o WebP · Máximo 1 MB", -1 /* CACHED */)),
+                                                      (_ctx.subsidiaryLogoName)
+                                                        ? (_openBlock(), _createElementBlock("span", _hoisted_335, " · " + _toDisplayString(_ctx.subsidiaryLogoName), 1 /* TEXT */))
+                                                        : _createCommentVNode("v-if", true)
+                                                    ]),
+                                                    (_ctx.subsidiaryLogoError)
+                                                      ? (_openBlock(), _createElementBlock("p", _hoisted_336, _toDisplayString(_ctx.subsidiaryLogoError), 1 /* TEXT */))
+                                                      : _createCommentVNode("v-if", true)
+                                                  ], 32 /* NEED_HYDRATION */)
+                                                ])
+                                              ], 512 /* NEED_PATCH */)), [
+                                                [_vShow, _ctx.subsidiaryFormTab==='company']
+                                              ])
+                                            : _withDirectives((_openBlock(), _createBlock(_resolveDynamicComponent((_ctx.productEditor || _ctx.customerEditor || _ctx.taxCodeEditor) && field.type==='multi-reference' ? 'div' : 'label'), {
+                                                key: 6,
+                                                "data-field-key": field.key,
+                                                class: _normalizeClass({'entity-field-wide':_ctx.isEntitySectioned() && (field.wide || field.type==='textarea' || field.type==='multi-reference'),'toggle-field':field.type==='boolean','multi-field':field.type==='multi-reference','subsidiary-field-wide':_ctx.activeCatalog.slug==='subsidiaries' && ['logo_url','address','secondary_currency_ids'].includes(field.key),'user-invitation-field':_ctx.activeCatalog.slug==='users' && field.key==='notify_user'})
+                                              }, {
+                                                default: _withCtx(() => [
+                                                  ((_ctx.productEditor && group.id==='companies') || (_ctx.taxCodeEditor && group.id==='coverage'))
+                                                    ? (_openBlock(), _createElementBlock("h3", _hoisted_337, _toDisplayString(field.label), 1 /* TEXT */))
+                                                    : (_openBlock(), _createElementBlock("span", {
+                                                        key: 1,
+                                                        id: _ctx.customerEditor && field.type==='multi-reference' ? 'customer-field-label-'+field.key : null
+                                                      }, [
+                                                        _createTextVNode(_toDisplayString(_ctx.taxCodeEditor && field.key==='rate_percentage' ? 'Tasa (%)' : field.label), 1 /* TEXT */),
+                                                        (_ctx.taxCodeEditor ? _ctx.fieldRequired(field) : field.required)
+                                                          ? (_openBlock(), _createElementBlock("b", _hoisted_339, " *"))
+                                                          : _createCommentVNode("v-if", true)
+                                                      ], 8 /* PROPS */, _hoisted_338)),
+                                                  (field.options)
+                                                    ? _withDirectives((_openBlock(), _createElementBlock("select", {
+                                                        key: 2,
+                                                        "onUpdate:modelValue": $event => ((_ctx.recordDialog.values[field.key]) = $event),
+                                                        required: _ctx.fieldRequired(field),
+                                                        onChange: $event => (_ctx.handleFieldChange(field))
+                                                      }, [
+                                                        _cache[254] || (_cache[254] = _createElementVNode("option", {
+                                                          value: "",
+                                                          disabled: ""
+                                                        }, "Selecciona una opción", -1 /* CACHED */)),
+                                                        (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(field.options, (option) => {
+                                                          return (_openBlock(), _createElementBlock("option", {
+                                                            key: option,
+                                                            value: option
+                                                          }, _toDisplayString(option), 9 /* TEXT, PROPS */, _hoisted_341))
+                                                        }), 128 /* KEYED_FRAGMENT */))
+                                                      ], 40 /* PROPS, NEED_HYDRATION */, _hoisted_340)), [
+                                                        [_vModelSelect, _ctx.recordDialog.values[field.key]]
+                                                      ])
+                                                    : (_ctx.activeCatalog.slug==='subsidiaries' && field.key==='collections_contact_user_id')
+                                                      ? (_openBlock(), _createElementBlock("div", _hoisted_342, [
+                                                          _createElementVNode("div", _hoisted_343, [
+                                                            _createElementVNode("input", {
+                                                              id: "collectionsUserSearch",
+                                                              type: "text",
+                                                              role: "combobox",
+                                                              autocomplete: "off",
+                                                              "aria-autocomplete": "list",
+                                                              "aria-controls": "collectionsUserList",
+                                                              "aria-expanded": _ctx.collectionsUserOpen,
+                                                              "aria-activedescendant": _ctx.collectionsUserOpen && _ctx.collectionsUserOptions().length ? 'collections-user-option-'+_ctx.collectionsUserIndex : null,
+                                                              "aria-label": "Encargado del departamento de Cobros",
+                                                              value: _ctx.collectionsUserOpen ? _ctx.collectionsUserSearch : _ctx.collectionsUserLabel(),
+                                                              placeholder: _ctx.recordDialog.id ? 'Buscar por nombre o correo…' : 'Guarde primero la subsidiaria',
+                                                              disabled: _ctx.dialogSaving || !_ctx.recordDialog.id,
+                                                              onFocus: _cache[87] || (_cache[87] = (...args) => (_ctx.openCollectionsUsers && _ctx.openCollectionsUsers(...args))),
+                                                              onClick: _cache[88] || (_cache[88] = $event => (!_ctx.collectionsUserOpen && _ctx.openCollectionsUsers())),
+                                                              onInput: _cache[89] || (_cache[89] = (...args) => (_ctx.searchCollectionsUsers && _ctx.searchCollectionsUsers(...args))),
+                                                              onBlur: _cache[90] || (_cache[90] = (...args) => (_ctx.closeCollectionsUsers && _ctx.closeCollectionsUsers(...args))),
+                                                              onKeydown: _cache[91] || (_cache[91] = (...args) => (_ctx.collectionsUserKeydown && _ctx.collectionsUserKeydown(...args)))
+                                                            }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_344),
+                                                            (_ctx.recordDialog.values.collections_contact_user_id || _ctx.recordDialog.values.collections_contact_name)
+                                                              ? (_openBlock(), _createElementBlock("button", {
+                                                                  key: 0,
+                                                                  type: "button",
+                                                                  class: "collections-user-clear",
+                                                                  "aria-label": "Quitar encargado de Cobros",
+                                                                  disabled: _ctx.dialogSaving,
+                                                                  onMousedown: _cache[92] || (_cache[92] = _withModifiers(() => {}, ["prevent"])),
+                                                                  onClick: _cache[93] || (_cache[93] = _withModifiers((...args) => (_ctx.clearCollectionsUser && _ctx.clearCollectionsUser(...args)), ["prevent"]))
+                                                                }, "×", 40 /* PROPS, NEED_HYDRATION */, _hoisted_345))
+                                                              : _createCommentVNode("v-if", true),
+                                                            _cache[255] || (_cache[255] = _createElementVNode("span", {
+                                                              class: "collections-user-chevron",
+                                                              "aria-hidden": "true"
+                                                            }, "⌄", -1 /* CACHED */))
+                                                          ]),
+                                                          (_ctx.collectionsUserOpen)
+                                                            ? (_openBlock(), _createElementBlock("div", _hoisted_346, [
+                                                                (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.collectionsUserOptions(), (user, index) => {
+                                                                  return (_openBlock(), _createElementBlock("button", {
+                                                                    id: 'collections-user-option-'+index,
+                                                                    key: user.user_id,
+                                                                    type: "button",
+                                                                    role: "option",
+                                                                    tabindex: "-1",
+                                                                    "aria-selected": String(user.user_id)===String(_ctx.recordDialog.values.collections_contact_user_id),
+                                                                    class: _normalizeClass({'is-highlighted':index===_ctx.collectionsUserIndex}),
+                                                                    onMousedown: _cache[94] || (_cache[94] = _withModifiers(() => {}, ["prevent"])),
+                                                                    onClick: _withModifiers($event => (_ctx.selectCollectionsUser(user)), ["prevent"])
+                                                                  }, [
+                                                                    _createElementVNode("strong", null, _toDisplayString(_ctx.collectionsUserName(user)), 1 /* TEXT */),
+                                                                    _createElementVNode("small", null, _toDisplayString(user.email), 1 /* TEXT */),
+                                                                    (String(user.user_id)===String(_ctx.recordDialog.values.collections_contact_user_id))
+                                                                      ? (_openBlock(), _createElementBlock("span", _hoisted_348, "✓"))
+                                                                      : _createCommentVNode("v-if", true)
+                                                                  ], 42 /* CLASS, PROPS, NEED_HYDRATION */, _hoisted_347))
+                                                                }), 128 /* KEYED_FRAGMENT */)),
+                                                                (!_ctx.collectionsUserOptions().length)
+                                                                  ? (_openBlock(), _createElementBlock("p", _hoisted_349, "No hay usuarios que coincidan con la búsqueda."))
+                                                                  : _createCommentVNode("v-if", true)
+                                                              ]))
+                                                            : _createCommentVNode("v-if", true),
+                                                          (!_ctx.recordDialog.id)
+                                                            ? (_openBlock(), _createElementBlock("small", _hoisted_350, "Guarde la subsidiaria y asigne el acceso del usuario para poder seleccionarlo."))
+                                                            : (!_ctx.recordDialog.values.collections_contact_user_id && _ctx.recordDialog.values.collections_contact_name)
+                                                              ? (_openBlock(), _createElementBlock("small", _hoisted_351, "Contacto registrado anteriormente. Seleccione un usuario para vincularlo."))
+                                                              : _createCommentVNode("v-if", true)
+                                                        ]))
+                                                      : (field.type==='multi-reference')
+                                                        ? (_openBlock(), _createElementBlock("div", {
+                                                            key: 4,
+                                                            class: "multi-select",
+                                                            role: _ctx.productEditor || _ctx.customerEditor || _ctx.taxCodeEditor ? 'group' : null,
+                                                            "aria-labelledby": _ctx.productEditor || _ctx.taxCodeEditor ? 'record-editor-company-label' : _ctx.customerEditor ? 'customer-field-label-'+field.key : null
+                                                          }, [
+                                                            (_ctx.hasSubsidiarySearch(field))
+                                                              ? (_openBlock(), _createElementBlock("div", _hoisted_353, [
+                                                                  _createElementVNode("div", null, [
+                                                                    _createElementVNode("strong", null, _toDisplayString(_ctx.selectedReferenceCount(field)) + " de " + _toDisplayString(_ctx.filteredReferenceOptions(field).length), 1 /* TEXT */),
+                                                                    _createElementVNode("span", null, _toDisplayString(_ctx.productEditor ? 'empresas seleccionadas' : (_ctx.taxCodeEditor ? 'seleccionadas' : _ctx.activeCatalog.slug==='user-subsidiaries' ? 'filiales asignadas' : 'subsidiarias habilitadas')), 1 /* TEXT */)
+                                                                  ]),
+                                                                  (!_ctx.productEditor && !_ctx.taxCodeEditor && _ctx.allReferenceSelected(field))
+                                                                    ? (_openBlock(), _createElementBlock("span", _hoisted_354, _toDisplayString(_ctx.activeCatalog.slug==='user-subsidiaries' ? 'Acceso completo' : 'Cobertura completa'), 1 /* TEXT */))
+                                                                    : _createCommentVNode("v-if", true)
+                                                                ]))
+                                                              : _createCommentVNode("v-if", true),
+                                                            (_ctx.hasSubsidiarySearch(field))
+                                                              ? (_openBlock(), _createElementBlock("div", _hoisted_355, [
+                                                                  _cache[256] || (_cache[256] = _createElementVNode("span", { "aria-hidden": "true" }, "⌕", -1 /* CACHED */)),
+                                                                  _withDirectives(_createElementVNode("input", {
+                                                                    "onUpdate:modelValue": _cache[95] || (_cache[95] = $event => ((_ctx.accountSubsidiarySearch) = $event)),
+                                                                    type: "search",
+                                                                    placeholder: _ctx.productEditor ? 'Buscar empresa' : 'Buscar subsidiaria',
+                                                                    "aria-label": _ctx.productEditor ? 'Buscar empresa' : 'Buscar subsidiaria',
+                                                                    onKeydown: _cache[96] || (_cache[96] = _withKeys(_withModifiers(() => {}, ["prevent"]), ["enter"]))
+                                                                  }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_356), [
+                                                                    [
+                                                                      _vModelText,
+                                                                      _ctx.accountSubsidiarySearch,
+                                                                      void 0,
+                                                                      { trim: true }
+                                                                    ]
+                                                                  ])
+                                                                ]))
+                                                              : _createCommentVNode("v-if", true),
+                                                            _createElementVNode("button", {
+                                                              type: "button",
+                                                              class: "multi-all",
+                                                              onClick: $event => (_ctx.toggleAllReferences(field))
+                                                            }, [
+                                                              _createElementVNode("span", {
+                                                                class: _normalizeClass({checked:_ctx.allReferenceSelected(field)})
+                                                              }, "✓", 2 /* CLASS */),
+                                                              _createTextVNode(_toDisplayString(_ctx.allReferenceSelected(field) ? 'Todas seleccionadas' : 'Seleccionar todas'), 1 /* TEXT */)
+                                                            ], 8 /* PROPS */, _hoisted_357),
+                                                            _createElementVNode("div", {
+                                                              class: _normalizeClass(_ctx.productEditor || _ctx.taxCodeEditor ? 'record-editor-company-list' : 'multi-select-options')
+                                                            }, [
+                                                              (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.displayedReferenceOptions(field), (option) => {
+                                                                return (_openBlock(), _createElementBlock("label", {
+                                                                  key: _ctx.referenceId(field.reference,option),
+                                                                  class: "multi-option"
+                                                                }, [
+                                                                  _withDirectives(_createElementVNode("input", {
+                                                                    "onUpdate:modelValue": $event => ((_ctx.recordDialog.values[field.key]) = $event),
+                                                                    type: "checkbox",
+                                                                    value: _ctx.referenceId(field.reference,option),
+                                                                    onChange: $event => (_ctx.handleFieldChange(field))
+                                                                  }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_358), [
+                                                                    [_vModelCheckbox, _ctx.recordDialog.values[field.key]]
+                                                                  ]),
+                                                                  _createElementVNode("span", null, _toDisplayString(_ctx.referenceChoiceLabel(field,option)), 1 /* TEXT */)
+                                                                ]))
+                                                              }), 128 /* KEYED_FRAGMENT */)),
+                                                              (!_ctx.displayedReferenceOptions(field).length)
+                                                                ? (_openBlock(), _createElementBlock("small", _hoisted_359, _toDisplayString(_ctx.accountSubsidiarySearch ? 'No hay subsidiarias que coincidan con la búsqueda.' : 'No hay opciones disponibles.'), 1 /* TEXT */))
+                                                                : _createCommentVNode("v-if", true)
+                                                            ], 2 /* CLASS */)
+                                                          ], 8 /* PROPS */, _hoisted_352))
+                                                        : (field.reference)
+                                                          ? _withDirectives((_openBlock(), _createElementBlock("select", {
+                                                              key: 5,
+                                                              "onUpdate:modelValue": $event => ((_ctx.recordDialog.values[field.key]) = $event),
+                                                              required: _ctx.fieldRequired(field),
+                                                              disabled: field.readOnly || (field.readOnlyOnEdit && _ctx.recordDialog.id),
+                                                              onChange: $event => (_ctx.handleReferenceFieldChange(field))
+                                                            }, [
+                                                              _createElementVNode("option", _hoisted_361, _toDisplayString(field.required ? 'Selecciona una opción' : 'Sin asignar'), 1 /* TEXT */),
+                                                              (field.key==='parent_id' && _ctx.recordDialog.regionalParent)
+                                                                ? (_openBlock(), _createElementBlock("option", {
+                                                                    key: 0,
+                                                                    value: _ctx.recordDialog.regionalParent.id,
+                                                                    disabled: ""
+                                                                  }, _toDisplayString(_ctx.recordDialog.regionalParent.name), 9 /* TEXT, PROPS */, _hoisted_362))
+                                                                : _createCommentVNode("v-if", true),
+                                                              (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.filteredReferenceOptions(field), (option) => {
+                                                                return (_openBlock(), _createElementBlock("option", {
+                                                                  key: _ctx.referenceId(field.reference,option),
+                                                                  value: _ctx.referenceId(field.reference,option),
+                                                                  disabled: (field.reference==='organization/approver-options' && !option.is_active) || _ctx.chartAccountUnavailable(field,option)
+                                                                }, _toDisplayString(_ctx.referenceChoiceLabel(field,option)) + _toDisplayString(field.reference==='organization/approver-options' && !option.is_active ? ' (Inactivo)' : _ctx.chartAccountUnavailable(field,option) ? ' (No disponible para la subsidiaria)' : ''), 9 /* TEXT, PROPS */, _hoisted_363))
+                                                              }), 128 /* KEYED_FRAGMENT */))
+                                                            ], 40 /* PROPS, NEED_HYDRATION */, _hoisted_360)), [
+                                                              [_vModelSelect, _ctx.recordDialog.values[field.key]]
+                                                            ])
+                                                          : (field.numberFormat==='money')
+                                                            ? (_openBlock(), _createElementBlock("div", _hoisted_364, [
+                                                                _createElementVNode("span", null, _toDisplayString(_ctx.bankStatementCurrencyCode()), 1 /* TEXT */),
+                                                                _withDirectives(_createElementVNode("input", {
+                                                                  "onUpdate:modelValue": $event => ((_ctx.recordDialog.values[field.key]) = $event),
+                                                                  type: "text",
+                                                                  inputmode: "decimal",
+                                                                  autocomplete: "off",
+                                                                  required: _ctx.fieldRequired(field),
+                                                                  readonly: field.readOnly,
+                                                                  placeholder: "0,00",
+                                                                  onFocus: _cache[97] || (_cache[97] = $event => ($event.target.select())),
+                                                                  onBlur: $event => (_ctx.formatBankStatementMoneyField(field.key))
+                                                                }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_365), [
+                                                                  [_vModelText, _ctx.recordDialog.values[field.key]]
+                                                                ])
+                                                              ]))
+                                                            : ((_ctx.isEntitySectioned() || _ctx.customerEditor) && field.type==='textarea')
+                                                              ? _withDirectives((_openBlock(), _createElementBlock("textarea", {
+                                                                  key: 7,
+                                                                  "onUpdate:modelValue": $event => ((_ctx.recordDialog.values[field.key]) = $event),
+                                                                  required: _ctx.fieldRequired(field),
+                                                                  readonly: field.readOnly,
+                                                                  rows: _ctx.customerEditor ? 3 : 4
+                                                                }, null, 8 /* PROPS */, _hoisted_366)), [
+                                                                  [_vModelText, _ctx.recordDialog.values[field.key]]
+                                                                ])
+                                                              : (field.type !== 'boolean')
+                                                                ? _withDirectives((_openBlock(), _createElementBlock("input", {
+                                                                    key: 8,
+                                                                    "onUpdate:modelValue": $event => ((_ctx.recordDialog.values[field.key]) = $event),
+                                                                    type: field.type,
+                                                                    required: _ctx.fieldRequired(field),
+                                                                    readonly: field.readOnly,
+                                                                    placeholder: field.readOnly && !_ctx.recordDialog.id ? 'Se asignará automáticamente' : '',
+                                                                    step: _ctx.taxCodeEditor && field.key==='rate_percentage' ? 'any' : null,
+                                                                    inputmode: _ctx.taxCodeEditor && field.key==='rate_percentage' ? 'decimal' : _ctx.activeCatalog.slug==='customers' && field.key==='email' ? 'email' : null,
+                                                                    maxlength: _ctx.activeCatalog.slug==='subsidiaries' ? field.key==='collections_contact_name' ? 250 : field.key==='collections_contact_phone' ? 80 : null : null
+                                                                  }, null, 8 /* PROPS */, _hoisted_367)), [
+                                                                    [_vModelDynamic, _ctx.recordDialog.values[field.key]]
+                                                                  ])
+                                                                : (_openBlock(), _createElementBlock("span", _hoisted_368, [
+                                                                    _withDirectives(_createElementVNode("input", {
+                                                                      "onUpdate:modelValue": $event => ((_ctx.recordDialog.values[field.key]) = $event),
+                                                                      class: "gentia-switch-input",
+                                                                      type: "checkbox",
+                                                                      role: "switch",
+                                                                      disabled: field.readOnly || (_ctx.activeCatalog.slug==='users' && field.key==='notify_user' && !_ctx.recordDialog.values.is_active)
+                                                                    }, null, 8 /* PROPS */, _hoisted_369), [
+                                                                      [_vModelCheckbox, _ctx.recordDialog.values[field.key]]
+                                                                    ]),
+                                                                    _cache[257] || (_cache[257] = _createElementVNode("span", {
+                                                                      class: "gentia-switch-track",
+                                                                      "aria-hidden": "true"
+                                                                    }, null, -1 /* CACHED */))
+                                                                  ])),
+                                                  (_ctx.activeCatalog.slug==='chart-accounts' && field.key==='subsidiary_ids')
+                                                    ? (_openBlock(), _createElementBlock("small", _hoisted_370, "Las cuentas nuevas se habilitan inicialmente para todas las subsidiarias. Puede ajustar esta selección al editar la cuenta."))
+                                                    : _createCommentVNode("v-if", true),
+                                                  (field.help)
+                                                    ? (_openBlock(), _createElementBlock("small", _hoisted_371, _toDisplayString(field.help), 1 /* TEXT */))
+                                                    : _createCommentVNode("v-if", true),
+                                                  (_ctx.activeCatalog.slug==='users' && field.key==='notify_user' && _ctx.recordDialog.values.is_active && !_ctx.recordDialog.values.notify_user)
+                                                    ? (_openBlock(), _createElementBlock("small", _hoisted_372, _toDisplayString(_ctx.recordDialog.id ? 'No se enviará ningún correo. El usuario también puede recuperar su acceso con «¿Olvidaste tu contraseña?».' : 'Sin correo automático: el usuario deberá utilizar «¿Olvidaste tu contraseña?» o recibir una invitación posteriormente.'), 1 /* TEXT */))
+                                                    : _createCommentVNode("v-if", true),
+                                                  (_ctx.activeCatalog.slug==='users' && field.key==='notify_user' && !_ctx.recordDialog.values.is_active)
+                                                    ? (_openBlock(), _createElementBlock("small", _hoisted_373, "Active el usuario antes de enviarle un enlace de recuperación."))
+                                                    : _createCommentVNode("v-if", true)
+                                                ]),
+                                                _: 2 /* DYNAMIC */
+                                              }, 1032 /* PROPS, DYNAMIC_SLOTS */, ["data-field-key", "class"])), [
+                                                [_vShow, (_ctx.activeCatalog.slug!=='subsidiaries' || _ctx.subsidiaryFieldTab(field.key)===_ctx.subsidiaryFormTab) && (!_ctx.isEntitySectioned() || _ctx.entityFieldTab(field.key)===_ctx.entityFormTab)]
+                                              ])
+                                    ], 64 /* STABLE_FRAGMENT */))
+                                  }), 128 /* KEYED_FRAGMENT */))
+                                ], 10 /* CLASS, PROPS */, _hoisted_304)), [
+                                  [_vShow, _ctx.activeCatalog.slug!=='subsidiaries' || _ctx.subsidiaryFormTab!=='tax']
+                                ])
+                              }), 128 /* KEYED_FRAGMENT */)),
+                              (_ctx.isEntitySectioned() && _ctx.entityFormTab==='banking')
+                                ? (_openBlock(), _createElementBlock("section", _hoisted_374, [
+                                    (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.entityBankAccounts(), (slot) => {
+                                      return (_openBlock(), _createElementBlock("section", {
+                                        key: slot.id,
+                                        class: _normalizeClass(["entity-bank-account", {'is-primary':slot.id==='primary'}]),
+                                        "data-bank-slot": slot.id,
+                                        role: "group",
+                                        "aria-labelledby": `entity-bank-title-${slot.id}`
+                                      }, [
+                                        _createElementVNode("header", null, [
+                                          _createElementVNode("span", _hoisted_376, _toDisplayString(slot.step), 1 /* TEXT */),
+                                          _createElementVNode("div", null, [
+                                            _createElementVNode("h4", {
+                                              id: `entity-bank-title-${slot.id}`
+                                            }, _toDisplayString(slot.label), 9 /* TEXT, PROPS */, _hoisted_377),
+                                            _createElementVNode("p", null, _toDisplayString(slot.caption), 1 /* TEXT */)
+                                          ]),
+                                          (slot.optional)
+                                            ? (_openBlock(), _createElementBlock("span", _hoisted_378, "Opcional"))
+                                            : _createCommentVNode("v-if", true)
+                                        ]),
+                                        _createElementVNode("div", _hoisted_379, [
+                                          (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.entityBankAccountFields(slot.id), (field) => {
+                                            return (_openBlock(), _createElementBlock("label", {
+                                              key: field.key,
+                                              "data-field-key": field.key
+                                            }, [
+                                              _createElementVNode("span", null, _toDisplayString(field.label), 1 /* TEXT */),
+                                              (field.reference)
+                                                ? _withDirectives((_openBlock(), _createElementBlock("select", {
+                                                    key: 0,
+                                                    "onUpdate:modelValue": $event => ((_ctx.recordDialog.values[field.key]) = $event),
+                                                    disabled: field.readOnly,
+                                                    onChange: $event => (_ctx.handleReferenceFieldChange(field))
+                                                  }, [
+                                                    _cache[258] || (_cache[258] = _createElementVNode("option", { value: "" }, "Sin asignar", -1 /* CACHED */)),
+                                                    (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.filteredReferenceOptions(field), (option) => {
+                                                      return (_openBlock(), _createElementBlock("option", {
+                                                        key: _ctx.referenceId(field.reference,option),
+                                                        value: _ctx.referenceId(field.reference,option)
+                                                      }, _toDisplayString(_ctx.entityBankReferenceLabel(field,option)), 9 /* TEXT, PROPS */, _hoisted_382))
+                                                    }), 128 /* KEYED_FRAGMENT */))
+                                                  ], 40 /* PROPS, NEED_HYDRATION */, _hoisted_381)), [
+                                                    [_vModelSelect, _ctx.recordDialog.values[field.key]]
+                                                  ])
+                                                : (field.options)
                                                   ? _withDirectives((_openBlock(), _createElementBlock("select", {
-                                                      key: 2,
-                                                      "onUpdate:modelValue": $event => ((_ctx.recordDialog.values[field.key]) = $event),
-                                                      required: _ctx.fieldRequired(field),
-                                                      onChange: $event => (_ctx.handleFieldChange(field))
+                                                      key: 1,
+                                                      "onUpdate:modelValue": $event => ((_ctx.recordDialog.values[field.key]) = $event)
                                                     }, [
-                                                      _cache[253] || (_cache[253] = _createElementVNode("option", {
-                                                        value: "",
-                                                        disabled: ""
-                                                      }, "Selecciona una opción", -1 /* CACHED */)),
+                                                      _cache[259] || (_cache[259] = _createElementVNode("option", { value: "" }, "Seleccione el tipo de cuenta", -1 /* CACHED */)),
                                                       (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(field.options, (option) => {
                                                         return (_openBlock(), _createElementBlock("option", {
                                                           key: option,
                                                           value: option
-                                                        }, _toDisplayString(option), 9 /* TEXT, PROPS */, _hoisted_315))
+                                                        }, _toDisplayString(option), 9 /* TEXT, PROPS */, _hoisted_384))
                                                       }), 128 /* KEYED_FRAGMENT */))
-                                                    ], 40 /* PROPS, NEED_HYDRATION */, _hoisted_314)), [
+                                                    ], 8 /* PROPS */, _hoisted_383)), [
                                                       [_vModelSelect, _ctx.recordDialog.values[field.key]]
                                                     ])
-                                                  : (_ctx.activeCatalog.slug==='subsidiaries' && field.key==='collections_contact_user_id')
-                                                    ? (_openBlock(), _createElementBlock("div", _hoisted_316, [
-                                                        _createElementVNode("div", _hoisted_317, [
-                                                          _createElementVNode("input", {
-                                                            id: "collectionsUserSearch",
-                                                            type: "text",
-                                                            role: "combobox",
-                                                            autocomplete: "off",
-                                                            "aria-autocomplete": "list",
-                                                            "aria-controls": "collectionsUserList",
-                                                            "aria-expanded": _ctx.collectionsUserOpen,
-                                                            "aria-activedescendant": _ctx.collectionsUserOpen && _ctx.collectionsUserOptions().length ? 'collections-user-option-'+_ctx.collectionsUserIndex : null,
-                                                            "aria-label": "Encargado del departamento de Cobros",
-                                                            value: _ctx.collectionsUserOpen ? _ctx.collectionsUserSearch : _ctx.collectionsUserLabel(),
-                                                            placeholder: _ctx.recordDialog.id ? 'Buscar por nombre o correo…' : 'Guarde primero la subsidiaria',
-                                                            disabled: _ctx.dialogSaving || !_ctx.recordDialog.id,
-                                                            onFocus: _cache[85] || (_cache[85] = (...args) => (_ctx.openCollectionsUsers && _ctx.openCollectionsUsers(...args))),
-                                                            onClick: _cache[86] || (_cache[86] = $event => (!_ctx.collectionsUserOpen && _ctx.openCollectionsUsers())),
-                                                            onInput: _cache[87] || (_cache[87] = (...args) => (_ctx.searchCollectionsUsers && _ctx.searchCollectionsUsers(...args))),
-                                                            onBlur: _cache[88] || (_cache[88] = (...args) => (_ctx.closeCollectionsUsers && _ctx.closeCollectionsUsers(...args))),
-                                                            onKeydown: _cache[89] || (_cache[89] = (...args) => (_ctx.collectionsUserKeydown && _ctx.collectionsUserKeydown(...args)))
-                                                          }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_318),
-                                                          (_ctx.recordDialog.values.collections_contact_user_id || _ctx.recordDialog.values.collections_contact_name)
-                                                            ? (_openBlock(), _createElementBlock("button", {
-                                                                key: 0,
-                                                                type: "button",
-                                                                class: "collections-user-clear",
-                                                                "aria-label": "Quitar encargado de Cobros",
-                                                                disabled: _ctx.dialogSaving,
-                                                                onMousedown: _cache[90] || (_cache[90] = _withModifiers(() => {}, ["prevent"])),
-                                                                onClick: _cache[91] || (_cache[91] = _withModifiers((...args) => (_ctx.clearCollectionsUser && _ctx.clearCollectionsUser(...args)), ["prevent"]))
-                                                              }, "×", 40 /* PROPS, NEED_HYDRATION */, _hoisted_319))
-                                                            : _createCommentVNode("v-if", true),
-                                                          _cache[254] || (_cache[254] = _createElementVNode("span", {
-                                                            class: "collections-user-chevron",
-                                                            "aria-hidden": "true"
-                                                          }, "⌄", -1 /* CACHED */))
-                                                        ]),
-                                                        (_ctx.collectionsUserOpen)
-                                                          ? (_openBlock(), _createElementBlock("div", _hoisted_320, [
-                                                              (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.collectionsUserOptions(), (user, index) => {
-                                                                return (_openBlock(), _createElementBlock("button", {
-                                                                  id: 'collections-user-option-'+index,
-                                                                  key: user.user_id,
-                                                                  type: "button",
-                                                                  role: "option",
-                                                                  tabindex: "-1",
-                                                                  "aria-selected": String(user.user_id)===String(_ctx.recordDialog.values.collections_contact_user_id),
-                                                                  class: _normalizeClass({'is-highlighted':index===_ctx.collectionsUserIndex}),
-                                                                  onMousedown: _cache[92] || (_cache[92] = _withModifiers(() => {}, ["prevent"])),
-                                                                  onClick: _withModifiers($event => (_ctx.selectCollectionsUser(user)), ["prevent"])
-                                                                }, [
-                                                                  _createElementVNode("strong", null, _toDisplayString(_ctx.collectionsUserName(user)), 1 /* TEXT */),
-                                                                  _createElementVNode("small", null, _toDisplayString(user.email), 1 /* TEXT */),
-                                                                  (String(user.user_id)===String(_ctx.recordDialog.values.collections_contact_user_id))
-                                                                    ? (_openBlock(), _createElementBlock("span", _hoisted_322, "✓"))
-                                                                    : _createCommentVNode("v-if", true)
-                                                                ], 42 /* CLASS, PROPS, NEED_HYDRATION */, _hoisted_321))
-                                                              }), 128 /* KEYED_FRAGMENT */)),
-                                                              (!_ctx.collectionsUserOptions().length)
-                                                                ? (_openBlock(), _createElementBlock("p", _hoisted_323, "No hay usuarios que coincidan con la búsqueda."))
-                                                                : _createCommentVNode("v-if", true)
-                                                            ]))
-                                                          : _createCommentVNode("v-if", true),
-                                                        (!_ctx.recordDialog.id)
-                                                          ? (_openBlock(), _createElementBlock("small", _hoisted_324, "Guarde la subsidiaria y asigne el acceso del usuario para poder seleccionarlo."))
-                                                          : (!_ctx.recordDialog.values.collections_contact_user_id && _ctx.recordDialog.values.collections_contact_name)
-                                                            ? (_openBlock(), _createElementBlock("small", _hoisted_325, "Contacto registrado anteriormente. Seleccione un usuario para vincularlo."))
-                                                            : _createCommentVNode("v-if", true)
-                                                      ]))
-                                                    : (field.type==='multi-reference')
-                                                      ? (_openBlock(), _createElementBlock("div", {
-                                                          key: 4,
-                                                          class: "multi-select",
-                                                          role: _ctx.productEditor || _ctx.customerEditor || _ctx.taxCodeEditor ? 'group' : null,
-                                                          "aria-labelledby": _ctx.productEditor || _ctx.taxCodeEditor ? 'record-editor-company-label' : _ctx.customerEditor ? 'customer-field-label-'+field.key : null
-                                                        }, [
-                                                          (_ctx.hasSubsidiarySearch(field))
-                                                            ? (_openBlock(), _createElementBlock("div", _hoisted_327, [
-                                                                _createElementVNode("div", null, [
-                                                                  _createElementVNode("strong", null, _toDisplayString(_ctx.selectedReferenceCount(field)) + " de " + _toDisplayString(_ctx.filteredReferenceOptions(field).length), 1 /* TEXT */),
-                                                                  _createElementVNode("span", null, _toDisplayString(_ctx.productEditor ? 'empresas seleccionadas' : (_ctx.taxCodeEditor ? 'seleccionadas' : _ctx.activeCatalog.slug==='user-subsidiaries' ? 'filiales asignadas' : 'subsidiarias habilitadas')), 1 /* TEXT */)
-                                                                ]),
-                                                                (!_ctx.productEditor && !_ctx.taxCodeEditor && _ctx.allReferenceSelected(field))
-                                                                  ? (_openBlock(), _createElementBlock("span", _hoisted_328, _toDisplayString(_ctx.activeCatalog.slug==='user-subsidiaries' ? 'Acceso completo' : 'Cobertura completa'), 1 /* TEXT */))
-                                                                  : _createCommentVNode("v-if", true)
-                                                              ]))
-                                                            : _createCommentVNode("v-if", true),
-                                                          (_ctx.hasSubsidiarySearch(field))
-                                                            ? (_openBlock(), _createElementBlock("div", _hoisted_329, [
-                                                                _cache[255] || (_cache[255] = _createElementVNode("span", { "aria-hidden": "true" }, "⌕", -1 /* CACHED */)),
-                                                                _withDirectives(_createElementVNode("input", {
-                                                                  "onUpdate:modelValue": _cache[93] || (_cache[93] = $event => ((_ctx.accountSubsidiarySearch) = $event)),
-                                                                  type: "search",
-                                                                  placeholder: _ctx.productEditor ? 'Buscar empresa' : 'Buscar subsidiaria',
-                                                                  "aria-label": _ctx.productEditor ? 'Buscar empresa' : 'Buscar subsidiaria',
-                                                                  onKeydown: _cache[94] || (_cache[94] = _withKeys(_withModifiers(() => {}, ["prevent"]), ["enter"]))
-                                                                }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_330), [
-                                                                  [
-                                                                    _vModelText,
-                                                                    _ctx.accountSubsidiarySearch,
-                                                                    void 0,
-                                                                    { trim: true }
-                                                                  ]
-                                                                ])
-                                                              ]))
-                                                            : _createCommentVNode("v-if", true),
-                                                          _createElementVNode("button", {
-                                                            type: "button",
-                                                            class: "multi-all",
-                                                            onClick: $event => (_ctx.toggleAllReferences(field))
-                                                          }, [
-                                                            _createElementVNode("span", {
-                                                              class: _normalizeClass({checked:_ctx.allReferenceSelected(field)})
-                                                            }, "✓", 2 /* CLASS */),
-                                                            _createTextVNode(_toDisplayString(_ctx.allReferenceSelected(field) ? 'Todas seleccionadas' : 'Seleccionar todas'), 1 /* TEXT */)
-                                                          ], 8 /* PROPS */, _hoisted_331),
-                                                          _createElementVNode("div", {
-                                                            class: _normalizeClass(_ctx.productEditor || _ctx.taxCodeEditor ? 'record-editor-company-list' : 'multi-select-options')
-                                                          }, [
-                                                            (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.displayedReferenceOptions(field), (option) => {
-                                                              return (_openBlock(), _createElementBlock("label", {
-                                                                key: _ctx.referenceId(field.reference,option),
-                                                                class: "multi-option"
-                                                              }, [
-                                                                _withDirectives(_createElementVNode("input", {
-                                                                  "onUpdate:modelValue": $event => ((_ctx.recordDialog.values[field.key]) = $event),
-                                                                  type: "checkbox",
-                                                                  value: _ctx.referenceId(field.reference,option),
-                                                                  onChange: $event => (_ctx.handleFieldChange(field))
-                                                                }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_332), [
-                                                                  [_vModelCheckbox, _ctx.recordDialog.values[field.key]]
-                                                                ]),
-                                                                _createElementVNode("span", null, _toDisplayString(_ctx.referenceChoiceLabel(field,option)), 1 /* TEXT */)
-                                                              ]))
-                                                            }), 128 /* KEYED_FRAGMENT */)),
-                                                            (!_ctx.displayedReferenceOptions(field).length)
-                                                              ? (_openBlock(), _createElementBlock("small", _hoisted_333, _toDisplayString(_ctx.accountSubsidiarySearch ? 'No hay subsidiarias que coincidan con la búsqueda.' : 'No hay opciones disponibles.'), 1 /* TEXT */))
-                                                              : _createCommentVNode("v-if", true)
-                                                          ], 2 /* CLASS */)
-                                                        ], 8 /* PROPS */, _hoisted_326))
-                                                      : (field.reference)
-                                                        ? _withDirectives((_openBlock(), _createElementBlock("select", {
-                                                            key: 5,
-                                                            "onUpdate:modelValue": $event => ((_ctx.recordDialog.values[field.key]) = $event),
-                                                            required: _ctx.fieldRequired(field),
-                                                            disabled: field.readOnly || (field.readOnlyOnEdit && _ctx.recordDialog.id),
-                                                            onChange: $event => (_ctx.handleReferenceFieldChange(field))
-                                                          }, [
-                                                            _createElementVNode("option", _hoisted_335, _toDisplayString(field.required ? 'Selecciona una opción' : 'Sin asignar'), 1 /* TEXT */),
-                                                            (field.key==='parent_id' && _ctx.recordDialog.regionalParent)
-                                                              ? (_openBlock(), _createElementBlock("option", {
-                                                                  key: 0,
-                                                                  value: _ctx.recordDialog.regionalParent.id,
-                                                                  disabled: ""
-                                                                }, _toDisplayString(_ctx.recordDialog.regionalParent.name), 9 /* TEXT, PROPS */, _hoisted_336))
-                                                              : _createCommentVNode("v-if", true),
-                                                            (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.filteredReferenceOptions(field), (option) => {
-                                                              return (_openBlock(), _createElementBlock("option", {
-                                                                key: _ctx.referenceId(field.reference,option),
-                                                                value: _ctx.referenceId(field.reference,option),
-                                                                disabled: (field.reference==='organization/approver-options' && !option.is_active) || _ctx.chartAccountUnavailable(field,option)
-                                                              }, _toDisplayString(_ctx.referenceChoiceLabel(field,option)) + _toDisplayString(field.reference==='organization/approver-options' && !option.is_active ? ' (Inactivo)' : _ctx.chartAccountUnavailable(field,option) ? ' (No disponible para la subsidiaria)' : ''), 9 /* TEXT, PROPS */, _hoisted_337))
-                                                            }), 128 /* KEYED_FRAGMENT */))
-                                                          ], 40 /* PROPS, NEED_HYDRATION */, _hoisted_334)), [
-                                                            [_vModelSelect, _ctx.recordDialog.values[field.key]]
-                                                          ])
-                                                        : (field.numberFormat==='money')
-                                                          ? (_openBlock(), _createElementBlock("div", _hoisted_338, [
-                                                              _createElementVNode("span", null, _toDisplayString(_ctx.bankStatementCurrencyCode()), 1 /* TEXT */),
-                                                              _withDirectives(_createElementVNode("input", {
-                                                                "onUpdate:modelValue": $event => ((_ctx.recordDialog.values[field.key]) = $event),
-                                                                type: "text",
-                                                                inputmode: "decimal",
-                                                                autocomplete: "off",
-                                                                required: _ctx.fieldRequired(field),
-                                                                readonly: field.readOnly,
-                                                                placeholder: "0,00",
-                                                                onFocus: _cache[95] || (_cache[95] = $event => ($event.target.select())),
-                                                                onBlur: $event => (_ctx.formatBankStatementMoneyField(field.key))
-                                                              }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_339), [
-                                                                [_vModelText, _ctx.recordDialog.values[field.key]]
-                                                              ])
-                                                            ]))
-                                                          : ((_ctx.isEntitySectioned() || _ctx.customerEditor) && field.type==='textarea')
-                                                            ? _withDirectives((_openBlock(), _createElementBlock("textarea", {
-                                                                key: 7,
-                                                                "onUpdate:modelValue": $event => ((_ctx.recordDialog.values[field.key]) = $event),
-                                                                required: _ctx.fieldRequired(field),
-                                                                readonly: field.readOnly,
-                                                                rows: _ctx.customerEditor ? 3 : 4
-                                                              }, null, 8 /* PROPS */, _hoisted_340)), [
-                                                                [_vModelText, _ctx.recordDialog.values[field.key]]
-                                                              ])
-                                                            : (field.type !== 'boolean')
-                                                              ? _withDirectives((_openBlock(), _createElementBlock("input", {
-                                                                  key: 8,
-                                                                  "onUpdate:modelValue": $event => ((_ctx.recordDialog.values[field.key]) = $event),
-                                                                  type: field.type,
-                                                                  required: _ctx.fieldRequired(field),
-                                                                  readonly: field.readOnly,
-                                                                  placeholder: field.readOnly && !_ctx.recordDialog.id ? 'Se asignará automáticamente' : '',
-                                                                  step: _ctx.taxCodeEditor && field.key==='rate_percentage' ? 'any' : null,
-                                                                  inputmode: _ctx.taxCodeEditor && field.key==='rate_percentage' ? 'decimal' : _ctx.activeCatalog.slug==='customers' && field.key==='email' ? 'email' : null,
-                                                                  maxlength: _ctx.activeCatalog.slug==='subsidiaries' ? field.key==='collections_contact_name' ? 250 : field.key==='collections_contact_phone' ? 80 : null : null
-                                                                }, null, 8 /* PROPS */, _hoisted_341)), [
-                                                                  [_vModelDynamic, _ctx.recordDialog.values[field.key]]
-                                                                ])
-                                                              : (_openBlock(), _createElementBlock("span", _hoisted_342, [
-                                                                  _withDirectives(_createElementVNode("input", {
-                                                                    "onUpdate:modelValue": $event => ((_ctx.recordDialog.values[field.key]) = $event),
-                                                                    class: "gentia-switch-input",
-                                                                    type: "checkbox",
-                                                                    role: "switch",
-                                                                    disabled: field.readOnly || (_ctx.activeCatalog.slug==='users' && field.key==='notify_user' && !_ctx.recordDialog.values.is_active)
-                                                                  }, null, 8 /* PROPS */, _hoisted_343), [
-                                                                    [_vModelCheckbox, _ctx.recordDialog.values[field.key]]
-                                                                  ]),
-                                                                  _cache[256] || (_cache[256] = _createElementVNode("span", {
-                                                                    class: "gentia-switch-track",
-                                                                    "aria-hidden": "true"
-                                                                  }, null, -1 /* CACHED */))
-                                                                ])),
-                                                (_ctx.activeCatalog.slug==='chart-accounts' && field.key==='subsidiary_ids')
-                                                  ? (_openBlock(), _createElementBlock("small", _hoisted_344, "Las cuentas nuevas se habilitan inicialmente para todas las subsidiarias. Puede ajustar esta selección al editar la cuenta."))
-                                                  : _createCommentVNode("v-if", true),
-                                                (field.help)
-                                                  ? (_openBlock(), _createElementBlock("small", _hoisted_345, _toDisplayString(field.help), 1 /* TEXT */))
-                                                  : _createCommentVNode("v-if", true),
-                                                (_ctx.activeCatalog.slug==='users' && field.key==='notify_user' && _ctx.recordDialog.values.is_active && !_ctx.recordDialog.values.notify_user)
-                                                  ? (_openBlock(), _createElementBlock("small", _hoisted_346, _toDisplayString(_ctx.recordDialog.id ? 'No se enviará ningún correo. El usuario también puede recuperar su acceso con «¿Olvidaste tu contraseña?».' : 'Sin correo automático: el usuario deberá utilizar «¿Olvidaste tu contraseña?» o recibir una invitación posteriormente.'), 1 /* TEXT */))
-                                                  : _createCommentVNode("v-if", true),
-                                                (_ctx.activeCatalog.slug==='users' && field.key==='notify_user' && !_ctx.recordDialog.values.is_active)
-                                                  ? (_openBlock(), _createElementBlock("small", _hoisted_347, "Active el usuario antes de enviarle un enlace de recuperación."))
-                                                  : _createCommentVNode("v-if", true)
-                                              ]),
-                                              _: 2 /* DYNAMIC */
-                                            }, 1032 /* PROPS, DYNAMIC_SLOTS */, ["data-field-key", "class"])), [
-                                              [_vShow, (_ctx.activeCatalog.slug!=='subsidiaries' || _ctx.subsidiaryFieldTab(field.key)===_ctx.subsidiaryFormTab) && (!_ctx.isEntitySectioned() || _ctx.entityFieldTab(field.key)===_ctx.entityFormTab)]
-                                            ])
-                                  ], 64 /* STABLE_FRAGMENT */))
-                                }), 128 /* KEYED_FRAGMENT */))
-                              ], 10 /* CLASS, PROPS */, _hoisted_278)), [
-                                [_vShow, _ctx.activeCatalog.slug!=='subsidiaries' || _ctx.subsidiaryFormTab!=='tax']
-                              ])
-                            }), 128 /* KEYED_FRAGMENT */)),
-                            (_ctx.isEntitySectioned() && _ctx.entityFormTab==='banking')
-                              ? (_openBlock(), _createElementBlock("section", _hoisted_348, [
-                                  (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.entityBankAccounts(), (slot) => {
-                                    return (_openBlock(), _createElementBlock("section", {
-                                      key: slot.id,
-                                      class: _normalizeClass(["entity-bank-account", {'is-primary':slot.id==='primary'}]),
-                                      "data-bank-slot": slot.id,
-                                      role: "group",
-                                      "aria-labelledby": `entity-bank-title-${slot.id}`
+                                                  : _withDirectives((_openBlock(), _createElementBlock("input", {
+                                                      key: 2,
+                                                      "onUpdate:modelValue": $event => ((_ctx.recordDialog.values[field.key]) = $event),
+                                                      type: "text",
+                                                      readonly: field.readOnly,
+                                                      autocomplete: field.key.endsWith('_account_number') ? 'off' : null,
+                                                      placeholder: field.key.endsWith('_iban') ? 'Ej. CR05…' : field.key.endsWith('_account_number') ? 'Número de cuenta completo' : ''
+                                                    }, null, 8 /* PROPS */, _hoisted_385)), [
+                                                      [_vModelText, _ctx.recordDialog.values[field.key]]
+                                                    ])
+                                            ], 8 /* PROPS */, _hoisted_380))
+                                          }), 128 /* KEYED_FRAGMENT */))
+                                        ]),
+                                        _cache[260] || (_cache[260] = _createElementVNode("p", { class: "entity-bank-help" }, "Complete el banco cuando registre un IBAN o número de cuenta.", -1 /* CACHED */))
+                                      ], 10 /* CLASS, PROPS */, _hoisted_375))
+                                    }), 128 /* KEYED_FRAGMENT */))
+                                  ]))
+                                : _createCommentVNode("v-if", true),
+                              (_ctx.activeCatalog.slug==='subsidiaries' && _ctx.subsidiaryFormTab==='tax' && _ctx.isColombiaSelected())
+                                ? (_openBlock(), _createElementBlock("section", _hoisted_386, [
+                                    _cache[274] || (_cache[274] = _createElementVNode("div", { class: "autorent-heading" }, [
+                                      _createElementVNode("div", null, [
+                                        _createElementVNode("span", null, "CONFIGURACIÓN TRIBUTARIA · COLOMBIA"),
+                                        _createElementVNode("h3", { id: "autorent-title" }, "Autorretención a título de renta"),
+                                        _createElementVNode("p", null, "Registre las cuentas de balance y la tarifa que se aplicará internamente. Esta configuración no modifica el saldo por cobrar al cliente.")
+                                      ]),
+                                      _createElementVNode("span", { class: "autorent-country-badge" }, "CO")
+                                    ], -1 /* CACHED */)),
+                                    _createElementVNode("label", {
+                                      class: _normalizeClass(["autorent-toggle", {disabled:!_ctx.recordDialog.id}])
                                     }, [
-                                      _createElementVNode("header", null, [
-                                        _createElementVNode("span", _hoisted_350, _toDisplayString(slot.step), 1 /* TEXT */),
-                                        _createElementVNode("div", null, [
-                                          _createElementVNode("h4", {
-                                            id: `entity-bank-title-${slot.id}`
-                                          }, _toDisplayString(slot.label), 9 /* TEXT, PROPS */, _hoisted_351),
-                                          _createElementVNode("p", null, _toDisplayString(slot.caption), 1 /* TEXT */)
-                                        ]),
-                                        (slot.optional)
-                                          ? (_openBlock(), _createElementBlock("span", _hoisted_352, "Opcional"))
-                                          : _createCommentVNode("v-if", true)
+                                      _withDirectives(_createElementVNode("input", {
+                                        "onUpdate:modelValue": _cache[98] || (_cache[98] = $event => ((_ctx.recordDialog.values.applies_income_autorent) = $event)),
+                                        type: "checkbox",
+                                        disabled: !_ctx.recordDialog.id,
+                                        onChange: _cache[99] || (_cache[99] = (...args) => (_ctx.handleAutorentToggle && _ctx.handleAutorentToggle(...args)))
+                                      }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_387), [
+                                        [_vModelCheckbox, _ctx.recordDialog.values.applies_income_autorent]
                                       ]),
-                                      _createElementVNode("div", _hoisted_353, [
-                                        (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.entityBankAccountFields(slot.id), (field) => {
-                                          return (_openBlock(), _createElementBlock("label", {
-                                            key: field.key,
-                                            "data-field-key": field.key
-                                          }, [
-                                            _createElementVNode("span", null, _toDisplayString(field.label), 1 /* TEXT */),
-                                            (field.reference)
-                                              ? _withDirectives((_openBlock(), _createElementBlock("select", {
-                                                  key: 0,
-                                                  "onUpdate:modelValue": $event => ((_ctx.recordDialog.values[field.key]) = $event),
-                                                  disabled: field.readOnly,
-                                                  onChange: $event => (_ctx.handleReferenceFieldChange(field))
-                                                }, [
-                                                  _cache[257] || (_cache[257] = _createElementVNode("option", { value: "" }, "Sin asignar", -1 /* CACHED */)),
-                                                  (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.filteredReferenceOptions(field), (option) => {
-                                                    return (_openBlock(), _createElementBlock("option", {
-                                                      key: _ctx.referenceId(field.reference,option),
-                                                      value: _ctx.referenceId(field.reference,option)
-                                                    }, _toDisplayString(_ctx.entityBankReferenceLabel(field,option)), 9 /* TEXT, PROPS */, _hoisted_356))
-                                                  }), 128 /* KEYED_FRAGMENT */))
-                                                ], 40 /* PROPS, NEED_HYDRATION */, _hoisted_355)), [
-                                                  [_vModelSelect, _ctx.recordDialog.values[field.key]]
-                                                ])
-                                              : (field.options)
-                                                ? _withDirectives((_openBlock(), _createElementBlock("select", {
-                                                    key: 1,
-                                                    "onUpdate:modelValue": $event => ((_ctx.recordDialog.values[field.key]) = $event)
-                                                  }, [
-                                                    _cache[258] || (_cache[258] = _createElementVNode("option", { value: "" }, "Seleccione el tipo de cuenta", -1 /* CACHED */)),
-                                                    (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(field.options, (option) => {
-                                                      return (_openBlock(), _createElementBlock("option", {
-                                                        key: option,
-                                                        value: option
-                                                      }, _toDisplayString(option), 9 /* TEXT, PROPS */, _hoisted_358))
-                                                    }), 128 /* KEYED_FRAGMENT */))
-                                                  ], 8 /* PROPS */, _hoisted_357)), [
-                                                    [_vModelSelect, _ctx.recordDialog.values[field.key]]
-                                                  ])
-                                                : _withDirectives((_openBlock(), _createElementBlock("input", {
-                                                    key: 2,
-                                                    "onUpdate:modelValue": $event => ((_ctx.recordDialog.values[field.key]) = $event),
-                                                    type: "text",
-                                                    readonly: field.readOnly,
-                                                    autocomplete: field.key.endsWith('_account_number') ? 'off' : null,
-                                                    placeholder: field.key.endsWith('_iban') ? 'Ej. CR05…' : field.key.endsWith('_account_number') ? 'Número de cuenta completo' : ''
-                                                  }, null, 8 /* PROPS */, _hoisted_359)), [
-                                                    [_vModelText, _ctx.recordDialog.values[field.key]]
-                                                  ])
-                                          ], 8 /* PROPS */, _hoisted_354))
-                                        }), 128 /* KEYED_FRAGMENT */))
-                                      ]),
-                                      _cache[259] || (_cache[259] = _createElementVNode("p", { class: "entity-bank-help" }, "Complete el banco cuando registre un IBAN o número de cuenta.", -1 /* CACHED */))
-                                    ], 10 /* CLASS, PROPS */, _hoisted_349))
-                                  }), 128 /* KEYED_FRAGMENT */))
-                                ]))
-                              : _createCommentVNode("v-if", true),
-                            (_ctx.activeCatalog.slug==='subsidiaries' && _ctx.subsidiaryFormTab==='tax' && _ctx.isColombiaSelected())
-                              ? (_openBlock(), _createElementBlock("section", _hoisted_360, [
-                                  _cache[273] || (_cache[273] = _createElementVNode("div", { class: "autorent-heading" }, [
-                                    _createElementVNode("div", null, [
-                                      _createElementVNode("span", null, "CONFIGURACIÓN TRIBUTARIA · COLOMBIA"),
-                                      _createElementVNode("h3", { id: "autorent-title" }, "Autorretención a título de renta"),
-                                      _createElementVNode("p", null, "Registre las cuentas de balance y la tarifa que se aplicará internamente. Esta configuración no modifica el saldo por cobrar al cliente.")
-                                    ]),
-                                    _createElementVNode("span", { class: "autorent-country-badge" }, "CO")
-                                  ], -1 /* CACHED */)),
-                                  _createElementVNode("label", {
-                                    class: _normalizeClass(["autorent-toggle", {disabled:!_ctx.recordDialog.id}])
-                                  }, [
-                                    _withDirectives(_createElementVNode("input", {
-                                      "onUpdate:modelValue": _cache[96] || (_cache[96] = $event => ((_ctx.recordDialog.values.applies_income_autorent) = $event)),
-                                      type: "checkbox",
-                                      disabled: !_ctx.recordDialog.id,
-                                      onChange: _cache[97] || (_cache[97] = (...args) => (_ctx.handleAutorentToggle && _ctx.handleAutorentToggle(...args)))
-                                    }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_361), [
-                                      [_vModelCheckbox, _ctx.recordDialog.values.applies_income_autorent]
-                                    ]),
-                                    _cache[260] || (_cache[260] = _createElementVNode("span", {
-                                      class: "autorent-switch",
-                                      "aria-hidden": "true"
-                                    }, null, -1 /* CACHED */)),
-                                    _cache[261] || (_cache[261] = _createElementVNode("span", null, [
-                                      _createElementVNode("strong", null, "¿Practica Autorretención de Renta?"),
-                                      _createElementVNode("small", null, "Activa el cálculo automático en facturas y notas de venta.")
-                                    ], -1 /* CACHED */))
-                                  ], 2 /* CLASS */),
-                                  (!_ctx.recordDialog.id)
-                                    ? (_openBlock(), _createElementBlock("p", _hoisted_362, "Guarde primero la subsidiaria. Luego podrá editarla y seleccionar cuentas asignadas a su plan contable."))
-                                    : _createCommentVNode("v-if", true),
-                                  (_ctx.recordDialog.values.applies_income_autorent)
-                                    ? (_openBlock(), _createElementBlock("div", _hoisted_363, [
-                                        _createElementVNode("label", null, [
-                                          _cache[263] || (_cache[263] = _createElementVNode("span", null, [
-                                            _createTextVNode("Cuenta de activo (Anticipo Autorretención) "),
-                                            _createElementVNode("b", null, "*")
-                                          ], -1 /* CACHED */)),
-                                          _cache[264] || (_cache[264] = _createElementVNode("small", null, "Solo cuentas de Activo, naturaleza deudora y con movimientos.", -1 /* CACHED */)),
-                                          _withDirectives(_createElementVNode("input", {
-                                            "onUpdate:modelValue": _cache[98] || (_cache[98] = $event => ((_ctx.autorentAccountSearch.active) = $event)),
-                                            type: "search",
-                                            placeholder: "Buscar por código o nombre",
-                                            "aria-label": "Buscar cuenta de activo"
-                                          }, null, 512 /* NEED_PATCH */), [
-                                            [
-                                              _vModelText,
-                                              _ctx.autorentAccountSearch.active,
-                                              void 0,
-                                              { trim: true }
-                                            ]
-                                          ]),
-                                          _withDirectives(_createElementVNode("select", {
-                                            "onUpdate:modelValue": _cache[99] || (_cache[99] = $event => ((_ctx.recordDialog.values.autorent_active_account_id) = $event)),
-                                            required: ""
-                                          }, [
-                                            _cache[262] || (_cache[262] = _createElementVNode("option", {
-                                              value: "",
-                                              disabled: ""
-                                            }, "Seleccione la cuenta de activo", -1 /* CACHED */)),
-                                            (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.autorentAccounts('Activo','active'), (account) => {
-                                              return (_openBlock(), _createElementBlock("option", {
-                                                key: account.account_id,
-                                                value: account.account_id,
-                                                disabled: !_ctx.chartAccountAvailable(account)
-                                              }, _toDisplayString(_ctx.autorentAccountLabel(account)) + _toDisplayString(!_ctx.chartAccountAvailable(account) ? ' (No disponible para esta subsidiaria)' : ''), 9 /* TEXT, PROPS */, _hoisted_364))
-                                            }), 128 /* KEYED_FRAGMENT */))
-                                          ], 512 /* NEED_PATCH */), [
-                                            [_vModelSelect, _ctx.recordDialog.values.autorent_active_account_id]
-                                          ]),
-                                          (!_ctx.autorentAccounts('Activo','active').length)
-                                            ? (_openBlock(), _createElementBlock("small", _hoisted_365, "No existen cuentas de activo compatibles habilitadas para esta subsidiaria."))
-                                            : (_openBlock(), _createElementBlock("small", _hoisted_366, "Solo se muestran cuentas habilitadas para esta subsidiaria."))
-                                        ]),
-                                        _createElementVNode("label", null, [
-                                          _cache[266] || (_cache[266] = _createElementVNode("span", null, [
-                                            _createTextVNode("Cuenta de pasivo (Autorretención por Pagar) "),
-                                            _createElementVNode("b", null, "*")
-                                          ], -1 /* CACHED */)),
-                                          _cache[267] || (_cache[267] = _createElementVNode("small", null, "Solo cuentas de Pasivo, naturaleza acreedora y con movimientos.", -1 /* CACHED */)),
-                                          _withDirectives(_createElementVNode("input", {
-                                            "onUpdate:modelValue": _cache[100] || (_cache[100] = $event => ((_ctx.autorentAccountSearch.passive) = $event)),
-                                            type: "search",
-                                            placeholder: "Buscar por código o nombre",
-                                            "aria-label": "Buscar cuenta de pasivo"
-                                          }, null, 512 /* NEED_PATCH */), [
-                                            [
-                                              _vModelText,
-                                              _ctx.autorentAccountSearch.passive,
-                                              void 0,
-                                              { trim: true }
-                                            ]
-                                          ]),
-                                          _withDirectives(_createElementVNode("select", {
-                                            "onUpdate:modelValue": _cache[101] || (_cache[101] = $event => ((_ctx.recordDialog.values.autorent_passive_account_id) = $event)),
-                                            required: ""
-                                          }, [
-                                            _cache[265] || (_cache[265] = _createElementVNode("option", {
-                                              value: "",
-                                              disabled: ""
-                                            }, "Seleccione la cuenta de pasivo", -1 /* CACHED */)),
-                                            (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.autorentAccounts('Pasivo','passive'), (account) => {
-                                              return (_openBlock(), _createElementBlock("option", {
-                                                key: account.account_id,
-                                                value: account.account_id,
-                                                disabled: !_ctx.chartAccountAvailable(account)
-                                              }, _toDisplayString(_ctx.autorentAccountLabel(account)) + _toDisplayString(!_ctx.chartAccountAvailable(account) ? ' (No disponible para esta subsidiaria)' : ''), 9 /* TEXT, PROPS */, _hoisted_367))
-                                            }), 128 /* KEYED_FRAGMENT */))
-                                          ], 512 /* NEED_PATCH */), [
-                                            [_vModelSelect, _ctx.recordDialog.values.autorent_passive_account_id]
-                                          ]),
-                                          (!_ctx.autorentAccounts('Pasivo','passive').length)
-                                            ? (_openBlock(), _createElementBlock("small", _hoisted_368, "No existen cuentas de pasivo compatibles habilitadas para esta subsidiaria."))
-                                            : (_openBlock(), _createElementBlock("small", _hoisted_369, "Solo se muestran cuentas habilitadas para esta subsidiaria."))
-                                        ]),
-                                        _createElementVNode("label", _hoisted_370, [
-                                          _cache[269] || (_cache[269] = _createElementVNode("span", null, [
-                                            _createTextVNode("Porcentaje de Autorretención "),
-                                            _createElementVNode("b", null, "*")
-                                          ], -1 /* CACHED */)),
-                                          _cache[270] || (_cache[270] = _createElementVNode("small", null, "Ingrese la tarifa como porcentaje; por ejemplo, 1,10.", -1 /* CACHED */)),
-                                          _createElementVNode("span", _hoisted_371, [
+                                      _cache[261] || (_cache[261] = _createElementVNode("span", {
+                                        class: "autorent-switch",
+                                        "aria-hidden": "true"
+                                      }, null, -1 /* CACHED */)),
+                                      _cache[262] || (_cache[262] = _createElementVNode("span", null, [
+                                        _createElementVNode("strong", null, "¿Practica Autorretención de Renta?"),
+                                        _createElementVNode("small", null, "Activa el cálculo automático en facturas y notas de venta.")
+                                      ], -1 /* CACHED */))
+                                    ], 2 /* CLASS */),
+                                    (!_ctx.recordDialog.id)
+                                      ? (_openBlock(), _createElementBlock("p", _hoisted_388, "Guarde primero la subsidiaria. Luego podrá editarla y seleccionar cuentas asignadas a su plan contable."))
+                                      : _createCommentVNode("v-if", true),
+                                    (_ctx.recordDialog.values.applies_income_autorent)
+                                      ? (_openBlock(), _createElementBlock("div", _hoisted_389, [
+                                          _createElementVNode("label", null, [
+                                            _cache[264] || (_cache[264] = _createElementVNode("span", null, [
+                                              _createTextVNode("Cuenta de activo (Anticipo Autorretención) "),
+                                              _createElementVNode("b", null, "*")
+                                            ], -1 /* CACHED */)),
+                                            _cache[265] || (_cache[265] = _createElementVNode("small", null, "Solo cuentas de Activo, naturaleza deudora y con movimientos.", -1 /* CACHED */)),
                                             _withDirectives(_createElementVNode("input", {
-                                              "onUpdate:modelValue": _cache[102] || (_cache[102] = $event => ((_ctx.autorentPercentInput) = $event)),
-                                              type: "text",
-                                              inputmode: "decimal",
-                                              pattern: "[0-9]+([,.][0-9]{1,2})?",
-                                              placeholder: "1,10",
-                                              required: ""
+                                              "onUpdate:modelValue": _cache[100] || (_cache[100] = $event => ((_ctx.autorentAccountSearch.active) = $event)),
+                                              type: "search",
+                                              placeholder: "Buscar por código o nombre",
+                                              "aria-label": "Buscar cuenta de activo"
                                             }, null, 512 /* NEED_PATCH */), [
                                               [
                                                 _vModelText,
-                                                _ctx.autorentPercentInput,
+                                                _ctx.autorentAccountSearch.active,
                                                 void 0,
                                                 { trim: true }
                                               ]
                                             ]),
-                                            _cache[268] || (_cache[268] = _createElementVNode("strong", null, "%", -1 /* CACHED */))
-                                          ]),
-                                          _cache[271] || (_cache[271] = _createElementVNode("small", null, "El sistema conservará 1,10 % como factor contable 0,0110.", -1 /* CACHED */))
-                                        ]),
-                                        _cache[272] || (_cache[272] = _createElementVNode("aside", null, [
-                                          _createElementVNode("strong", null, "Movimiento interno de balance"),
-                                          _createElementVNode("span", null, "Débito al anticipo de impuestos"),
-                                          _createElementVNode("span", null, "Crédito a autorretenciones por pagar"),
-                                          _createElementVNode("small", null, "El total de la factura y la cuenta por cobrar permanecen intactos.")
-                                        ], -1 /* CACHED */))
-                                      ]))
-                                    : _createCommentVNode("v-if", true)
-                                ]))
-                              : _createCommentVNode("v-if", true),
-                            (['customers','suppliers'].includes(_ctx.activeCatalog.slug) && _ctx.recordDialog.values.applies_withholding && (!_ctx.isEntitySectioned() || _ctx.entityFormTab==='operation'))
-                              ? (_openBlock(), _createElementBlock("section", _hoisted_372, [
-                                  _createElementVNode("div", _hoisted_373, [
-                                    _cache[274] || (_cache[274] = _createElementVNode("div", null, [
-                                      _createElementVNode("span", null, "CONFIGURACIÓN TRIBUTARIA"),
-                                      _createElementVNode("h3", null, "Retenciones por subsidiaria"),
-                                      _createElementVNode("p", null, "Asigne una o varias retenciones según el país y la subsidiaria donde opera la entidad.")
-                                    ], -1 /* CACHED */)),
-                                    _createElementVNode("button", {
-                                      type: "button",
-                                      class: "button-secondary",
-                                      disabled: !_ctx.withholdingSubsidiaries().length,
-                                      onClick: _cache[103] || (_cache[103] = (...args) => (_ctx.addWithholdingRule && _ctx.addWithholdingRule(...args)))
-                                    }, "+ Agregar retención", 8 /* PROPS */, _hoisted_374)
-                                  ]),
-                                  (!_ctx.withholdingSubsidiaries().length)
-                                    ? (_openBlock(), _createElementBlock("p", _hoisted_375, "Seleccione primero las subsidiarias de la entidad."))
-                                    : (!_ctx.recordDialog.values.withholding_rules?.length)
-                                      ? (_openBlock(), _createElementBlock("p", _hoisted_376, "Agregue al menos una configuración de retención."))
-                                      : (_openBlock(), _createElementBlock("div", _hoisted_377, [
-                                          (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.recordDialog.values.withholding_rules, (rule, index) => {
-                                            return (_openBlock(), _createElementBlock("div", {
-                                              key: index,
-                                              class: "withholding-rule-row"
+                                            _withDirectives(_createElementVNode("select", {
+                                              "onUpdate:modelValue": _cache[101] || (_cache[101] = $event => ((_ctx.recordDialog.values.autorent_active_account_id) = $event)),
+                                              required: ""
                                             }, [
-                                              _createElementVNode("div", _hoisted_378, [
-                                                _createElementVNode("span", null, _toDisplayString(index + 1), 1 /* TEXT */)
+                                              _cache[263] || (_cache[263] = _createElementVNode("option", {
+                                                value: "",
+                                                disabled: ""
+                                              }, "Seleccione la cuenta de activo", -1 /* CACHED */)),
+                                              (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.autorentAccounts('Activo','active'), (account) => {
+                                                return (_openBlock(), _createElementBlock("option", {
+                                                  key: account.account_id,
+                                                  value: account.account_id,
+                                                  disabled: !_ctx.chartAccountAvailable(account)
+                                                }, _toDisplayString(_ctx.autorentAccountLabel(account)) + _toDisplayString(!_ctx.chartAccountAvailable(account) ? ' (No disponible para esta subsidiaria)' : ''), 9 /* TEXT, PROPS */, _hoisted_390))
+                                              }), 128 /* KEYED_FRAGMENT */))
+                                            ], 512 /* NEED_PATCH */), [
+                                              [_vModelSelect, _ctx.recordDialog.values.autorent_active_account_id]
+                                            ]),
+                                            (!_ctx.autorentAccounts('Activo','active').length)
+                                              ? (_openBlock(), _createElementBlock("small", _hoisted_391, "No existen cuentas de activo compatibles habilitadas para esta subsidiaria."))
+                                              : (_openBlock(), _createElementBlock("small", _hoisted_392, "Solo se muestran cuentas habilitadas para esta subsidiaria."))
+                                          ]),
+                                          _createElementVNode("label", null, [
+                                            _cache[267] || (_cache[267] = _createElementVNode("span", null, [
+                                              _createTextVNode("Cuenta de pasivo (Autorretención por Pagar) "),
+                                              _createElementVNode("b", null, "*")
+                                            ], -1 /* CACHED */)),
+                                            _cache[268] || (_cache[268] = _createElementVNode("small", null, "Solo cuentas de Pasivo, naturaleza acreedora y con movimientos.", -1 /* CACHED */)),
+                                            _withDirectives(_createElementVNode("input", {
+                                              "onUpdate:modelValue": _cache[102] || (_cache[102] = $event => ((_ctx.autorentAccountSearch.passive) = $event)),
+                                              type: "search",
+                                              placeholder: "Buscar por código o nombre",
+                                              "aria-label": "Buscar cuenta de pasivo"
+                                            }, null, 512 /* NEED_PATCH */), [
+                                              [
+                                                _vModelText,
+                                                _ctx.autorentAccountSearch.passive,
+                                                void 0,
+                                                { trim: true }
+                                              ]
+                                            ]),
+                                            _withDirectives(_createElementVNode("select", {
+                                              "onUpdate:modelValue": _cache[103] || (_cache[103] = $event => ((_ctx.recordDialog.values.autorent_passive_account_id) = $event)),
+                                              required: ""
+                                            }, [
+                                              _cache[266] || (_cache[266] = _createElementVNode("option", {
+                                                value: "",
+                                                disabled: ""
+                                              }, "Seleccione la cuenta de pasivo", -1 /* CACHED */)),
+                                              (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.autorentAccounts('Pasivo','passive'), (account) => {
+                                                return (_openBlock(), _createElementBlock("option", {
+                                                  key: account.account_id,
+                                                  value: account.account_id,
+                                                  disabled: !_ctx.chartAccountAvailable(account)
+                                                }, _toDisplayString(_ctx.autorentAccountLabel(account)) + _toDisplayString(!_ctx.chartAccountAvailable(account) ? ' (No disponible para esta subsidiaria)' : ''), 9 /* TEXT, PROPS */, _hoisted_393))
+                                              }), 128 /* KEYED_FRAGMENT */))
+                                            ], 512 /* NEED_PATCH */), [
+                                              [_vModelSelect, _ctx.recordDialog.values.autorent_passive_account_id]
+                                            ]),
+                                            (!_ctx.autorentAccounts('Pasivo','passive').length)
+                                              ? (_openBlock(), _createElementBlock("small", _hoisted_394, "No existen cuentas de pasivo compatibles habilitadas para esta subsidiaria."))
+                                              : (_openBlock(), _createElementBlock("small", _hoisted_395, "Solo se muestran cuentas habilitadas para esta subsidiaria."))
+                                          ]),
+                                          _createElementVNode("label", _hoisted_396, [
+                                            _cache[270] || (_cache[270] = _createElementVNode("span", null, [
+                                              _createTextVNode("Porcentaje de Autorretención "),
+                                              _createElementVNode("b", null, "*")
+                                            ], -1 /* CACHED */)),
+                                            _cache[271] || (_cache[271] = _createElementVNode("small", null, "Ingrese la tarifa como porcentaje; por ejemplo, 1,10.", -1 /* CACHED */)),
+                                            _createElementVNode("span", _hoisted_397, [
+                                              _withDirectives(_createElementVNode("input", {
+                                                "onUpdate:modelValue": _cache[104] || (_cache[104] = $event => ((_ctx.autorentPercentInput) = $event)),
+                                                type: "text",
+                                                inputmode: "decimal",
+                                                pattern: "[0-9]+([,.][0-9]{1,2})?",
+                                                placeholder: "1,10",
+                                                required: ""
+                                              }, null, 512 /* NEED_PATCH */), [
+                                                [
+                                                  _vModelText,
+                                                  _ctx.autorentPercentInput,
+                                                  void 0,
+                                                  { trim: true }
+                                                ]
                                               ]),
-                                              _createElementVNode("label", null, [
-                                                _cache[276] || (_cache[276] = _createElementVNode("span", null, "Subsidiaria y país *", -1 /* CACHED */)),
-                                                _createElementVNode("div", _hoisted_379, [
-                                                  _withDirectives(_createElementVNode("select", {
-                                                    "onUpdate:modelValue": $event => ((rule.subsidiary_id) = $event),
-                                                    required: "",
-                                                    onChange: $event => (rule.tax_code_id='')
-                                                  }, [
-                                                    _cache[275] || (_cache[275] = _createElementVNode("option", {
-                                                      value: "",
-                                                      disabled: ""
-                                                    }, "Seleccione una subsidiaria", -1 /* CACHED */)),
-                                                    (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.withholdingSubsidiaries(), (subsidiary) => {
-                                                      return (_openBlock(), _createElementBlock("option", {
-                                                        key: subsidiary.subsidiary_id,
-                                                        value: String(subsidiary.subsidiary_id)
-                                                      }, _toDisplayString(_ctx.subsidiaryCountryLabel(subsidiary)), 9 /* TEXT, PROPS */, _hoisted_381))
-                                                    }), 128 /* KEYED_FRAGMENT */))
-                                                  ], 40 /* PROPS, NEED_HYDRATION */, _hoisted_380), [
-                                                    [_vModelSelect, rule.subsidiary_id]
-                                                  ])
-                                                ])
-                                              ]),
-                                              _createElementVNode("label", null, [
-                                                _cache[277] || (_cache[277] = _createElementVNode("span", null, "Código de retención *", -1 /* CACHED */)),
-                                                _createElementVNode("div", _hoisted_382, [
-                                                  _withDirectives(_createElementVNode("select", {
-                                                    "onUpdate:modelValue": $event => ((rule.tax_code_id) = $event),
-                                                    required: "",
-                                                    disabled: !rule.subsidiary_id
-                                                  }, [
-                                                    _createElementVNode("option", _hoisted_384, _toDisplayString(rule.subsidiary_id ? 'Seleccione una retención' : 'Seleccione primero la subsidiaria'), 1 /* TEXT */),
-                                                    (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.withholdingTaxes(rule), (tax) => {
-                                                      return (_openBlock(), _createElementBlock("option", {
-                                                        key: tax.tax_code_id,
-                                                        value: String(tax.tax_code_id)
-                                                      }, _toDisplayString(_ctx.referenceLabel(tax)) + " · " + _toDisplayString(tax.rate_percentage) + "%", 9 /* TEXT, PROPS */, _hoisted_385))
-                                                    }), 128 /* KEYED_FRAGMENT */))
-                                                  ], 8 /* PROPS */, _hoisted_383), [
-                                                    [_vModelSelect, rule.tax_code_id]
+                                              _cache[269] || (_cache[269] = _createElementVNode("strong", null, "%", -1 /* CACHED */))
+                                            ]),
+                                            _cache[272] || (_cache[272] = _createElementVNode("small", null, "El sistema conservará 1,10 % como factor contable 0,0110.", -1 /* CACHED */))
+                                          ]),
+                                          _cache[273] || (_cache[273] = _createElementVNode("aside", null, [
+                                            _createElementVNode("strong", null, "Movimiento interno de balance"),
+                                            _createElementVNode("span", null, "Débito al anticipo de impuestos"),
+                                            _createElementVNode("span", null, "Crédito a autorretenciones por pagar"),
+                                            _createElementVNode("small", null, "El total de la factura y la cuenta por cobrar permanecen intactos.")
+                                          ], -1 /* CACHED */))
+                                        ]))
+                                      : _createCommentVNode("v-if", true)
+                                  ]))
+                                : _createCommentVNode("v-if", true),
+                              (['customers','suppliers'].includes(_ctx.activeCatalog.slug) && _ctx.recordDialog.values.applies_withholding && (!_ctx.isEntitySectioned() || _ctx.entityFormTab==='operation'))
+                                ? (_openBlock(), _createElementBlock("section", _hoisted_398, [
+                                    _createElementVNode("div", _hoisted_399, [
+                                      _cache[275] || (_cache[275] = _createElementVNode("div", null, [
+                                        _createElementVNode("span", null, "CONFIGURACIÓN TRIBUTARIA"),
+                                        _createElementVNode("h3", null, "Retenciones por subsidiaria"),
+                                        _createElementVNode("p", null, "Asigne una o varias retenciones según el país y la subsidiaria donde opera la entidad.")
+                                      ], -1 /* CACHED */)),
+                                      _createElementVNode("button", {
+                                        type: "button",
+                                        class: "button-secondary",
+                                        disabled: !_ctx.withholdingSubsidiaries().length,
+                                        onClick: _cache[105] || (_cache[105] = (...args) => (_ctx.addWithholdingRule && _ctx.addWithholdingRule(...args)))
+                                      }, "+ Agregar retención", 8 /* PROPS */, _hoisted_400)
+                                    ]),
+                                    (!_ctx.withholdingSubsidiaries().length)
+                                      ? (_openBlock(), _createElementBlock("p", _hoisted_401, "Seleccione primero las subsidiarias de la entidad."))
+                                      : (!_ctx.recordDialog.values.withholding_rules?.length)
+                                        ? (_openBlock(), _createElementBlock("p", _hoisted_402, "Agregue al menos una configuración de retención."))
+                                        : (_openBlock(), _createElementBlock("div", _hoisted_403, [
+                                            (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.recordDialog.values.withholding_rules, (rule, index) => {
+                                              return (_openBlock(), _createElementBlock("div", {
+                                                key: index,
+                                                class: "withholding-rule-row"
+                                              }, [
+                                                _createElementVNode("div", _hoisted_404, [
+                                                  _createElementVNode("span", null, _toDisplayString(index + 1), 1 /* TEXT */)
+                                                ]),
+                                                _createElementVNode("label", null, [
+                                                  _cache[277] || (_cache[277] = _createElementVNode("span", null, "Subsidiaria y país *", -1 /* CACHED */)),
+                                                  _createElementVNode("div", _hoisted_405, [
+                                                    _withDirectives(_createElementVNode("select", {
+                                                      "onUpdate:modelValue": $event => ((rule.subsidiary_id) = $event),
+                                                      required: "",
+                                                      onChange: $event => (rule.tax_code_id='')
+                                                    }, [
+                                                      _cache[276] || (_cache[276] = _createElementVNode("option", {
+                                                        value: "",
+                                                        disabled: ""
+                                                      }, "Seleccione una subsidiaria", -1 /* CACHED */)),
+                                                      (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.withholdingSubsidiaries(), (subsidiary) => {
+                                                        return (_openBlock(), _createElementBlock("option", {
+                                                          key: subsidiary.subsidiary_id,
+                                                          value: String(subsidiary.subsidiary_id)
+                                                        }, _toDisplayString(_ctx.subsidiaryCountryLabel(subsidiary)), 9 /* TEXT, PROPS */, _hoisted_407))
+                                                      }), 128 /* KEYED_FRAGMENT */))
+                                                    ], 40 /* PROPS, NEED_HYDRATION */, _hoisted_406), [
+                                                      [_vModelSelect, rule.subsidiary_id]
+                                                    ])
                                                   ])
                                                 ]),
-                                                (rule.subsidiary_id && !_ctx.withholdingTaxes(rule).length)
-                                                  ? (_openBlock(), _createElementBlock("small", _hoisted_386, "No hay retenciones compatibles para esta subsidiaria."))
-                                                  : _createCommentVNode("v-if", true),
-                                                (_ctx.selectedWithholdingTax(rule))
-                                                  ? (_openBlock(), _createElementBlock("div", _hoisted_387, [
-                                                      _createElementVNode("span", null, _toDisplayString(_ctx.selectedWithholdingTax(rule).tax_type_applies_to), 1 /* TEXT */),
-                                                      _createElementVNode("span", null, _toDisplayString(_ctx.selectedWithholdingTax(rule).rate_percentage) + "%", 1 /* TEXT */),
-                                                      _createElementVNode("span", null, _toDisplayString(_ctx.selectedWithholdingTax(rule).withholding_application_moment), 1 /* TEXT */)
-                                                    ]))
-                                                  : _createCommentVNode("v-if", true)
-                                              ]),
-                                              _createElementVNode("button", {
-                                                type: "button",
-                                                class: "withholding-remove",
-                                                "aria-label": "Eliminar retención",
-                                                title: "Eliminar retención",
-                                                onClick: $event => (_ctx.removeWithholdingRule(index))
-                                              }, "×", 8 /* PROPS */, _hoisted_388)
-                                            ]))
-                                          }), 128 /* KEYED_FRAGMENT */))
-                                        ]))
-                                ]))
-                              : _createCommentVNode("v-if", true),
-                            (_ctx.productEditor || _ctx.taxCodeEditor)
-                              ? (_openBlock(), _createElementBlock("div", {
-                                  key: 8,
-                                  class: _normalizeClass(["record-editor-details", {'product-editor-details':_ctx.productEditor}])
-                                }, [
-                                  (_ctx.electronicFiscalUrl(_ctx.recordDialog.id))
-                                    ? (_openBlock(), _createElementBlock("details", _hoisted_389, [
-                                        _cache[278] || (_cache[278] = _createElementVNode("summary", null, "Ficha fiscal CR", -1 /* CACHED */)),
-                                        _createElementVNode("iframe", {
-                                          src: _ctx.electronicFiscalUrl(_ctx.recordDialog.id,true),
-                                          loading: "lazy",
-                                          title: "Ficha fiscal CR"
-                                        }, null, 8 /* PROPS */, _hoisted_390)
-                                      ]))
-                                    : _createCommentVNode("v-if", true),
-                                  (_ctx.activeCatalog.allowAudit !== false)
-                                    ? (_openBlock(), _createElementBlock("details", _hoisted_391, [
-                                        _cache[279] || (_cache[279] = _createElementVNode("summary", null, "Autoría del registro", -1 /* CACHED */)),
-                                        _createElementVNode("record-audit", {
-                                          "hide-heading": "",
-                                          table: _ctx.activeCatalog.table,
-                                          "record-id": _ctx.recordDialog.id
-                                        }, null, 8 /* PROPS */, _hoisted_392)
-                                      ]))
-                                    : _createCommentVNode("v-if", true)
-                                ], 2 /* CLASS */))
-                              : _createCommentVNode("v-if", true)
-                          ]),
-                          (_ctx.dialogError)
-                            ? (_openBlock(), _createElementBlock("p", _hoisted_393, _toDisplayString(_ctx.dialogError), 1 /* TEXT */))
-                            : _createCommentVNode("v-if", true),
-                          _createElementVNode("div", _hoisted_394, [
-                            _createElementVNode("button", {
-                              type: "button",
-                              class: "button-secondary",
-                              onClick: _cache[104] || (_cache[104] = (...args) => (_ctx.closeRecordDialog && _ctx.closeRecordDialog(...args)))
-                            }, "Cancelar"),
-                            (_ctx.activeCatalog.slug==='consolidated-exchange-rates')
-                              ? (_openBlock(), _createElementBlock("button", {
-                                  key: 0,
-                                  type: "button",
-                                  class: "button-secondary",
-                                  disabled: _ctx.dialogSaving,
-                                  onClick: _cache[105] || (_cache[105] = (...args) => (_ctx.calculateConsolidatedRates && _ctx.calculateConsolidatedRates(...args)))
-                                }, "Calcular desde tasas diarias", 8 /* PROPS */, _hoisted_395))
-                              : _createCommentVNode("v-if", true),
-                            _createElementVNode("button", {
-                              class: "button-primary",
-                              disabled: _ctx.dialogSaving || (_ctx.activeCatalog.slug==='subsidiaries' && _ctx.subsidiaryLogoBusy)
-                            }, _toDisplayString(_ctx.dialogSaving ? 'Guardando…' : (_ctx.activeCatalog.slug==='user-subsidiaries' ? 'Guardar asignación' : (_ctx.activeCatalog.slug==='bank-statements' ? (_ctx.recordDialog.id ? 'Guardar extracto' : 'Crear extracto') : (_ctx.recordDialog.id ? 'Guardar cambios' : 'Crear registro')))), 9 /* TEXT, PROPS */, _hoisted_396)
-                          ])
-                        ], 40 /* PROPS, NEED_HYDRATION */, _hoisted_266)), [
-                          [_vShow, !_ctx.customerEditor || _ctx.customerEditorTab==='details']
-                        ])
-                      : (_ctx.recordDialog.mode === 'audit')
-                        ? (_openBlock(), _createElementBlock("div", _hoisted_397, [
-                            _createElementVNode("button", {
-                              type: "button",
-                              class: "button-secondary",
-                              onClick: _cache[107] || (_cache[107] = (...args) => (_ctx.closeRecordDialog && _ctx.closeRecordDialog(...args)))
-                            }, "Cerrar")
-                          ]))
-                        : (_ctx.recordDialog.mode === 'view')
-                          ? (_openBlock(), _createElementBlock("div", _hoisted_398, [
-                              (_ctx.customerViewTab==='details')
-                                ? (_openBlock(), _createElementBlock("div", _hoisted_399, [
-                                    (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.formFields, (field) => {
-                                      return (_openBlock(), _createElementBlock("div", {
-                                        key: field.key,
-                                        class: _normalizeClass({'wide':field.wide||field.type==='multi-reference'})
-                                      }, [
-                                        _createElementVNode("span", null, _toDisplayString(field.label), 1 /* TEXT */),
-                                        _createElementVNode("strong", _hoisted_400, _toDisplayString(_ctx.displayValue(field,_ctx.recordDialog.values[field.key])), 1 /* TEXT */)
-                                      ], 2 /* CLASS */))
-                                    }), 128 /* KEYED_FRAGMENT */))
-                                  ]))
-                                : (_ctx.customerViewTab==='communications')
-                                  ? (_openBlock(), _createElementBlock("iframe", {
-                                      key: 1,
-                                      src: '/customer-statement-notifications.html?id='+_ctx.recordDialog.id,
-                                      title: "Historial de Comunicaciones",
-                                      style: {"width":"100%","height":"550px","border":"0"}
-                                    }, null, 8 /* PROPS */, _hoisted_401))
-                                  : (_openBlock(), _createElementBlock("section", _hoisted_402, [
-                                      _createElementVNode("div", _hoisted_403, [
-                                        _cache[280] || (_cache[280] = _createElementVNode("div", null, [
-                                          _createElementVNode("span", null, "RELACIÓN ACTIVA"),
-                                          _createElementVNode("h3", null, "Centros de costos del cliente")
-                                        ], -1 /* CACHED */)),
-                                        _createElementVNode("small", _hoisted_404, _toDisplayString(_ctx.activeCompany?.name), 1 /* TEXT */)
-                                      ]),
-                                      (_ctx.customerCostCenters.length)
-                                        ? (_openBlock(), _createElementBlock("div", _hoisted_405, [
-                                            (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.customerCostCenters, (center) => {
-                                              return (_openBlock(), _createElementBlock("div", {
-                                                key: center.cost_center_id
-                                              }, [
-                                                _createElementVNode("strong", _hoisted_406, _toDisplayString(center.code), 1 /* TEXT */),
-                                                _createElementVNode("span", _hoisted_407, _toDisplayString(center.name), 1 /* TEXT */)
+                                                _createElementVNode("label", null, [
+                                                  _cache[278] || (_cache[278] = _createElementVNode("span", null, "Código de retención *", -1 /* CACHED */)),
+                                                  _createElementVNode("div", _hoisted_408, [
+                                                    _withDirectives(_createElementVNode("select", {
+                                                      "onUpdate:modelValue": $event => ((rule.tax_code_id) = $event),
+                                                      required: "",
+                                                      disabled: !rule.subsidiary_id
+                                                    }, [
+                                                      _createElementVNode("option", _hoisted_410, _toDisplayString(rule.subsidiary_id ? 'Seleccione una retención' : 'Seleccione primero la subsidiaria'), 1 /* TEXT */),
+                                                      (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.withholdingTaxes(rule), (tax) => {
+                                                        return (_openBlock(), _createElementBlock("option", {
+                                                          key: tax.tax_code_id,
+                                                          value: String(tax.tax_code_id)
+                                                        }, _toDisplayString(_ctx.referenceLabel(tax)) + " · " + _toDisplayString(tax.rate_percentage) + "%", 9 /* TEXT, PROPS */, _hoisted_411))
+                                                      }), 128 /* KEYED_FRAGMENT */))
+                                                    ], 8 /* PROPS */, _hoisted_409), [
+                                                      [_vModelSelect, rule.tax_code_id]
+                                                    ])
+                                                  ]),
+                                                  (rule.subsidiary_id && !_ctx.withholdingTaxes(rule).length)
+                                                    ? (_openBlock(), _createElementBlock("small", _hoisted_412, "No hay retenciones compatibles para esta subsidiaria."))
+                                                    : _createCommentVNode("v-if", true),
+                                                  (_ctx.selectedWithholdingTax(rule))
+                                                    ? (_openBlock(), _createElementBlock("div", _hoisted_413, [
+                                                        _createElementVNode("span", null, _toDisplayString(_ctx.selectedWithholdingTax(rule).tax_type_applies_to), 1 /* TEXT */),
+                                                        _createElementVNode("span", null, _toDisplayString(_ctx.selectedWithholdingTax(rule).rate_percentage) + "%", 1 /* TEXT */),
+                                                        _createElementVNode("span", null, _toDisplayString(_ctx.selectedWithholdingTax(rule).withholding_application_moment), 1 /* TEXT */)
+                                                      ]))
+                                                    : _createCommentVNode("v-if", true)
+                                                ]),
+                                                _createElementVNode("button", {
+                                                  type: "button",
+                                                  class: "withholding-remove",
+                                                  "aria-label": "Eliminar retención",
+                                                  title: "Eliminar retención",
+                                                  onClick: $event => (_ctx.removeWithholdingRule(index))
+                                                }, "×", 8 /* PROPS */, _hoisted_414)
                                               ]))
                                             }), 128 /* KEYED_FRAGMENT */))
                                           ]))
-                                        : (_openBlock(), _createElementBlock("p", _hoisted_408, "No hay centros de costos vinculados a este cliente en la subsidiaria activa."))
-                                    ])),
-                              _createElementVNode("div", _hoisted_409, [
-                                _createElementVNode("button", {
-                                  class: "button-secondary",
-                                  onClick: _cache[108] || (_cache[108] = (...args) => (_ctx.closeRecordDialog && _ctx.closeRecordDialog(...args)))
-                                }, "Cerrar"),
-                                _createElementVNode("button", {
-                                  class: "button-primary",
-                                  onClick: _cache[109] || (_cache[109] = $event => (_ctx.openRecordForm(_ctx.recordDialog.values)))
-                                }, "Editar cliente")
-                              ])
+                                  ]))
+                                : _createCommentVNode("v-if", true),
+                              (_ctx.productEditor || _ctx.taxCodeEditor)
+                                ? (_openBlock(), _createElementBlock("div", {
+                                    key: 8,
+                                    class: _normalizeClass(["record-editor-details", {'product-editor-details':_ctx.productEditor}])
+                                  }, [
+                                    (_ctx.electronicFiscalUrl(_ctx.recordDialog.id))
+                                      ? (_openBlock(), _createElementBlock("details", _hoisted_415, [
+                                          _cache[279] || (_cache[279] = _createElementVNode("summary", null, "Ficha fiscal CR", -1 /* CACHED */)),
+                                          _createElementVNode("iframe", {
+                                            src: _ctx.electronicFiscalUrl(_ctx.recordDialog.id,true),
+                                            loading: "lazy",
+                                            title: "Ficha fiscal CR"
+                                          }, null, 8 /* PROPS */, _hoisted_416)
+                                        ]))
+                                      : _createCommentVNode("v-if", true),
+                                    (_ctx.activeCatalog.allowAudit !== false)
+                                      ? (_openBlock(), _createElementBlock("details", _hoisted_417, [
+                                          _cache[280] || (_cache[280] = _createElementVNode("summary", null, "Autoría del registro", -1 /* CACHED */)),
+                                          _createElementVNode("record-audit", {
+                                            "hide-heading": "",
+                                            table: _ctx.activeCatalog.table,
+                                            "record-id": _ctx.recordDialog.id
+                                          }, null, 8 /* PROPS */, _hoisted_418)
+                                        ]))
+                                      : _createCommentVNode("v-if", true)
+                                  ], 2 /* CLASS */))
+                                : _createCommentVNode("v-if", true)
+                            ]),
+                            (_ctx.dialogError)
+                              ? (_openBlock(), _createElementBlock("p", _hoisted_419, _toDisplayString(_ctx.dialogError), 1 /* TEXT */))
+                              : _createCommentVNode("v-if", true),
+                            _createElementVNode("div", _hoisted_420, [
+                              _createElementVNode("button", {
+                                type: "button",
+                                class: "button-secondary",
+                                onClick: _cache[106] || (_cache[106] = (...args) => (_ctx.closeRecordDialog && _ctx.closeRecordDialog(...args)))
+                              }, "Cancelar"),
+                              (_ctx.activeCatalog.slug==='consolidated-exchange-rates')
+                                ? (_openBlock(), _createElementBlock("button", {
+                                    key: 0,
+                                    type: "button",
+                                    class: "button-secondary",
+                                    disabled: _ctx.dialogSaving,
+                                    onClick: _cache[107] || (_cache[107] = (...args) => (_ctx.calculateConsolidatedRates && _ctx.calculateConsolidatedRates(...args)))
+                                  }, "Calcular desde tasas diarias", 8 /* PROPS */, _hoisted_421))
+                                : _createCommentVNode("v-if", true),
+                              _createElementVNode("button", {
+                                class: "button-primary",
+                                disabled: _ctx.dialogSaving || (_ctx.activeCatalog.slug==='subsidiaries' && _ctx.subsidiaryLogoBusy)
+                              }, _toDisplayString(_ctx.dialogSaving ? 'Guardando…' : (_ctx.activeCatalog.slug==='user-subsidiaries' ? 'Guardar asignación' : (_ctx.activeCatalog.slug==='bank-statements' ? (_ctx.recordDialog.id ? 'Guardar extracto' : 'Crear extracto') : (_ctx.recordDialog.id ? 'Guardar cambios' : 'Crear registro')))), 9 /* TEXT, PROPS */, _hoisted_422)
+                            ])
+                          ], 40 /* PROPS, NEED_HYDRATION */, _hoisted_292)), [
+                            [_vShow, !_ctx.customerEditor || _ctx.customerEditorTab==='details']
+                          ])
+                        : (_ctx.recordDialog.mode === 'audit')
+                          ? (_openBlock(), _createElementBlock("div", _hoisted_423, [
+                              _createElementVNode("button", {
+                                type: "button",
+                                class: "button-secondary",
+                                onClick: _cache[109] || (_cache[109] = (...args) => (_ctx.closeRecordDialog && _ctx.closeRecordDialog(...args)))
+                              }, "Cerrar")
                             ]))
-                          : (_openBlock(), _createElementBlock("div", _hoisted_410, [
+                          : (_openBlock(), _createElementBlock("div", _hoisted_424, [
                               (_ctx.activeCatalog.connectionCatalog)
-                                ? (_openBlock(), _createElementBlock("p", _hoisted_411, [
+                                ? (_openBlock(), _createElementBlock("p", _hoisted_425, [
                                     _cache[281] || (_cache[281] = _createTextVNode("¿Deseas revocar ", -1 /* CACHED */)),
                                     _createElementVNode("strong", null, _toDisplayString(_ctx.recordDialog.label), 1 /* TEXT */),
                                     _createTextVNode("? " + _toDisplayString(_ctx.activeCatalog.slug==='devices' ? 'Se bloquearán todas las sesiones vinculadas a este dispositivo.' : 'Esta sesión dejará de tener acceso al ERP.'), 1 /* TEXT */)
                                   ]))
-                                : (_openBlock(), _createElementBlock("p", _hoisted_412, [
+                                : (_openBlock(), _createElementBlock("p", _hoisted_426, [
                                     _cache[282] || (_cache[282] = _createTextVNode("¿Deseas eliminar ", -1 /* CACHED */)),
                                     _createElementVNode("strong", null, _toDisplayString(_ctx.recordDialog.label), 1 /* TEXT */),
                                     _cache[283] || (_cache[283] = _createTextVNode("? Esta acción no se puede deshacer.", -1 /* CACHED */))
                                   ])),
                               (_ctx.dialogError)
-                                ? (_openBlock(), _createElementBlock("p", _hoisted_413, _toDisplayString(_ctx.dialogError), 1 /* TEXT */))
+                                ? (_openBlock(), _createElementBlock("p", _hoisted_427, _toDisplayString(_ctx.dialogError), 1 /* TEXT */))
                                 : _createCommentVNode("v-if", true),
-                              _createElementVNode("div", _hoisted_414, [
+                              _createElementVNode("div", _hoisted_428, [
                                 _createElementVNode("button", {
                                   class: "button-secondary",
                                   onClick: _cache[110] || (_cache[110] = (...args) => (_ctx.closeRecordDialog && _ctx.closeRecordDialog(...args)))
@@ -3869,12 +4003,12 @@ export function render(_ctx, _cache) {
                                   class: "button-danger",
                                   disabled: _ctx.dialogSaving || (_ctx.activeCatalog.slug==='supplier-invoices' && !_ctx.recordDialog.values.deleteRevision),
                                   onClick: _cache[111] || (_cache[111] = (...args) => (_ctx.confirmDelete && _ctx.confirmDelete(...args)))
-                                }, _toDisplayString(_ctx.activeCatalog.connectionCatalog ? (_ctx.dialogSaving ? 'Revocando…' : 'Sí, revocar') : (_ctx.dialogSaving ? 'Eliminando…' : 'Sí, eliminar')), 9 /* TEXT, PROPS */, _hoisted_415)
+                                }, _toDisplayString(_ctx.activeCatalog.connectionCatalog ? (_ctx.dialogSaving ? 'Revocando…' : 'Sí, revocar') : (_ctx.dialogSaving ? 'Eliminando…' : 'Sí, eliminar')), 9 /* TEXT, PROPS */, _hoisted_429)
                               ])
                             ]))
-                  ], 2 /* CLASS */)
-                ]))
-              : _createCommentVNode("v-if", true),
+                    ], 2 /* CLASS */)
+                  ]))
+                : _createCommentVNode("v-if", true),
             _createElementVNode("dialog", {
               id: "invoiceVoidDialog",
               class: "invoice-void-dialog",
@@ -3887,7 +4021,7 @@ export function render(_ctx, _cache) {
                     key: 0,
                     onSubmit: _cache[119] || (_cache[119] = _withModifiers((...args) => (_ctx.confirmInvoiceVoid && _ctx.confirmInvoiceVoid(...args)), ["prevent"]))
                   }, [
-                    _createElementVNode("header", _hoisted_416, [
+                    _createElementVNode("header", _hoisted_430, [
                       _cache[284] || (_cache[284] = _createElementVNode("span", {
                         class: "invoice-void-icon",
                         "aria-hidden": "true"
@@ -3903,10 +4037,10 @@ export function render(_ctx, _cache) {
                         "aria-label": "Cerrar ventana de anulación",
                         disabled: _ctx.invoiceVoidDialog.busy,
                         onClick: _cache[113] || (_cache[113] = (...args) => (_ctx.closeInvoiceVoidDialog && _ctx.closeInvoiceVoidDialog(...args)))
-                      }, "×", 8 /* PROPS */, _hoisted_417)
+                      }, "×", 8 /* PROPS */, _hoisted_431)
                     ]),
-                    _createElementVNode("div", _hoisted_418, [
-                      _createElementVNode("dl", _hoisted_419, [
+                    _createElementVNode("div", _hoisted_432, [
+                      _createElementVNode("dl", _hoisted_433, [
                         _createElementVNode("div", null, [
                           _cache[286] || (_cache[286] = _createElementVNode("dt", null, "Factura", -1 /* CACHED */)),
                           _createElementVNode("dd", null, _toDisplayString(_ctx.invoiceVoidDialog.row.invoice_number), 1 /* TEXT */)
@@ -3915,7 +4049,7 @@ export function render(_ctx, _cache) {
                           _cache[287] || (_cache[287] = _createElementVNode("dt", null, "Importe original", -1 /* CACHED */)),
                           _createElementVNode("dd", null, _toDisplayString(_ctx.invoiceVoidDialog.amount), 1 /* TEXT */)
                         ]),
-                        _createElementVNode("div", _hoisted_420, [
+                        _createElementVNode("div", _hoisted_434, [
                           _cache[288] || (_cache[288] = _createElementVNode("dt", null, "Cliente", -1 /* CACHED */)),
                           _createElementVNode("dd", null, _toDisplayString(_ctx.invoiceVoidDialog.customer), 1 /* TEXT */)
                         ])
@@ -3942,20 +4076,20 @@ export function render(_ctx, _cache) {
                         "aria-describedby": "invoiceVoidReasonHelp invoiceVoidError",
                         placeholder: "Explique el motivo, por ejemplo: factura emitida con datos incorrectos.",
                         onInput: _cache[115] || (_cache[115] = $event => (_ctx.invoiceVoidDialog.error=''))
-                      }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_421), [
+                      }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_435), [
                         [_vModelText, _ctx.invoiceVoidDialog.reason]
                       ]),
-                      _createElementVNode("div", _hoisted_422, [
+                      _createElementVNode("div", _hoisted_436, [
                         _cache[289] || (_cache[289] = _createElementVNode("span", null, "Escriba al menos 10 caracteres. El motivo quedará en la auditoría.", -1 /* CACHED */)),
                         _createElementVNode("span", null, _toDisplayString(_ctx.invoiceVoidDialog.reason.trim().length) + " / 1000", 1 /* TEXT */)
                       ]),
-                      _createElementVNode("section", _hoisted_423, [
+                      _createElementVNode("section", _hoisted_437, [
                         _cache[290] || (_cache[290] = _createElementVNode("div", { class: "invoice-void-attachment-heading" }, [
                           _createElementVNode("strong", { id: "invoiceVoidAttachmentTitle" }, "Respaldo de la anulación"),
                           _createElementVNode("span", null, "Opcional")
                         ], -1 /* CACHED */)),
                         _cache[291] || (_cache[291] = _createElementVNode("p", null, "Adjunte el documento que justifica la anulación. Quedará disponible en los respaldos de la factura.", -1 /* CACHED */)),
-                        _createElementVNode("label", _hoisted_424, [
+                        _createElementVNode("label", _hoisted_438, [
                           _createElementVNode("span", null, _toDisplayString(_ctx.invoiceVoidDialog.fileReading ? 'Leyendo archivo…' : 'Seleccionar archivos'), 1 /* TEXT */),
                           _createElementVNode("input", {
                             id: "invoiceVoidFile",
@@ -3965,7 +4099,7 @@ export function render(_ctx, _cache) {
                             "aria-label": "Archivo de respaldo de la anulación",
                             disabled: _ctx.invoiceVoidDialog.busy || _ctx.invoiceVoidDialog.fileReading,
                             onChange: _cache[116] || (_cache[116] = (...args) => (_ctx.readInvoiceVoidSupport && _ctx.readInvoiceVoidSupport(...args)))
-                          }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_425)
+                          }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_439)
                         ]),
                         _cache[292] || (_cache[292] = _createElementVNode("small", null, "Hasta 3 archivos: PDF, imágenes, Word, Excel, TXT o ZIP. Máximo 5 MB por archivo.", -1 /* CACHED */)),
                         (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.invoiceVoidDialog.supports, (support, index) => {
@@ -3981,19 +4115,19 @@ export function render(_ctx, _cache) {
                               type: "button",
                               disabled: _ctx.invoiceVoidDialog.busy || _ctx.invoiceVoidDialog.fileReading,
                               onClick: $event => (_ctx.invoiceVoidDialog.supports.splice(index,1))
-                            }, "Quitar archivo", 8 /* PROPS */, _hoisted_426)
+                            }, "Quitar archivo", 8 /* PROPS */, _hoisted_440)
                           ]))
                         }), 128 /* KEYED_FRAGMENT */))
                       ]),
-                      _createElementVNode("label", _hoisted_427, [
-                        _createElementVNode("span", _hoisted_428, [
+                      _createElementVNode("label", _hoisted_441, [
+                        _createElementVNode("span", _hoisted_442, [
                           _withDirectives(_createElementVNode("input", {
                             "onUpdate:modelValue": _cache[117] || (_cache[117] = $event => ((_ctx.invoiceVoidDialog.acknowledged) = $event)),
                             type: "checkbox",
                             role: "switch",
                             disabled: _ctx.invoiceVoidDialog.busy,
                             "aria-labelledby": "invoiceVoidAcknowledgementText"
-                          }, null, 8 /* PROPS */, _hoisted_429), [
+                          }, null, 8 /* PROPS */, _hoisted_443), [
                             [_vModelCheckbox, _ctx.invoiceVoidDialog.acknowledged]
                           ]),
                           _cache[293] || (_cache[293] = _createElementVNode("span", {
@@ -4011,21 +4145,21 @@ export function render(_ctx, _cache) {
                         [_vShow, _ctx.invoiceVoidDialog.error]
                       ]),
                       (_ctx.invoiceVoidDialog.busy)
-                        ? (_openBlock(), _createElementBlock("p", _hoisted_430, "Validando las aplicaciones y procesando la anulación…"))
+                        ? (_openBlock(), _createElementBlock("p", _hoisted_444, "Validando las aplicaciones y procesando la anulación…"))
                         : _createCommentVNode("v-if", true)
                     ]),
-                    _createElementVNode("footer", _hoisted_431, [
+                    _createElementVNode("footer", _hoisted_445, [
                       _createElementVNode("button", {
                         type: "button",
                         class: "invoice-void-cancel",
                         disabled: _ctx.invoiceVoidDialog.busy,
                         onClick: _cache[118] || (_cache[118] = (...args) => (_ctx.closeInvoiceVoidDialog && _ctx.closeInvoiceVoidDialog(...args)))
-                      }, "Cancelar", 8 /* PROPS */, _hoisted_432),
+                      }, "Cancelar", 8 /* PROPS */, _hoisted_446),
                       _createElementVNode("button", {
                         type: "submit",
                         class: "invoice-void-submit",
                         disabled: _ctx.invoiceVoidDialog.busy || _ctx.invoiceVoidDialog.fileReading || _ctx.invoiceVoidDialog.reason.trim().length<10 || !_ctx.invoiceVoidDialog.acknowledged
-                      }, _toDisplayString(_ctx.invoiceVoidDialog.busy ? 'Anulando…' : 'Anular factura'), 9 /* TEXT, PROPS */, _hoisted_433)
+                      }, _toDisplayString(_ctx.invoiceVoidDialog.busy ? 'Anulando…' : 'Anular factura'), 9 /* TEXT, PROPS */, _hoisted_447)
                     ])
                   ], 32 /* NEED_HYDRATION */))
                 : _createCommentVNode("v-if", true)

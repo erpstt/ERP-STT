@@ -215,7 +215,6 @@
 
   /* Shared typography and page framing. */
   .eyebrow,
-  .record-section-title > span,
   .modal-head p,
   header small {
     color: var(--gentia-blue) !important;
@@ -307,7 +306,7 @@
     background: var(--gentia-blue-soft) !important;
   }
 
-  :where(.tabs [aria-pressed="true"], .customer-view-tabs button.active) {
+  :where(.tabs [aria-pressed="true"]) {
     background: var(--gentia-blue) !important;
     border-color: var(--gentia-blue) !important;
     color: var(--gentia-white) !important;

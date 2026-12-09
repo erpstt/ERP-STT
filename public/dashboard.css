@@ -128,14 +128,6 @@ td{padding:15px 18px;border-top:1px solid #edf0f3;color:#344054;font-size:12px}
 .icon-action.edit:hover{background:#edf6fc;border-color:#d5e9f5}
 .icon-action.view{color:#147a59}
 .icon-action.view:hover{background:#edf9f4;border-color:#cfeade}
-.record-view{padding:22px 23px}
-.record-view-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.record-view-grid>div{padding:11px 12px;background:#f7f9fb;border:1px solid #e8edf2;border-radius:7px;min-width:0}
-.record-view-grid>div.wide{grid-column:1/-1}
-.record-view-grid span{display:block;font-size:10px;color:#758295;margin-bottom:5px}
-.record-view-grid strong{display:block;font-size:12px;overflow-wrap:anywhere;white-space:pre-wrap}
-.customer-cost-centers{margin-top:18px;border-top:1px solid #e4e9ef;padding-top:16px}.record-section-title{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:10px}.record-section-title span{font-size:9px;letter-spacing:1px;color:#18835f;font-weight:700}.record-section-title h3{font-size:14px;margin:3px 0 0}.record-section-title small{color:#758295;text-align:right}.cost-center-list{display:grid;gap:7px}.cost-center-list>div{display:grid;grid-template-columns:120px 1fr;gap:12px;padding:9px 11px;border:1px solid #e2e8ee;border-radius:6px;background:#fafbfc}.cost-center-list strong{font-size:11px;color:#18835f}.cost-center-list span{font-size:12px}.customer-cost-centers>p{margin:0;padding:12px;background:#f7f9fb;border-radius:6px;color:#758295;font-size:12px}
-.customer-view-tabs{display:flex;gap:5px;margin-left:12px}.customer-view-tabs button{border:1px solid #dce4e9;background:#f5f7f9;color:#647184;border-radius:6px;padding:8px 11px;font:600 11px inherit;cursor:pointer}.customer-view-tabs button.active{background:#18835f;border-color:#18835f;color:#fff}.customer-cost-centers.standalone{margin-top:0;border-top:0;padding-top:0;min-height:180px}
 .icon-action.delete{color:#b54755}
 .icon-action.delete:hover{background:#fff1f2;border-color:#f6dadd}
 .empty-row{text-align:center;color:#8b96a5;padding:35px}
