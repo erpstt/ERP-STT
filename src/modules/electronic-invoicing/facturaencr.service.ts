@@ -13,6 +13,7 @@ const providerBase = 'https://api.facturaencr.com/v2/efactura';
 const providerFileLimit=15*1024*1024;
 const providerIdPattern=/^\w[\w-]{0,79}$/;
 const fiscalIdPattern=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
+const fiscalKeyPattern=/^[0-9A-Za-z]{50}$/;
 const documents: Record<string, [string, keyof typeof contract, string]> = {
   '01': ['factura','FacturaRequest','sale'],
   '02': ['nota-debito','NotaDebitoRequest','debit'],
@@ -190,7 +191,7 @@ function profileData(kind:string,input:unknown) {
 const issuerFields=['emisorLegalId','codigoActividad','branchCode','terminalCode'];
 const serverFields=['certificateId','emisorLegalId','environment','clave','claveIntegrador','consecutivoNumero','codigoSeguridad','allowResend','pdfBase64','sustituye'];
 const fiscalInvoiceTypes=new Set(['01','04','08','09']);
-const replacementTypes=new Set(['01','02','03','04']);
+const receiverMessageTypes=new Set(['05','06','07']);
 const creditReferenceCodeNames:Readonly<Record<string,string>>={
   '01':'Anula documento de referencia','02':'Corrige monto','04':'Referencia a otro documento',
   '05':'Sustituye comprobante provisional por contingencia','06':'Devolución de mercancía',
@@ -248,7 +249,7 @@ function signedIssueDate(xml:string,expectedKey:string):string|undefined {
 }
 
 async function fiscalReferenceDetails(company:number,key:string) {
-  if(!/^\d{50}$/.test(key))return;
+  if(!fiscalKeyPattern.test(key))return;
   try {
     const config=await credentials(company);
     if(!isComplete(config))return;
@@ -276,9 +277,10 @@ function basePayload(type:string,source:ObjectData,referenceIssueDate?:string) {
   const props=properties(contract[schema]);
   const company=picked(source.company,issuerFields);
   const party=picked(source.party,profileFields.customer!);
-  if(party.numeroIdentificacion)party.numeroIdentificacion=String(party.numeroIdentificacion).replace(/[\s-]/g,'');
+  if(party.numeroIdentificacion)party.numeroIdentificacion=['05','06'].includes(party.tipoIdentificacion)
+    ?String(party.numeroIdentificacion).trim():normalizeCrIdentification(party.numeroIdentificacion);
   if(party.correoElectronico)party.correoElectronico=String(party.correoElectronico).split(/[;,]/)[0]?.trim();
-  if(['05','06','07'].includes(type))return {
+  if(receiverMessageTypes.has(type))return {
     ...picked(company,Object.keys(props)),environment:'sandbox',mensaje:type,totalFactura:Number(source.total),
     fechaEmisionDoc:source.date+'T00:00:00-06:00',emisor:picked(party,['tipoIdentificacion','numeroIdentificacion','nombre'])
   };
@@ -318,15 +320,50 @@ function basePayload(type:string,source:ObjectData,referenceIssueDate?:string) {
   if(references.length)result.referencia=references;
   return result;
 }
-function restoreCreditFields(authoritative:unknown,edits:unknown,locked:string[],path=''):any {
+type PaymentReferences = {references:ObjectData[];condition?:string;issues:string[]};
+
+async function paymentReferences(source:ObjectData):Promise<PaymentReferences> {
+  const result:PaymentReferences={references:[],issues:[]};
+  const applied=source.related??[];
+  if(!applied.length||applied.length>10){
+    result.issues.push('El recibo requiere entre una y diez facturas electrónicas aplicadas.');
+    return result;
+  }
+  const customer=normalizeCrIdentification(source.party?.numeroIdentificacion);
+  for(const invoice of applied){
+    if(!fiscalKeyPattern.test(invoice.key??'')||!['01','19'].includes(invoice.type)){
+      result.issues.push(`${invoice.number}: falta una factura electrónica aceptada por Hacienda.`);
+      continue;
+    }
+    const condition=invoice.saleCondition==='08'?'09':invoice.saleCondition==='10'?'11':undefined;
+    if(!condition||result.condition&&result.condition!==condition){
+      result.issues.push(`${invoice.number}: revise que las facturas correspondan a la misma condición de venta con pago diferido.`);
+      continue;
+    }
+    if(!customer||normalizeCrIdentification(invoice.receiverId)!==customer){
+      result.issues.push(`${invoice.number}: la identificación fiscal debe coincidir con la del cliente del cobro.`);
+      continue;
+    }
+    result.condition=condition;
+    result.references.push({tipoDocumento:invoice.type,numero:invoice.key,codigo:'17',razon:'Pago a comprobante electrónico'});
+  }
+  if(result.issues.length)return result;
+  await Promise.all(result.references.map(async (reference,index)=>{
+    const original=await fiscalReferenceDetails(source.subsidiary_id,reference.numero);
+    reference.fechaEmision=original?.issueDate;
+    if(!original)result.issues.push(`${applied[index].number}: no se pudo verificar la fecha y hora del XML original.`);
+  }));
+  return result;
+}
+function restoreFiscalFields(authoritative:unknown,edits:unknown,locked:string[],path=''):any {
   if(Array.isArray(authoritative)){
     const values=Array.isArray(edits)?edits:[];
-    return authoritative.map((value,index)=>restoreCreditFields(value,values[index],locked,path+'.'+index));
+    return authoritative.map((value,index)=>restoreFiscalFields(value,values[index],locked,path+'.'+index));
   }
   if(authoritative&&typeof authoritative==='object'){
     const result={...asObject(edits)};
     for(const [key,value] of Object.entries(authoritative))
-      result[key]=restoreCreditFields(value,result[key],locked,path?path+'.'+key:key);
+      result[key]=restoreFiscalFields(value,result[key],locked,path?path+'.'+key:key);
     return result;
   }
   if(authoritative===undefined||authoritative===null||authoritative==='')return edits??authoritative;
@@ -349,7 +386,7 @@ function draftPayload(type:string,source:ObjectData,input:unknown,preview=false,
     delete copy.referencia[0].codigo;
     delete copy.referencia[0].razon;
   }
-  const payload=type==='03'?restoreCreditFields(base,copy,lockedFields):{...base,...copy};
+  const payload=type==='03'?restoreFiscalFields(base,copy,lockedFields):{...base,...copy};
   if(debitReplacement&&base.referencia?.[0]){
     const [original]=base.referencia;
     const [first,...additional]=Array.isArray(payload.referencia)?payload.referencia:[];
@@ -364,6 +401,7 @@ function draftPayload(type:string,source:ObjectData,input:unknown,preview=false,
     if(!lockedFields.includes('receptor.codigoActividad'))payload.receptor.codigoActividad=payload.codigoActividadReceptor;
     delete payload.codigoActividadReceptor;
   }
+  if(type==='08'&&['05','06'].includes(payload.receptor?.tipoIdentificacion))delete payload.receptor.codigoActividad;
   if(preview&&Array.isArray(edits.detalle)&&Array.isArray(base.detalle)&&edits.detalle.length===base.detalle.length){
     // Older drafts may predate the fiscal mapping. Reuse it only for the matching ledger line.
     for(const [index,line] of payload.detalle.entries()){
@@ -372,7 +410,7 @@ function draftPayload(type:string,source:ObjectData,input:unknown,preview=false,
         line.cantidad===original.cantidad&&line.precioUnitario===original.precioUnitario)line.impuesto=original.impuesto;
     }
   }
-  if(['05','06','07'].includes(type))payload.mensaje=type;
+  if(receiverMessageTypes.has(type))payload.mensaje=type;
   if(type==='03'&&Array.isArray(payload.referencia)){
     for(const reference of payload.referencia){
       if(typeof reference?.codigo!=='string'||!Object.hasOwn(creditReferenceCodeNames,reference.codigo))continue;
@@ -383,7 +421,19 @@ function draftPayload(type:string,source:ObjectData,input:unknown,preview=false,
     }
   }
   const exemptionIssues=applyCustomerExemptions(type,source,payload);
-  return {payload,exemptionIssues,...(type==='03'||debitReplacement?{lockedFields}:{})};
+  return {payload,exemptionIssues,lockedFields};
+}
+
+async function sendReceiverMessageReplacement(config:Parameters<typeof provider>[0], route:string,payload:ObjectData,
+  attemptId:string,issued:ObjectData) {
+  const first=await provider(config,route,'POST',payload,attemptId);
+  if(first.status!==409)return first;
+  const conflict=await first.clone().json().catch(()=>null);
+  const existing=conflict?.existing;
+  if(conflict?.error!=='mr_already_sent'||!existing||
+     ((existing.documentId??existing.id)!==issued.providerId&&existing.clave!==issued.clave)||
+     (existing.status&&existing.status!=='rejected'))return first;
+  return provider(config,route,'POST',{...payload,allowResend:true},attemptId+'-correction');
 }
 function prefixErrors(type:string,source:ObjectData,payload:ObjectData,fiscalExchange?:FiscalExchange) {
   const issues=[...validateSchema(contract[documents[type]![1]],payload,'Comprobante'),...validateAppliedExemptions(type,source,payload)];
@@ -402,7 +452,7 @@ function prefixErrors(type:string,source:ObjectData,payload:ObjectData,fiscalExc
   }
   if(type==='03'&&payload.condicionVenta==='01'&&!payload.medioPago?.length)issues.push('Indique el medio de pago para la nota de contado.');
   if(payload.condicionVenta==='99'&&!payload.condicionVentaOtros)issues.push('Describa la otra condición de venta.');
-  if(['05','06','07'].includes(type)) {
+  if(receiverMessageTypes.has(type)) {
     if(type!=='05'&&!payload.detalleMensaje)issues.push('Indique el motivo para una respuesta parcial o rechazo.');
     if(type==='06'){
       if(payload.montoTotalImpuesto===undefined||payload.montoTotalDeGastoAplicable===undefined)issues.push('Indique el impuesto original y el gasto aplicable.');
@@ -412,8 +462,17 @@ function prefixErrors(type:string,source:ObjectData,payload:ObjectData,fiscalExc
     }
     if(type==='07'&&payload.montoTotalImpuesto!==undefined)issues.push('El mensaje de rechazo no puede incluir el total de impuesto.');
     if(Number(payload.totalFactura)!==Number(source.total))issues.push('El total debe coincidir con la factura registrada.');
-    if(typeof payload.claveOriginal==='string'&&typeof payload.emisor?.numeroIdentificacion==='string'&&
-       payload.claveOriginal.slice(9,21)!==payload.emisor.numeroIdentificacion.padStart(12,'0'))issues.push('La identificación del proveedor no coincide con la clave original.');
+    if(typeof payload.claveOriginal==='string'&&
+       payload.claveOriginal.slice(9,21).toUpperCase()!==normalizeCrIdentification(payload.emisor?.numeroIdentificacion).padStart(12,'0'))
+      issues.push('La identificación del proveedor no coincide con la clave original.');
+    if(fiscalKeyPattern.test(payload.claveOriginal??'')&&Number.isFinite(Date.parse(payload.fechaEmisionDoc))){
+      const [year,month,day]=fechaCostaRica(payload.fechaEmisionDoc).split('-');
+      if(payload.claveOriginal.slice(3,9)!==day!+month!+year!.slice(-2))
+        issues.push('La fecha del comprobante original debe coincidir con la fecha que figura en su clave fiscal.');
+    }
+    const supplier=normalizeCrIdentification(source.party?.numeroIdentificacion);
+    if(supplier&&supplier!==normalizeCrIdentification(payload.emisor?.numeroIdentificacion))
+      issues.push('La identificación del emisor debe coincidir con la del proveedor registrado en Gentia.');
   } else if(Array.isArray(payload.detalle)) {
     if(type!=='10'&&payload.detalle.length!==source.lines.length)issues.push('El detalle debe coincidir con las líneas registradas en Gentia.');
     payload.detalle.forEach((line:ObjectData,index:number)=>{
@@ -448,6 +507,25 @@ function prefixErrors(type:string,source:ObjectData,payload:ObjectData,fiscalExc
       if(!(applied>0)||Math.abs(subtotal-applied)>.005)issues.push('El detalle debe sumar el importe aplicado a facturas.');
     }
   }
+  if(type==='08'){
+    const supplier=payload.receptor;
+    const sourceIdentification=normalizeCrIdentification(source.party?.numeroIdentificacion);
+    if(sourceIdentification&&sourceIdentification!==normalizeCrIdentification(supplier?.numeroIdentificacion))
+      issues.push('La identificación debe coincidir con la del proveedor registrado para la compra.');
+    const references=Array.isArray(payload.referencia)?payload.referencia:[];
+    if(String(supplier?.nombre??'').trim().length<5)issues.push('Indique el nombre fiscal del proveedor con al menos cinco caracteres.');
+    if(supplier?.tipoIdentificacion==='05'&&
+      (String(supplier.otrasSenasExtranjero??'').trim().length<5||!references.some((ref:ObjectData)=>ref?.tipoDocumento==='16')))
+      issues.push('Indique la dirección en el exterior y la referencia al comprobante del proveedor no domiciliado (tipo 16).');
+    if(supplier?.tipoIdentificacion==='06'&&payload.condicionVenta!=='13')
+      issues.push('Seleccione la condición 13 para una compra de bienes usados a un proveedor no contribuyente.');
+    if(!['05','06'].includes(supplier?.tipoIdentificacion)&&!supplier?.codigoActividad)
+      issues.push('Indique la actividad económica del proveedor de la factura de compra.');
+  }
+  if(type==='09'&&Array.isArray(payload.detalle)&&payload.detalle.some((line:ObjectData)=>
+    !Array.isArray(line?.impuesto)||!line.impuesto.some((tax:ObjectData)=>tax?.codigo==='01'&&tax.codigoTarifa==='10')||
+    line.impuesto.some((tax:ObjectData)=>tax?.codigo==='01'&&(tax.codigoTarifa!=='10'||Number(tax.monto??0)!==0))))
+    issues.push('Use el código de tarifa IVA 10 (exento) para las líneas de la factura de exportación.');
   return [...new Set(issues)].slice(0,60);
 }
 async function checkExonet(config:Credentials,payload:ObjectData) {
@@ -561,15 +639,15 @@ export async function electronicInvoicing(auth:string,action:string,input:Object
   const type=String(input.type??''), doc=documents[type];
   if(!doc||doc[2]!==kind)fail(400,'Tipo de comprobante incompatible con la transacción.');
   const replaceId=input.replaceId===undefined?undefined:String(input.replaceId);
-  if(replaceId!==undefined&&(!replacementTypes.has(type)||!fiscalIdPattern.test(replaceId)))fail(400,'Seleccione un comprobante rechazado que pueda sustituirse.');
+  if(replaceId!==undefined&&!fiscalIdPattern.test(replaceId))fail(400,'Seleccione un comprobante rechazado que pueda corregirse.');
   const source=await context(auth,action==='preview'&&!replaceId?'source':'emit',kind,id(input.id),{type});
   const previewData={number:source.number,date:source.date,total:source.total,currency:source.currency,
     saleTerms:source.saleTerms,fields:properties(contract[doc[1]]),
     ...(type==='03'?{referenceCodeNames:creditReferenceCodeNames}:{})};
   const issued=source.issuedDocument??source.issuedCredit;
   const issuedType=issued?.type??type;
-  const replaceable=replacementTypes.has(issuedType)&&issued?.state==='rejected'&&fiscalIdPattern.test(issued.id)&&
-    providerIdPattern.test(issued.providerId??'')&&/^\d{50}$/.test(issued.clave??'');
+  const replaceable=documents[issuedType]?.[2]===kind&&issued?.state==='rejected'&&fiscalIdPattern.test(issued.id)&&
+    providerIdPattern.test(issued.providerId??'')&&fiscalKeyPattern.test(issued.clave??'');
   if(replaceId&&(!replaceable||issued.id!==replaceId||issuedType!==type))
     fail(409,'El rechazo seleccionado dejó de estar disponible para este tipo de comprobante. Consulte Comprobantes.');
   if(issued&&!replaceId){
@@ -591,12 +669,30 @@ export async function electronicInvoicing(auth:string,action:string,input:Object
   const useStoredDraft=action==='preview'&&(type!=='03'||!Object.hasOwn(input,'payload'));
   const savedDraft=replaceId&&source.draft?.replacesFiscalId!==replaceId?issued.payload:source.draft;
   const prepared=draftPayload(type,source,useStoredDraft?savedDraft:input.payload,action==='preview',referenceIssueDate,debitReplacement);
+  const messageReplacement=Boolean(replaceId)&&receiverMessageTypes.has(type);
+  const missingMessageKey=messageReplacement&&!fiscalKeyPattern.test(issued.payload?.claveOriginal??'');
+  if(messageReplacement){
+    prepared.payload.claveOriginal=issued.payload?.claveOriginal;
+    prepared.lockedFields.push('claveOriginal');
+  }
+  const payment=type==='10'&&action!=='draft-save'?await paymentReferences(source):undefined;
+  if(payment){
+    const receiver=picked(source.party,['tipoIdentificacion','numeroIdentificacion']);
+    receiver.numeroIdentificacion=normalizeCrIdentification(receiver.numeroIdentificacion);
+    prepared.payload.receptor=restoreFiscalFields(receiver,prepared.payload.receptor,prepared.lockedFields,'receptor');
+    prepared.payload.condicionVenta=payment.condition;
+    prepared.payload.referencia=payment.references;
+    prepared.lockedFields.push('condicionVenta',...payment.references.flatMap((ref,index)=>
+      Object.keys(ref).map(key=>`referencia.${index}.${key}`)));
+  }
+  const externalIssues=[...prepared.exemptionIssues,...(payment?.issues??[])];
+  if(missingMessageKey)externalIssues.push('El mensaje rechazado debe estar vinculado a la clave del comprobante del proveedor.');
   const fiscalExchange=fiscalInvoiceTypes.has(type)&&action!=='draft-save'?await invoiceFiscalExchange(source,prepared.payload):undefined;
   if(fiscalExchange?.rate!==undefined)prepared.payload.exchangeRate=fiscalExchange.rate;
   const creditBalanceIssue=replaceId&&type==='03'&&originalDetails?.currency===source.currency&&
     originalDetails?.balance!==undefined&&Number(source.total)>originalDetails.balance+.005?
     'El importe de la nota supera el saldo fiscal disponible del comprobante original. Revise las notas aceptadas antes de sustituirla.':undefined;
-  if(action==='preview')return {...previewData,fiscalExchange,referenceIssue:referenceIssue??creditBalanceIssue,...prepared,
+  if(action==='preview')return {...previewData,fiscalExchange,referenceIssue:referenceIssue??creditBalanceIssue,...prepared,exemptionIssues:externalIssues,
     ...(replaceId?{replacement:{id:replaceId,consecutivo:issued.consecutivo}}:{})};
   const payload=canonical(prepared.payload);
   if(action==='draft-save')return context(auth,'draft-save',kind,id(input.id),
@@ -604,10 +700,10 @@ export async function electronicInvoicing(auth:string,action:string,input:Object
   const replacementIssue=replaceId&&Array.isArray(payload.referencia)&&payload.referencia.some((ref:ObjectData)=>ref?.codigo==='16')?
     'Quite la referencia con código 16. FacturaenCR agrega automáticamente la referencia al comprobante rechazado.':undefined;
   if(action==='validate') {
-    const issues=[...prepared.exemptionIssues,...(referenceIssue?[referenceIssue]:prefixErrors(type,source,payload,fiscalExchange))];
+    const issues=[...externalIssues,...(referenceIssue?[referenceIssue]:prefixErrors(type,source,payload,fiscalExchange))];
     if(replacementIssue)issues.push(replacementIssue);
     if(creditBalanceIssue)issues.push(creditBalanceIssue);
-    const validation={issues,fiscalExchange,...(prepared.lockedFields?{payload,lockedFields:prepared.lockedFields}:{})};
+    const validation={issues,fiscalExchange,...(prepared.lockedFields.length?{payload,lockedFields:prepared.lockedFields}:{})};
     if(issues.length)return validation;
     const parts=await credentials(source.subsidiary_id);
     const status=await connection(parts,payload.emisorLegalId);
@@ -631,26 +727,41 @@ export async function electronicInvoicing(auth:string,action:string,input:Object
   const expiry=Number(input.expiry),token=String(input.token??'');
   if(!Number.isSafeInteger(expiry)||expiry<Date.now()||expiry>Date.now()+10*60000||!/^[a-f0-9]{64}$/.test(token)||
      !timingSafeEqual(Buffer.from(token,'hex'),Buffer.from(validateToken(source,type,payload,expiry,replaceId),'hex')))fail(409,'Los datos cambiaron o la validación venció. Valide nuevamente.');
-  if(prepared.exemptionIssues.length||prefixErrors(type,source,payload,fiscalExchange).length)fail(409,'La transacción cambió. Valide nuevamente.');
+  if(externalIssues.length||prefixErrors(type,source,payload,fiscalExchange).length)fail(409,'La transacción cambió. Valide nuevamente.');
   const parts=await credentials(source.subsidiary_id);
   const status=await connection(parts,payload.emisorLegalId);
   if(!status.active)fail(409,status.state);
   const config=requiredCredentials(parts);
+  if(messageReplacement){
+    const response=await provider(config,'/documents/'+encodeURIComponent(issued.providerId));
+    if(!response.ok)fail(502,'No se pudo confirmar en FacturaenCR el rechazo del mensaje anterior.');
+    const prior=await response.json().catch(()=>null);
+    if(prior?.environment!=='sandbox'||prior.status!=='rejected'||prior.clave!==issued.clave)
+      fail(409,'El mensaje anterior cambió de estado. Consulte Comprobantes antes de generar otro.');
+  }
   const reserve={sid:source.subsidiary_id,kind,sourceId:source.id,revision:source.revision,type,number:source.number,payload,actor:source.actor};
   const trackAttempt=replaceId?trackReplacement:track;
   const attempt=await trackAttempt('reserve',replaceId?{...reserve,replaceId}:reserve);
   if(!attempt)fail(409,'La transacción cambió o ya tiene un envío. Revise el listado y vuelva a validar los datos.');
   let sent;
-  const route=replaceId?'/documents/'+encodeURIComponent(issued.providerId)+'/reemitir':'/documents/'+doc[0];
-  try {sent=await provider(config,route,'POST',payload,attempt.id);}
+  const route=replaceId&&!messageReplacement?'/documents/'+encodeURIComponent(issued.providerId)+'/reemitir':'/documents/'+doc[0];
+  try {
+    sent=messageReplacement?await sendReceiverMessageReplacement(config,route,payload,attempt.id,issued):
+      await provider(config,route,'POST',payload,attempt.id);
+  }
   catch {await track('settle',{id:attempt.id,state:'unknown'});fail(502,'El proveedor no confirmó el envío. Revise su estado antes de volver a emitir.');}
   const result=await sent.json().catch(()=>null);
   if(sent.status!==202||!result?.documentId||result.environment!=='sandbox'||
-    (replaceId&&(!providerIdPattern.test(result.documentId)||result.documentId===issued.providerId||!/^\d{50}$/.test(result.clave??'')||result.clave===issued.clave||
-      !/^\d{20}$/.test(result.consecutivo??'')||result.consecutivo===issued.consecutivo))) {
+    (replaceId&&(!providerIdPattern.test(result.documentId)||result.documentId===issued.providerId||!fiscalKeyPattern.test(result.clave??'')||result.clave===issued.clave||
+      typeof result.consecutivo!=='string'||!/^\d{10}[0-9A-Za-z]{10}$/.test(result.consecutivo)||result.consecutivo.slice(8,10)!==type||result.consecutivo===issued.consecutivo))) {
+    if(messageReplacement&&sent.status===409&&result?.error==='mr_already_sent'){
+      await trackAttempt('discard',{id:attempt.id});
+      fail(409,'FacturaenCR ya tiene un mensaje para esta factura. Consulte el estado del mensaje anterior antes de volver a enviar.');
+    }
     if([400,401,403,413,422,429].includes(sent.status)) {
       await trackAttempt('discard',{id:attempt.id});
-      const code=/^[a-z0-9_]{1,90}$/i.test(result?.code??'')?' ('+result.code+')':'';
+      const errorCode=result?.error??result?.code;
+      const code=/^[a-z0-9_]{1,90}$/i.test(errorCode??'')?' ('+errorCode+')':'';
       fail(422,'FacturaenCR rechazó la solicitud'+code+'. Revise los datos y valide nuevamente.');
     }
     await track('settle',{id:attempt.id,state:'unknown'});

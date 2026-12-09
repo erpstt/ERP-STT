@@ -206,7 +206,7 @@ test('credit notes restore original fiscal data, including at validation and emi
   assert.equal(emissions.length,1);
 });
 
-test('a rejected invoice, debit note and ticket can each be replaced on their own transaction',async t=>{
+test('each supported fiscal document is replaced on its own accounting transaction',async t=>{
   const env={SUPABASE_URL:'https://supabase.example.test',SUPABASE_ANON_KEY:'test-anon',SUPABASE_SERVICE_ROLE_KEY:'test-service',
     FACTURAENCR_SANDBOX_24_API_KEY:'test-key',FACTURAENCR_SANDBOX_24_API_SECRET:'test-secret'};
   const previousFetch=globalThis.fetch;
@@ -242,16 +242,24 @@ test('a rejected invoice, debit note and ticket can each be replaced on their ow
     }
     throw Error('Unexpected request: '+path);
   };
-  for(const [kind,type,id] of [['sale','01',101],['debit','02',102],['sale','04',104]]){
+  for(const [kind,type,id] of [['sale','01',101],['debit','02',102],['sale','04',104],['purchase','08',108],['sale','09',109],['payment','10',110]]){
+    const isExport=type==='09',isRep=type==='10',netTax=isExport?0:13;
     const line={cantidad:1,precioUnitario:100,detalle:'Servicio',codigoCabys:'8314300000000',unidadMedida:'Sp',
-      impuesto:[{codigo:'01',codigoTarifa:'08',tarifa:13,monto:13}]};
+      impuesto:[{codigo:'01',codigoTarifa:isExport?'10':'08',tarifa:netTax,monto:netTax}]};
     const payload={currency:'CRC',codigoActividad:'6201.0',condicionVenta:'01',medioPago:[{tipo:'04'}],
       receptor:{tipoIdentificacion:'02',numeroIdentificacion:'3101000001',nombre:'Cliente de prueba'},detalle:[line],
       ...(type==='02'?{referencia:[{tipoDocumento:'01',numero:originalKey,fechaEmision:'2026-12-08T00:00:00-06:00',codigo:'02',razon:'Corrige monto'}]}:{})};
-    source={id,kind,revision:'101',actor:4,number:'DOCUMENTO-'+id,subsidiary_id:24,date:'2026-12-08',total:113,currency:'CRC',
+    if(type==='08'){
+      payload.receptor={tipoIdentificacion:'05',numeroIdentificacion:'US-TAX-9',nombre:'Proveedor extranjero',otrasSenasExtranjero:'Dirección de prueba'};
+      payload.referencia=[{tipoDocumento:'16',numero:'RECIBO-001',fechaEmision:originalIssueDate,codigo:'04'}];
+    }
+    if(isExport)payload.receptor={tipoIdentificacion:'05',numeroIdentificacion:'US-TAX-8',nombre:'Cliente extranjero',otrasSenasExtranjero:'Dirección de prueba'};
+    if(isRep)payload.detalle=[{detalle:'Abono de factura',subtotal:100}];
+    source={id,kind,revision:'101',actor:4,number:'DOCUMENTO-'+id,subsidiary_id:24,date:'2026-12-08',total:isRep?100:100+netTax,currency:'CRC',
       company:{emisorLegalId:'3101000000',codigoActividad:'6201.0'},party:payload.receptor,
-      lines:[{...line,tarifa:13,impuestoERP:13,impuesto:{codigo:'01',codigoTarifa:'08'}}],
-      related:type==='02'?[{type:'01',date:'2026-12-08',key:originalKey}]:[],
+      lines:[{...line,tarifa:netTax,impuestoERP:netTax,impuesto:{codigo:'01',codigoTarifa:isExport?'10':'08'}}],
+      related:type==='02'||isRep?[{type:'01',date:'2026-12-08',key:originalKey,
+        amount:100,number:'FACTURA',receiverId:'3101000001',saleCondition:'10'}]:[],
       issuedDocument:{id:replaceId,type,state:'rejected',providerId:'rejected-'+type,
         clave:'506'+'3'.repeat(47),consecutivo:'00100001'+type+'0000000001',payload}};
     const run=(action,values={})=>electronicInvoicing('Bearer test-user',action,{kind,type,id,...values});
@@ -266,8 +274,25 @@ test('a rejected invoice, debit note and ticket can each be replaced on their ow
       assert.equal(draft.payload.referencia[0].fechaEmision,originalIssueDate);
       assert.ok(draft.lockedFields.includes('referencia.0.fechaEmision'));
     }
-    const invalid=await run('validate',{replaceId,payload:{...draft.payload,detalle:[{...line,precioUnitario:50}]}});
-    assert.match(invalid.issues.join(' '),/precio deben coincidir/);
+    if(isRep){
+      assert.equal(draft.payload.condicionVenta,'11');
+      assert.equal(draft.payload.referencia[0].codigo,'17');
+      assert.equal(draft.payload.referencia[0].fechaEmision,originalIssueDate);
+      source.related[0].saleCondition='02';
+      assert.match((await run('validate',{replaceId,payload:draft.payload})).issues.join(' '),/pago diferido/);
+      source.related[0].saleCondition='10';
+    }else{
+      const invalid=await run('validate',{replaceId,payload:{...draft.payload,detalle:[{...line,precioUnitario:50}]}});
+      assert.match(invalid.issues.join(' '),/precio deben coincidir/);
+    }
+    if(isExport){
+      const invalid=await run('validate',{replaceId,payload:{...draft.payload,detalle:[{...line,impuesto:[{codigo:'01',codigoTarifa:'11',tarifa:0,monto:0}]}]}});
+      assert.match(invalid.issues.join(' '),/tarifa IVA 10/);
+    }
+    if(type==='08'){
+      const invalid=await run('validate',{replaceId,payload:{...draft.payload,referencia:[{...payload.referencia[0],tipoDocumento:'06'}]}});
+      assert.match(invalid.issues.join(' '),/proveedor no domiciliado/);
+    }
     const review=await run('validate',{replaceId,payload:draft.payload});
     assert.deepEqual(review.issues,[]);
     const result=await run('emit',{...review,replaceId,payload:draft.payload});
@@ -280,7 +305,73 @@ test('a rejected invoice, debit note and ticket can each be replaced on their ow
     assert.equal((await run('preview')).issuedDocument.canReplace,undefined);
     await assert.rejects(()=>run('preview',{replaceId}),{status:409});
   }
-  assert.equal(reissued.length,3);
+  assert.equal(reissued.length,6);
+});
+
+test('a rejected receiver message issues a new message and can only override the same provider rejection',async t=>{
+  const env={SUPABASE_URL:'https://supabase.example.test',SUPABASE_ANON_KEY:'test-anon',SUPABASE_SERVICE_ROLE_KEY:'test-service',
+    FACTURAENCR_SANDBOX_24_API_KEY:'test-key',FACTURAENCR_SANDBOX_24_API_SECRET:'test-secret'};
+  const previousFetch=globalThis.fetch;
+  for(const [key,value] of Object.entries(env))process.env[key]=value;
+  t.after(()=>{globalThis.fetch=previousFetch;for(const key of Object.keys(env))delete process.env[key];});
+  const replaceId='cb2d5225-6056-407b-9320-e85016b38dc0';
+  const party={tipoIdentificacion:'02',numeroIdentificacion:'3101000001',nombre:'Proveedor de prueba'};
+  const originalKey='506081226'+party.numeroIdentificacion.padStart(12,'0')+'1'.repeat(29);
+  const rejectedKey='506'+'3'.repeat(47), rejectedProviderId='rejected-message';
+  const tracking=[],posts=[];
+  let remoteStatus='accepted', source, currentMessage=rejectedProviderId;
+  globalThis.fetch=async(input,init)=>{
+    const path=new URL(input).pathname;
+    if(path.endsWith('/gentia_fe_cr_context'))return Response.json(source);
+    if(path.endsWith('/gentia_fe_cr_replace_document')||path.endsWith('/gentia_fe_cr_track')){
+      tracking.push(JSON.parse(init.body));
+      return Response.json({id:'fiscal-attempt'});
+    }
+    if(path.endsWith('/auth/verify'))return Response.json({ok:true,apiKey:{environment:'sandbox',scopes:['documents:read','documents:write']}});
+    if(path.endsWith('/certificates'))return Response.json({items:[{environment:'sandbox',status:'active',estadoFirma:'usable',notAfter:'2038-01-01',emisor:{numeroIdentificacion:'3101000000'}}]});
+    if(path.endsWith('/documents/'+rejectedProviderId))return Response.json({environment:'sandbox',status:remoteStatus,clave:rejectedKey});
+    if(path.endsWith('/documents/mensaje-receptor')){
+      const payload=JSON.parse(init.body),idempotency=new Headers(init.headers).get('Idempotency-Key');
+      posts.push({payload,idempotency});
+      if(!payload.allowResend)return Response.json({error:'mr_already_sent',existing:{documentId:currentMessage}},{status:409});
+      return Response.json({documentId:'new-message',clave:'506'+'4'.repeat(47),
+        consecutivo:'00100001'+source.issuedDocument.type+'0000000002',environment:'sandbox',status:'queued'},{status:202});
+    }
+    throw Error('Unexpected request: '+path);
+  };
+  for(const type of ['05','06','07']){
+    const payload={claveOriginal:originalKey,fechaEmisionDoc:'2026-12-08T12:12:20-06:00',emisor:party,totalFactura:113,
+      detalleMensaje:'Detalle corregido del proveedor',...(type==='06'?{montoTotalImpuesto:13,montoTotalImpuestoAcreditar:10,
+        montoTotalImpuestoAplicarGastoCosto:3,montoTotalDeGastoAplicable:100}:{})};
+    source={id:120,kind:'purchase',revision:'101',actor:4,number:'FACTURA-PROVEEDOR',subsidiary_id:24,date:'2026-12-08',
+      total:113,currency:'CRC',company:{emisorLegalId:'3101000000'},party,lines:[],related:[],
+      issuedDocument:{id:replaceId,type,state:'rejected',providerId:rejectedProviderId,clave:rejectedKey,consecutivo:'00100001'+type+'0000000001',payload}};
+    const run=(action,values={})=>electronicInvoicing('Bearer test-user',action,{kind:'purchase',type,id:120,replaceId,...values});
+    const preview=await run('preview');
+    assert.ok(preview.lockedFields.includes('claveOriginal'));
+    const wrongDate=await run('validate',{payload:{...preview.payload,fechaEmisionDoc:'2026-12-09T12:12:20-06:00'}});
+    assert.match(wrongDate.issues.join(' '),/fecha que figura en su clave fiscal/);
+    const tampered={...preview.payload,claveOriginal:'9'.repeat(50),allowResend:true};
+    const validated=await run('validate',{payload:tampered});
+    assert.deepEqual(validated.issues,[]);
+    assert.equal(validated.payload.claveOriginal,originalKey);
+    assert.equal(validated.payload.allowResend,undefined);
+    const request={...validated,payload:tampered};
+    remoteStatus='accepted';
+    const previouslySent=posts.length;
+    await assert.rejects(()=>run('emit',request),{status:409});
+    assert.equal(posts.length,previouslySent);
+    remoteStatus='rejected';
+    currentMessage='other-message';
+    await assert.rejects(()=>run('emit',request),{status:409});
+    assert.equal(posts.at(-1).payload.allowResend,undefined);
+    assert.equal(tracking.at(-1).p_action,'discard');
+    currentMessage=rejectedProviderId;
+    assert.equal((await run('emit',request)).state,'queued');
+    assert.deepEqual(posts.slice(-2).map(x=>[x.idempotency,x.payload.claveOriginal,x.payload.allowResend]),[
+      ['fiscal-attempt',originalKey,undefined],['fiscal-attempt-correction',originalKey,true]
+    ]);
+  }
 });
 
 test('validates a finalized sale, signs the review and emits once in sandbox',async t=>{

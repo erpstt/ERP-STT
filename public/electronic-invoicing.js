@@ -5,7 +5,7 @@ import {fiscalUnits} from './electronic-invoicing-units.js?v=1';
 
 const $ = id => document.getElementById(id);
 const params=new URLSearchParams(location.search);
-const replacementTypes=new Set(['01','02','03','04']);
+const receiverMessageTypes=new Set(['05','06','07']);
 const embeddedProfile=params.get('embedded')==='1'&&params.get('page')==='fichas'&&/^\d+$/.test(params.get('entityId')??'');
 if(embeddedProfile)document.body.classList.add('embedded-profile');
 const masterFields={
@@ -262,7 +262,7 @@ function draftFields(value){
   const partyName=draft.fields.emisor?'emisor':draft.fields.receptor?'receptor':null;
   if(partyName){
     const isReceiver=partyName==='receptor',party=value[partyName]??{};
-    const partyBlock=issueGroup(block,isReceiver?'Receptor':'Proveedor original');
+    const partyBlock=issueGroup(block,type==='08'?'Proveedor':isReceiver?'Receptor':'Proveedor original');
     const partyFields=isReceiver?masterFields.customer.slice(0,5):masterFields.customer.slice(0,3);
     for(const [key,label] of partyFields){
       if(key==='codigoActividad'&&type==='10')continue;
@@ -284,7 +284,7 @@ function draftFields(value){
       ])documentField(moreFields,`${partyName}.${group}.${key}`,label,party[group]?.[key],next=>fieldChange(p=>{
         p[partyName]??={};nested(p[partyName],group,key,next);
       }));
-      if(type!=='08')documentField(moreFields,'receptor.otrasSenasExtranjero','Dirección en el exterior',party.otrasSenasExtranjero,next=>fieldChange(p=>nested(p,partyName,'otrasSenasExtranjero',next)));
+      documentField(moreFields,'receptor.otrasSenasExtranjero','Dirección en el exterior',party.otrasSenasExtranjero,next=>fieldChange(p=>nested(p,partyName,'otrasSenasExtranjero',next)));
     }
   }
   if(['02','03','08','10'].includes(type)){
@@ -394,12 +394,16 @@ async function loadDraft(additionalPayload,replaceId){
   $('issuedFiscalStatus').hidden=!result.issuedDocument;
   $('issuedFiscalStatus').textContent=result.issuedDocument
     ?[fiscalStatus(result.issuedDocument),result.issuedDocument.consecutivo].filter(Boolean).join(' · '):'';
+  const receiverMessage=receiverMessageTypes.has(documentType);
   $('prepareCreditReplacement').hidden=!result.issuedDocument?.canReplace;
+  $('prepareCreditReplacement').textContent=receiverMessage?'Corregir y generar nuevo mensaje':'Corregir y volver a emitir';
   $('creditReplacementSummary').hidden=!result.replacement;
   $('creditReplacementSummary').textContent=result.replacement
-    ?'Se sustituirá el consecutivo rechazado '+result.replacement.consecutivo+'. La emisión utilizará el asiento de esta transacción.'
+    ?receiverMessage
+      ?'Se generará un nuevo mensaje para la misma factura del proveedor. El mensaje rechazado '+result.replacement.consecutivo+' quedará en el historial.'
+      :'Se sustituirá el consecutivo rechazado '+result.replacement.consecutivo+'. La emisión utilizará el asiento de esta transacción.'
     :'';
-  $('emit').textContent=result.replacement?'Emitir sustitución en SANDBOX':'Emitir en SANDBOX';
+  $('emit').textContent=result.replacement?(receiverMessage?'Enviar nuevo mensaje en SANDBOX':'Emitir sustitución en SANDBOX'):'Emitir en SANDBOX';
   if(result.issuedDocument)removeSourceOption(id);
   const issues=[...(result.exemptionIssues??[])];
   if(result.fiscalExchange?.issue)issues.push(result.fiscalExchange.issue);
@@ -428,7 +432,7 @@ async function listDocuments(){
         button.onclick=()=>run(button,async()=>{
           const result=await api(name,{kind,id:document.id},name!=='status');
           if(name==='status'){
-            if(replacementTypes.has(type)&&!document.historical&&document.state!==result.state&&result.state==='rejected')await listDocuments();
+            if(!document.historical&&document.state!==result.state&&result.state==='rejected')await listDocuments();
             else state.textContent=fiscalStatus(result)+(document.historical?' · Intento anterior':'');
             renderHaciendaResponse($('notice'),result,{showStatus:true,number:document.source_number});
           }
@@ -441,7 +445,7 @@ async function listDocuments(){
       }
     }
     if(document.can_replace){
-      const replace=node('button','Corregir y volver a emitir');
+      const replace=node('button',receiverMessageTypes.has(type)?'Corregir y generar nuevo mensaje':'Corregir y volver a emitir');
       action.append(replace);
       replace.onclick=()=>run(replace,async()=>{
         $('documentType').value=document.document_type;
@@ -705,9 +709,12 @@ $('emit').onclick=()=>{
   if(!validation||busy||emitDialog.open)return;
   const {receptor,emisor}=validation.payload;
   const party=receptor?.nombre||emisor?.nombre||'';
-  $('emitDialogTitle').textContent=validation.replaceId?'Confirmar sustitución':'Confirmar emisión';
+  const newMessage=validation.replaceId&&receiverMessageTypes.has(validation.type);
+  $('emitDialogTitle').textContent=newMessage?'Confirmar nuevo mensaje':validation.replaceId?'Confirmar sustitución':'Confirmar emisión';
   $('emitDialogDescription').textContent=validation.replaceId
-    ?'Se emitirá un nuevo consecutivo en SANDBOX para sustituir el comprobante '+draft.replacement.consecutivo+'.'
+    ?newMessage
+      ?'Se enviará un mensaje con un nuevo consecutivo en SANDBOX para la misma factura del proveedor.'
+      :'Se emitirá un nuevo consecutivo en SANDBOX para sustituir el comprobante '+draft.replacement.consecutivo+'.'
     :'El comprobante se enviará al entorno de pruebas de Hacienda.';
   $('emitDocumentNumber').textContent=draft.number;
   $('emitDocumentType').textContent=types[validation.type][0];
@@ -755,7 +762,9 @@ confirmEmit.onclick=()=>{
     emitDialog.close();
     $('filterType').value=input.type;await showPage('documentos');
     document.querySelector('[data-page="documentos"]').focus();
-    const status=input.replaceId?'Sustitución enviada a SANDBOX.':'Comprobante recibido en SANDBOX.';
+    const status=input.replaceId
+      ?(receiverMessageTypes.has(input.type)?'Nuevo mensaje enviado a SANDBOX.':'Sustitución enviada a SANDBOX.')
+      :'Comprobante recibido en SANDBOX.';
     notify(status+' Consecutivo '+result.consecutivo+'. Consulte el estado de Hacienda.');
   });
 };
@@ -822,5 +831,5 @@ run(null,async()=>{
   const requested=params.get('id');
   if(requested&&/^\d+$/.test(requested))$('sourceId').value=requested;
   await listSources();
-  if($('sourceId').value)await loadDraft(undefined,replacementTypes.has(requestedDocument)?params.get('replace')??undefined:undefined);
+  if($('sourceId').value)await loadDraft(undefined,types[requestedDocument]?params.get('replace')??undefined:undefined);
 });

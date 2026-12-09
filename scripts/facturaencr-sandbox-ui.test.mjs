@@ -148,10 +148,12 @@ test('credit note protects sourced fields and describes the reference reason',as
   await expect(page.getByRole('button',{name:'Corregir y volver a emitir'})).toBeHidden();
 });
 
-test('rejected invoices, debit notes and tickets open a replacement in their own document type',async t=>{
+test('each rejected document opens the right replacement or new receiver message',async t=>{
   const {page,baseURL}=await bankBrowserFixture(t);
   await page.addInitScript(()=>localStorage.setItem('nexo_token','synthetic'));
-  const ids={'01':'101','02':'102','04':'104'};
+  const ids={'01':'101','02':'102','04':'104','05':'105','06':'106','07':'107','08':'108','09':'109','10':'110'};
+  const kinds={'02':'debit','05':'purchase','06':'purchase','07':'purchase','08':'purchase','10':'payment'};
+  const messageTypes=new Set(['05','06','07']);
   const rejectedId='cb2d5225-6056-407b-9320-e85016b38dc0';
   const consecutive=type=>'00100001'+type+'0000000001';
   await page.route('**/api/electronic-invoicing/**',route=>{
@@ -159,7 +161,7 @@ test('rejected invoices, debit notes and tickets open a replacement in their own
     const {type,kind,id,replaceId}=route.request().postDataJSON();
     if(action==='availability')return route.fulfill({json:{enabled:true,id:29}});
     if(action==='sources')return route.fulfill({json:[]});
-    if(action==='list')return route.fulfill({json:Object.keys(ids).filter(code=>kind===(code==='02'?'debit':'sale')).map(code=>({
+    if(action==='list')return route.fulfill({json:Object.keys(ids).filter(code=>kind===(kinds[code]??'sale')).map(code=>({
       source_id:ids[code],source_number:'RECHAZADO-'+code,document_type:code,id:rejectedId,state:'rejected',can_replace:true,
       consecutivo:consecutive(code)
     }))});
@@ -172,12 +174,13 @@ test('rejected invoices, debit notes and tickets open a replacement in their own
     return route.abort();
   });
   for(const type of Object.keys(ids)){
+    const isMessage=messageTypes.has(type);
     await page.goto(baseURL+'/electronic-invoicing.html?page=documentos&type='+type);
-    await page.getByRole('button',{name:'Corregir y volver a emitir'}).click();
+    await page.getByRole('button',{name:isMessage?'Corregir y generar nuevo mensaje':'Corregir y volver a emitir'}).click();
     await expect(page.locator('#documentType')).toHaveValue(type);
     await expect(page.locator('#creditReplacementSummary')).toContainText(consecutive(type));
     await expect(page.getByRole('button',{name:'Validar comprobante'})).toBeVisible();
-    await expect(page.getByRole('button',{name:'Emitir sustitución en SANDBOX'})).toBeDisabled();
+    await expect(page.getByRole('button',{name:isMessage?'Enviar nuevo mensaje en SANDBOX':'Emitir sustitución en SANDBOX'})).toBeDisabled();
   }
   await page.goto(baseURL+'/electronic-invoicing.html?type=04&id=104&replace='+rejectedId);
   await expect(page.locator('#creditReplacementSummary')).toContainText(consecutive('04'));
