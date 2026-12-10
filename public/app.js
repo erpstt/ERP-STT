@@ -1,3 +1,4 @@
+// Journal catalog: batched dimension reads, release 20261210-3.
 import {readSubsidiaryLogo} from './subsidiary-logo.js?v=20261202-collections-logo-1';
 import {collectionsUserName,collectionsUserOptions} from './collections-user-picker.js?v=20261202-collections-users-2';
 import {emptyInvoiceFilters,invoiceFilterError,filterInvoiceRows,invoiceEntityOptions,invoiceExportRows} from './invoice-catalog-tools.js?v=20261124-1';
