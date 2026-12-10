@@ -2,7 +2,7 @@ import {bankContext} from './bank-ui.js?v=20261105-banking-functional';
 export const emptyJournalVoid=()=>({row:null,reason:'',date:'',acknowledged:false,busy:false,error:'',context:'',previewLoading:false,previewError:'',previewLines:[],previewTotals:null,previewCurrency:''});
 export const journalVoidMethods={
  canVoidJournal(row){
-  return this.activeCatalog?.slug==='journals'&&this.canCurrentAction('edit')&&row.status==='CONTABILIZADO'&&!row.reversed_from_journal_id&&!row.is_opening_balance&&!row.is_year_end_closing&&!row.fx_revaluation_run_id&&!row.asset_proposal_internal&&['asiento de diario general','asiento de nominas','asiento de liquidacion','asiento utilidades'].includes(this.normalizeCatalogSearch(row.journal_type));
+  return this.activeCatalog?.slug==='journals'&&this.canCurrentAction('edit')&&row.can_void_journal===true&&row.status==='CONTABILIZADO'&&!row.reversed_from_journal_id&&!row.is_opening_balance&&!row.is_year_end_closing&&!row.fx_revaluation_run_id&&!row.asset_proposal_internal&&['asiento de diario general','asiento de nominas','asiento de liquidacion','asiento utilidades'].includes(this.normalizeCatalogSearch(row.journal_type));
  },
  async openJournalVoid(row){
   if(!this.canVoidJournal(row)||this.journalVoidDialog.busy)return;
@@ -17,7 +17,7 @@ export const journalVoidMethods={
    if(this.journalVoidDialog!==state)return;
    if(state.context!==bankContext())throw Error('El contexto cambió. Cierre la ventana y consulte el diario nuevamente.');
    const journal=detail.journals?.find(row=>String(row.journal_id)===String(state.row.journal_id));
-   if(!journal||!this.canVoidJournal(journal))throw Error('El diario ya no está disponible para anular. Actualice el catálogo.');
+   if(!journal||!this.canVoidJournal({...state.row,...journal}))throw Error('El diario ya no está disponible para anular. Actualice el catálogo.');
    const find=(rows,key,id)=>(rows??[]).find(row=>String(row[key])===String(id));
    const lines=(detail.lines??[]).filter(row=>String(row.journal_id)===String(journal.journal_id)).sort((a,b)=>Number(a.journal_line_id)-Number(b.journal_line_id));
    if(!lines.length)throw Error('El diario no tiene líneas disponibles para previsualizar.');

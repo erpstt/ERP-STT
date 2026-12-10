@@ -1,4 +1,4 @@
-import {emptyJournalVoid,journalVoidMethods} from './journal-void-ui.js?v=20261210-journal-preview-1';
+import {emptyJournalVoid,journalVoidMethods} from './journal-void-ui.js?v=20261210-payroll-role-scope-1';
 // Journal catalog: batched dimension reads, release 20261210-4.
 import {readSubsidiaryLogo} from './subsidiary-logo.js?v=20261202-collections-logo-1';
 import {collectionsUserName,collectionsUserOptions} from './collections-user-picker.js?v=20261202-collections-users-2';

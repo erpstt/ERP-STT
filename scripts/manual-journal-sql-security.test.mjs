@@ -16,6 +16,8 @@ before(async()=>{
  await db.exec('begin');await db.exec(await read('../supabase/migrations/20261031022533_secure_manual_journals.sql'));await db.exec('commit');
  await db.exec('alter table journal add column if not exists is_opening_balance boolean default false,add column if not exists is_year_end_closing boolean default false,add column if not exists fx_revaluation_run_id bigint,add column if not exists asset_proposal_internal boolean default false;alter table fiscal_periods add column if not exists start_date date;update fiscal_periods set start_date=date_trunc(\'month\',end_date)::date;');
  await db.exec(await read('../supabase/migrations/20261210190000_void_journal_from_catalog.sql'));
+ await db.exec("insert into roles(role_id,role_name) values(50,'Nominas HRO - PPO');insert into user_roles values(1,50);insert into role_access_matrix select 50,resource_key,can_view,can_create,can_edit,can_delete from role_access_matrix where role_id=2;insert into transaction_types values(6,'ASI_UTI','Asiento Utilidades');");
+ await db.exec(await read('../supabase/migrations/20261210200000_payroll_role_scoped_journal_reversal.sql'));
 });
 after(()=>db.close());
 async function tx(t){await db.exec('reset role;begin');t.after(()=>db.exec('rollback;reset role'));}
@@ -138,4 +140,16 @@ test('catalog void: reason, confirmation date, active role, atomic reversal and 
  const net=(await db.query('select account_id,sum(debit-credit)::float8 net from journal_line where journal_id in($1,$2) group by account_id having sum(debit-credit)<>0',[id,reversal])).rows;assert.deepEqual(net,[]);const dates=(await db.query('select distinct posting_date::text as posting_day from gl_impact where transaction_id=(select transaction_id from journal where journal_id=$1)',[reversal])).rows;assert(dates.every(r=>r.posting_day==='2026-10-12'));
  await assume(1,2);await denied('select void_journal_from_catalog($1,$2,$3)',[id,'Motivo de prueba completo','2026-10-12'],'P0001');
  await denied('select void_journal_from_catalog($1,$2,$3)',[reversal,'Motivo de prueba completo','2026-10-12'],'P0001');
+});
+
+
+test('payroll role: only NOM, LIQ, UTI; active-role scope enforced through both reversal APIs',async t=>{
+ await tx(t);await assume();const general=await create();const ids=[];
+ for(const abbreviation of ['ASI_NOM','ASI_LIQ','ASI_UTI']){await assume();const id=await create();await db.exec('reset role');await db.query('update journal set journal_type=(select name from transaction_types where abbreviation=$1) where journal_id=$2',[abbreviation,id]);ids.push(id);}
+ await assume(1,50);const types=(await db.query('select journal_reversal_allowed_types() types')).rows[0].types;assert.equal(types.length,3);assert(!types.includes('Asiento de Diario General'));
+ await denied('select reverse_journal_entry($1)',[general]);await denied('select void_journal_from_catalog($1,$2,$3)',[general,'Motivo de prueba completo','2026-10-10']);
+ for(const id of ids){const reversal=(await db.query('select void_journal_from_catalog($1,$2,$3) id',[id,'Anulacion permitida del rol de nominas','2026-10-10'])).rows[0].id;assert(reversal);}
+ await db.exec("reset role;update roles set role_name='Nominas renombrado' where role_id=50");await assume(1,50);await denied('select reverse_journal_entry($1)',[general]);
+ await assume(1,2);assert((await db.query('select reverse_journal_entry($1) id',[general])).rows[0].id);
+ await assume(1,3);assert.deepEqual((await db.query('select journal_reversal_allowed_types() types')).rows[0].types,[]);
 });
