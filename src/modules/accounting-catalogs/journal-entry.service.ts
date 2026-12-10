@@ -51,4 +51,12 @@ export async function reverseManualJournal(authorization:string,journalId:number
  return (await call(authorization,'reverse_journal_entry',{target_journal_id:journalId})).journalId;
 }
 
+export async function voidJournalFromCatalog(authorization:string,journalId:number,payload:Record<string,unknown>){
+ await assertJournalAccess(authorization,'edit');
+ formJournalId(journalId);
+ const reason=String(payload.reason??'').trim(),date=String(payload.date??'');
+ if(payload.acknowledged!==true||reason.length<10||reason.length>1000||!/^\d{4}-\d{2}-\d{2}$/.test(date))throw Object.assign(Error('Confirme la anulación, indique una fecha y escriba un motivo de entre 10 y 1000 caracteres.'),{status:400});
+ return{journalId:Number(await readJournalRpc(authorization,'void_journal_from_catalog',{p_journal_id:journalId,p_reason:reason,p_date:date}))};
+}
+
 export async function journalViewDetail(authorization:string,journalId:number){await assertJournalAccess(authorization,'view');formJournalId(journalId);try{return await readJournalRpc(authorization,'journal_view_detail',{p_journal_id:journalId});}catch(error){if([401,403].includes(Number((error as {status?:number}).status)))throw error;throw Object.assign(new Error('No fue posible cargar el asiento solicitado. Intente nuevamente.'),{status:503});}}

@@ -14,7 +14,7 @@
   <link rel="modulepreload" href="/subsidiary-approvers.js">
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/styles.css">
-<link rel="stylesheet" href="/invoice-void-dialog.css?v=20261204-three-supports">
+<link rel="stylesheet" href="/invoice-void-dialog.css?v=20261210-journal-void">
   <link rel="stylesheet" href="/turnstile-login.css">
   <link rel="stylesheet" href="/login-refresh.css">
   <link rel="stylesheet" href="/login-position.css">
@@ -549,14 +549,15 @@
 <a v-if="canCurrentAction('edit')&&activeCatalog.slug==='debit-notes'" class="icon-action edit" :href="'/sales-note-entry.html?kind=DEBIT&id='+row.dn_id"><span>✎</span><b>Editar</b></a>
 <a v-if="canCurrentAction('edit')&&activeCatalog.slug==='invoices'&&!row.voided_at" class="icon-action edit" :href="'/sales-invoice-entry.html?id='+row.invoice_id"><span>✎</span><b>Editar</b></a>
 <button v-if="canCurrentAction('edit')&&activeCatalog.slug==='supplier-invoices'" type="button" class="icon-action edit" title="Editar factura" aria-label="Editar factura de proveedor" @click="openRecordForm(row)"><span>✎</span><b>Editar</b></button>
-<button v-if="canCurrentAction('edit')&&((!activeCatalog.localeCatalog&&!activeCatalog.globalConfiguration&&!activeCatalog.statusMaster&&!activeCatalog.transactionTypeCatalog&&!activeCatalog.sequenceCatalog&&!activeCatalog.coreDictionary&&!activeCatalog.rateCatalog&&!activeCatalog.securityMaster&&!activeCatalog.taxCatalog&&!activeCatalog.entityMaster&&!activeCatalog.organizationMaster)||row._actions?.canEdit===true)&&activeCatalog.allowEdit !== false && (!activeCatalog.inventoryMaster || row._master_editable !== false) && !['invoices','supplier-invoices','credit-notes','debit-notes','supplier-credit-notes','supplier-debit-notes'].includes(activeCatalog.slug)" class="icon-action edit" title="Editar" aria-label="Editar registro" @click="openRecordForm(row)">
+<button v-if="canCurrentAction('edit')&&(activeCatalog.slug!=='journals'||row.status!=='ANULADO')&&((!activeCatalog.localeCatalog&&!activeCatalog.globalConfiguration&&!activeCatalog.statusMaster&&!activeCatalog.transactionTypeCatalog&&!activeCatalog.sequenceCatalog&&!activeCatalog.coreDictionary&&!activeCatalog.rateCatalog&&!activeCatalog.securityMaster&&!activeCatalog.taxCatalog&&!activeCatalog.entityMaster&&!activeCatalog.organizationMaster)||row._actions?.canEdit===true)&&activeCatalog.allowEdit !== false && (!activeCatalog.inventoryMaster || row._master_editable !== false) && !['invoices','supplier-invoices','credit-notes','debit-notes','supplier-credit-notes','supplier-debit-notes'].includes(activeCatalog.slug)" class="icon-action edit" title="Editar" aria-label="Editar registro" @click="openRecordForm(row)">
 <span>✎</span>
 <b>Editar</b>
 </button>
 <a v-if="electronicFiscalUrl(row[activeCatalog.primaryKey])" class="icon-action view" :href="electronicFiscalUrl(row[activeCatalog.primaryKey])"><b>Ficha fiscal CR</b></a>
 <button v-if="activeCatalog.allowAudit !== false" class="icon-action view" title="Ver quién creó o modificó este registro" @click="openRecordAudit(row)"><b>Autoría</b></button>
+<button v-if="canVoidJournal(row)" class="icon-action delete" type="button" :disabled="tableLoading" :data-journal-void="row.journal_id" @click="openJournalVoid(row)"><b>Anular diario</b></button>
 <button v-if="activeCatalog.slug==='invoices'&amp;&amp;canCurrentAction('edit')&amp;&amp;!row.voided_at" class="icon-action delete" type="button" :disabled="tableLoading" :data-invoice-void="row.invoice_id" @click="voidSalesInvoice(row)"><b>Anular</b></button>
-<button v-if="activeCatalog.slug!=='invoices'&&canCurrentAction('delete')&&((!activeCatalog.localeCatalog&&!activeCatalog.globalConfiguration&&!activeCatalog.statusMaster&&!activeCatalog.transactionTypeCatalog&&!activeCatalog.sequenceCatalog&&!activeCatalog.coreDictionary&&!activeCatalog.rateCatalog&&!activeCatalog.securityMaster&&!activeCatalog.taxCatalog&&!activeCatalog.entityMaster&&!activeCatalog.organizationMaster)||row._actions?.canDelete===true)&&activeCatalog.allowDelete !== false" class="icon-action delete" :title="['sessions','devices'].includes(activeCatalog.slug) ? 'Revocar' : 'Eliminar'" @click="requestDelete(row)">
+<button v-if="!['invoices','journals'].includes(activeCatalog.slug)&&canCurrentAction('delete')&&((!activeCatalog.localeCatalog&&!activeCatalog.globalConfiguration&&!activeCatalog.statusMaster&&!activeCatalog.transactionTypeCatalog&&!activeCatalog.sequenceCatalog&&!activeCatalog.coreDictionary&&!activeCatalog.rateCatalog&&!activeCatalog.securityMaster&&!activeCatalog.taxCatalog&&!activeCatalog.entityMaster&&!activeCatalog.organizationMaster)||row._actions?.canDelete===true)&&activeCatalog.allowDelete !== false" class="icon-action delete" :title="['sessions','devices'].includes(activeCatalog.slug) ? 'Revocar' : 'Eliminar'" @click="requestDelete(row)">
 <span>⌫</span>
 <b>{{ ['sessions','devices'].includes(activeCatalog.slug) ? 'Revocar' : 'Eliminar' }}</b>
 </button>
@@ -913,6 +914,19 @@
 </div>
       </section>
     </div>
+    <dialog id="journalVoidDialog" class="invoice-void-dialog" aria-labelledby="journalVoidTitle" @cancel.prevent="closeJournalVoid">
+      <form v-if="journalVoidDialog.row" @submit.prevent="confirmJournalVoid">
+        <header class="invoice-void-heading"><div><span class="invoice-void-eyebrow">ASIENTOS CONTABLES</span><h2 id="journalVoidTitle">Anular diario</h2><p>Revise el diario y explique el motivo de anulación.</p></div><button type="button" class="invoice-void-close" :disabled="journalVoidDialog.busy" @click="closeJournalVoid" aria-label="Cerrar">×</button></header>
+        <div class="invoice-void-body">
+          <dl class="invoice-void-summary"><div><dt>Diario</dt><dd>{{ journalVoidDialog.row.journal_number }}</dd></div><div><dt>Fecha original</dt><dd>{{ String(journalVoidDialog.row.journal_date).slice(0,10) }}</dd></div><div><dt>Débito / Crédito</dt><dd>{{ displayValue({key:'total_debit'},journalVoidDialog.row.total_debit) }} / {{ displayValue({key:'total_credit'},journalVoidDialog.row.total_credit) }}</dd></div></dl>
+          <div class="invoice-void-notice"><strong>Se conserva el diario original y se genera su reversión.</strong><p>El original quedará ANULADO. Solo se permiten diarios manuales contabilizados, con permiso de reversión y período habilitado. Los documentos automáticos se anulan desde su proceso de origen.</p></div>
+          <label for="journalVoidDate">Fecha de anulación</label><input id="journalVoidDate" class="journal-void-date" type="date" v-model="journalVoidDialog.date" required :disabled="journalVoidDialog.busy"><p class="invoice-void-reason-help">Debe pertenecer al período original del diario. Se propone la fecha original para conservar la correspondencia contable.</p>
+          <label class="invoice-void-reason-label" for="journalVoidReason">Motivo de anulación <span>Obligatorio</span></label><textarea id="journalVoidReason" v-model="journalVoidDialog.reason" rows="4" minlength="10" maxlength="1000" required :disabled="journalVoidDialog.busy" placeholder="Explique el motivo de la anulación."></textarea><p class="invoice-void-reason-help">Entre 10 y 1000 caracteres. Se conserva en el diario original, la reversión y su historial.</p>
+          <label class="invoice-void-acknowledgement"><span class="invoice-void-switch"><input type="checkbox" role="switch" v-model="journalVoidDialog.acknowledged" :disabled="journalVoidDialog.busy"><span class="invoice-void-switch-track" aria-hidden="true"></span></span><span>Confirmo la anulación del diario y la generación de su asiento de reversión.</span></label>
+          <p v-if="journalVoidDialog.error" class="invoice-void-error" role="alert">{{ journalVoidDialog.error }}</p><p v-if="journalVoidDialog.busy" role="status">Validando el período y procesando la anulación…</p>
+        </div><footer class="invoice-void-actions"><button type="button" class="invoice-void-cancel" :disabled="journalVoidDialog.busy" @click="closeJournalVoid">Cancelar</button><button type="submit" class="invoice-void-submit" :disabled="journalVoidDialog.busy||!journalVoidDialog.acknowledged||journalVoidDialog.reason.trim().length&lt;10">{{ journalVoidDialog.busy?'Anulando…':'Anular diario' }}</button></footer>
+      </form>
+    </dialog>
     <dialog id="invoiceVoidDialog" class="invoice-void-dialog" aria-labelledby="invoiceVoidTitle" aria-describedby="invoiceVoidDescription" @cancel.prevent="closeInvoiceVoidDialog">
       <form v-if="invoiceVoidDialog.row" @submit.prevent="confirmInvoiceVoid">
         <header class="invoice-void-heading">
@@ -951,7 +965,7 @@
 </div>
 <script defer src="/gentia-brand.js?v=20260929"></script>
 <script type="module" src="/i18n.js?v=20261107-auto-template-rates"></script>
-<script type="module" src="/app.js?v=20261210-journal-period-labels">
+<script type="module" src="/app.js?v=20261210-journal-void">
 </script>
 <script src="/approval-notifications.js?v=20261101-c04-approval-inbox"></script></body>
 </html>

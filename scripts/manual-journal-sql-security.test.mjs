@@ -14,6 +14,8 @@ before(async()=>{
  await db.exec('alter table cost_centers add column is_inactive boolean default false;alter table employees add column is_active boolean default true');
  await loadLegacyJournalFunctions(db);
  await db.exec('begin');await db.exec(await read('../supabase/migrations/20261031022533_secure_manual_journals.sql'));await db.exec('commit');
+ await db.exec('alter table journal add column if not exists is_opening_balance boolean default false,add column if not exists is_year_end_closing boolean default false,add column if not exists fx_revaluation_run_id bigint,add column if not exists asset_proposal_internal boolean default false;alter table fiscal_periods add column if not exists start_date date;update fiscal_periods set start_date=date_trunc(\'month\',end_date)::date;');
+ await db.exec(await read('../supabase/migrations/20261210190000_void_journal_from_catalog.sql'));
 });
 after(()=>db.close());
 async function tx(t){await db.exec('reset role;begin');t.after(()=>db.exec('rollback;reset role'));}
@@ -118,4 +120,22 @@ test('reversion requiere permiso tecnico del rol activo, subsidiaria seleccionad
  assert.ok(reversed);assert.equal((await db.query('select status from journal where journal_id=$1',[id])).rows[0].status,'ANULADO');
  const sums=(await db.query('select sum(debit)::float8 debit,sum(credit)::float8 credit from journal_line where journal_id=$1',[reversed])).rows[0];assert.deepEqual(sums,{debit:100,credit:100});
  await denied('select reverse_journal_entry($1)',[id],'55000');
+});
+
+
+test('catalog void: reason, confirmation date, active role, atomic reversal and original history',async t=>{
+ await tx(t);await assume();const id=await create();
+ await denied('select void_journal_from_catalog($1,$2,$3)',[id,'Motivo de prueba completo','2026-10-10']);
+ await assume(1,2);
+ await denied('select void_journal_from_catalog($1,$2,$3)',[id,'corto','2026-10-10'],'P0001');
+ await denied('select void_journal_from_catalog($1,$2,$3)',[id,'Motivo de prueba completo','2026-11-01'],'P0001');
+ await assume(1,2,2);await denied('select void_journal_from_catalog($1,$2,$3)',[id,'Motivo de prueba completo','2026-10-10']);
+ await db.exec('reset role;update fiscal_periods set gl_closed=true where fiscal_period_id=10');await assume(1,2);await denied('select void_journal_from_catalog($1,$2,$3)',[id,'Motivo de prueba completo','2026-10-12'],'P0001');await db.exec('reset role;update fiscal_periods set gl_closed=false where fiscal_period_id=10');
+ await db.query('update journal set is_opening_balance=true where journal_id=$1',[id]);await assume(1,2);await denied('select void_journal_from_catalog($1,$2,$3)',[id,'Motivo de prueba completo','2026-10-12'],'P0001');await db.exec('reset role');await db.query("update journal set is_opening_balance=false,journal_type='Factura de Venta' where journal_id=$1",[id]);await assume(1,2);await denied('select void_journal_from_catalog($1,$2,$3)',[id,'Motivo de prueba completo','2026-10-12'],'55000');await db.exec('reset role');await db.query("update journal set journal_type='Asiento de Diario General' where journal_id=$1",[id]);
+ await assume(1,2);const reversal=(await db.query('select void_journal_from_catalog($1,$2,$3) id',[id,'Motivo de prueba completo','2026-10-12'])).rows[0].id;
+ await db.exec('reset role');const source=(await db.query('select status,memo from journal where journal_id=$1',[id])).rows[0];assert.equal(source.status,'ANULADO');assert.match(source.memo,/Motivo de prueba completo/);
+ const r=(await db.query('select journal_date::text as posting_day,memo,reversed_from_journal_id,fiscal_period_id from journal where journal_id=$1',[reversal])).rows[0];assert.equal(r.posting_day,'2026-10-12');assert.equal(r.reversed_from_journal_id,id);assert.equal(r.fiscal_period_id,10);assert.match(r.memo,/Motivo de prueba completo/);
+ const net=(await db.query('select account_id,sum(debit-credit)::float8 net from journal_line where journal_id in($1,$2) group by account_id having sum(debit-credit)<>0',[id,reversal])).rows;assert.deepEqual(net,[]);const dates=(await db.query('select distinct posting_date::text as posting_day from gl_impact where transaction_id=(select transaction_id from journal where journal_id=$1)',[reversal])).rows;assert(dates.every(r=>r.posting_day==='2026-10-12'));
+ await assume(1,2);await denied('select void_journal_from_catalog($1,$2,$3)',[id,'Motivo de prueba completo','2026-10-12'],'P0001');
+ await denied('select void_journal_from_catalog($1,$2,$3)',[reversal,'Motivo de prueba completo','2026-10-12'],'P0001');
 });

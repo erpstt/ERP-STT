@@ -34,3 +34,5 @@
 .invoice-void-selected-file{display:flex;align-items:center;gap:10px;margin-top:12px;padding:10px;border-radius:7px;border:1px solid #bfe3d2;background:#f0faf5}.invoice-void-selected-file>div{min-width:0;flex:1}.invoice-void-selected-file strong{display:block;font-size:12px;overflow-wrap:anywhere}.invoice-void-selected-file small{display:block;font-size:11px;color:#526f62;margin-top:4px}.invoice-void-selected-file button{border:0;background:transparent;color:#a62824;font-size:11px;cursor:pointer;padding:5px;flex:none}
 @media(prefers-reduced-motion:reduce){.invoice-void-switch-track,.invoice-void-switch-track:after{transition:none}}
 .invoice-void-actions{position:sticky;bottom:0;z-index:2;box-shadow:0 -4px 12px #17335408}
+
+.journal-void-date{display:block;width:100%;min-height:42px;margin:8px 0;padding:10px 12px;border:1px solid #c8d6e6;border-radius:8px;font:inherit;color:#173354;background:white}

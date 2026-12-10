@@ -4,7 +4,7 @@ import {withholdingReportOptions,runWithholdingReport,exportWithholdingExcel} fr
 import {supplierInvoiceDelete} from './modules/purchasing-catalogs/supplier-invoice-delete.service.js';
 import {supplierPaymentRpc} from './modules/purchasing-catalogs/supplier-payment-security.service.js';
 import {runCustomerFeesReport} from './modules/reports/customer-fees-report.service.js';
-import {journalViewDetail} from './modules/accounting-catalogs/journal-entry.service.js';
+import {journalViewDetail,voidJournalFromCatalog} from './modules/accounting-catalogs/journal-entry.service.js';
 import {downloadDocumentSnapshot} from './modules/reports/document-snapshot-pdf.service.js';
 import {downloadCustomerFeesPdf} from './modules/sales-catalogs/customer-payment-fees-pdf.service.js';
 import {isFinancialReportRoute,requireReportAccess,reportForRoute,availableReports} from './modules/reports/report-access.service.js';
@@ -736,6 +736,8 @@ const server = createServer((request, response) => {
     const journalViewRoute=request.url?.match(/^\/api\/accounting\/journal-view\/(\d+)$/);if(request.method==='GET'&&journalViewRoute)return json(response,200,await journalViewDetail(request.headers.authorization!,Number(journalViewRoute[1])));
     const journalEntryUrl=new URL(request.url??'/','http://localhost');
     if(request.method==='GET'&&journalEntryUrl.pathname==='/api/accounting/journal-entry/options')return json(response,200,await journalEntryOptions(request.headers.authorization!,journalEntryUrl.searchParams.get('section')??'header',journalEntryUrl.searchParams.has('id')?Number(journalEntryUrl.searchParams.get('id')):null));
+    const journalVoidRoute=journalEntryUrl.pathname.match(/^\/api\/accounting\/journal-entry\/(\d+)\/void$/);
+    if(journalVoidRoute){if(request.method!=='POST')return error(response,405,'Metodo no permitido.');return json(response,201,await voidJournalFromCatalog(request.headers.authorization!,Number(journalVoidRoute[1]),await body(request) as Record<string,unknown>));}
     const journalEntryRead=journalEntryUrl.pathname.match(/^\/api\/accounting\/journal-entry\/(\d+)(\/supports)?$/);
     if(request.method==='GET'&&journalEntryRead)return json(response,200,await (journalEntryRead[2]?journalEntrySupports:journalEntryDetail)(request.headers.authorization!,Number(journalEntryRead[1])));
     if(request.method==='POST'&&request.url==='/api/accounting/journal-entry'){const authorization=request.headers.authorization!;return json(response,201,await createJournalEntry(authorization,await body(request)as Record<string,unknown>));}
