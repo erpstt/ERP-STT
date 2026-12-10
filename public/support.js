@@ -1,3 +1,4 @@
+import {createQualityReports} from './support-quality.js?v=20261210-quality-1';
 import {createSupportAcademy} from './support-academy.js?v=20261202-academy-all-roles-2';
 import {SupportDashboard} from './support-dashboard.js?v=20261130-support-dashboard-3';
 import {createAttachmentPicker} from './support-attachments.js?v=20261201-case-form-7';
@@ -18,6 +19,7 @@ document.querySelectorAll('dialog').forEach(dialog=>dialogObserver.observe(dialo
 window.addEventListener('pagehide',()=>{try{window.frameElement?.removeAttribute('data-gentia-dialog-open');}catch{}});
 window.addEventListener('pageshow',syncDialogLayer);
 const headers=()=>({Authorization:`Bearer ${localStorage.getItem('nexo_token')||sessionStorage.getItem('nexo_token')||''}`,'X-Device-Token':localStorage.getItem('nexo_device_token')||sessionStorage.getItem('nexo_device_token')||'','Content-Type':'application/json'});
+const qualityReports=createQualityReports({headers});
 async function api(action,payload={}){const response=await fetch(`/api/support/${action}`,{method:'POST',headers:headers(),body:JSON.stringify(payload)});let data;try{data=await response.json();}catch{throw Error('No fue posible procesar la respuesta del servidor.');}if(!response.ok)throw Error(data?.error?.message||data?.error||'No fue posible procesar la solicitud.');return data;}
 function message(text='',error=false){$('message').textContent=text;$('message').classList.toggle('error',error);}
 async function run(fn,target='message'){
@@ -27,7 +29,7 @@ async function run(fn,target='message'){
  finally{state.busy=false;document.body.removeAttribute('aria-busy');for(const[b,disabled]of buttons)if(b.isConnected)b.disabled=disabled;$('newCase').disabled=!state.options;updatePagination();updateReassign();}
 }
 function options(select,items,placeholder='Seleccione una opción'){select.innerHTML=`<option value="">${escape(placeholder)}</option>`+items.map(x=>`<option value="${escape(x.id)}">${escape(x.name)}${x.code?` (${escape(x.code)})`:''}</option>`).join('');}
-async function loadOptions(){state.options=await api('options');document.querySelector('[data-support-academy]').hidden=false;state.manage=state.options.permissions?.manage===true;document.querySelectorAll('[data-support-staff]').forEach(el=>el.hidden=!state.manage);$('supportAudience').textContent=state.manage?'Gestión de soporte':'Mi espacio de soporte';if(!state.manage&&state.tab!=='academy')state.tab='mine';dashboard.setTimezone(state.options.settings?.calendar?.timezone||'America/Costa_Rica');$('newCase').disabled=false;const selected=$('assigneeFilter').value;options($('assigneeFilter'),assignees(),'Todos los responsables');$('assigneeFilter').value=selected;if(state.manage){renderCatalogs();renderSettings();}}
+async function loadOptions(){state.options=await api('options');document.querySelector('[data-support-academy]').hidden=false;state.manage=state.options.permissions?.manage===true;document.querySelectorAll('[data-support-staff]').forEach(el=>el.hidden=!state.manage);$('supportAudience').textContent=state.manage?'Gestión de soporte':'Mi espacio de soporte';if(!state.manage&&state.tab!=='academy')state.tab='mine';dashboard.setTimezone(state.options.settings?.calendar?.timezone||'America/Costa_Rica');$('newCase').disabled=false;const selected=$('assigneeFilter').value;options($('assigneeFilter'),assignees(),'Todos los responsables');$('assigneeFilter').value=selected;if(state.manage){renderCatalogs();renderSettings();void qualityReports.load();}}
 function updatePagination(){if(!state.options)return;$('prev').disabled=state.busy||state.offset===0;$('next').disabled=state.busy||Number($('rows').dataset.count)<50;}
 async function loadCases(){
  const data=await api('list',{scope:state.tab,offset:state.offset,search:$('search').value,status:$('statusFilter').value,priority:$('priorityFilter').value,assignee_id:$('assigneeFilter').value||null});

@@ -1,3 +1,4 @@
+import {qualityWorkerCycle} from './support-quality.service.js';
 import {renderSupportEmail} from './support-email.js';
 export {renderSupportEmail} from './support-email.js';
 import {createHash} from 'node:crypto';
@@ -116,7 +117,9 @@ export function startSupportNotifications(){
  const port=Number(process.env.SMTP_PORT||587),transport=nodemailer.createTransport({host:process.env.SMTP_HOST,port,secure:port===465,requireTLS:port!==465,auth:process.env.SMTP_USER?{user:process.env.SMTP_USER,pass:process.env.SMTP_PASSWORD}:undefined,connectionTimeout:15000,greetingTimeout:15000,socketTimeout:45000,disableFileAccess:true,disableUrlAccess:true});
  let lastSchedule=0;
  startAdaptivePoller(async()=>{
-  if(Date.now()-lastSchedule>=60000){await rpc('support_schedule_reminders',{});lastSchedule=Date.now();}
+  const scheduleQuality=Date.now()-lastSchedule>=60000;
+  if(scheduleQuality){await rpc('support_schedule_reminders',{});lastSchedule=Date.now();}
+  try{await qualityWorkerCycle(scheduleQuality,m=>transport.sendMail(m));}catch{console.error('Soporte: no fue posible procesar el informe de calidad.');}
   const job=await rpc('support_email_claim',{}) as Job|null;if(!job)return false;
   await deliverSupportJob(job,m=>transport.sendMail(m),(status,message,error)=>rpc('support_email_finish',{p_id:job.id,p_lease:job.lease,p_status:status,p_message:message,p_error:error}));return true;
  },{idleMilliseconds:pollMilliseconds(process.env.NOTIFICATION_QUEUE_POLL_MS),onError:()=>console.error('Soporte: no fue posible completar el ciclo de avisos.')});

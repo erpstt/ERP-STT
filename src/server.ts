@@ -1,3 +1,4 @@
+import {supportQualityAction,supportQualityDownload} from './modules/support/support-quality.service.js';
 import {electronicInvoicing} from './modules/electronic-invoicing/facturaencr.service.js';
 import {withholdingReportOptions,runWithholdingReport,exportWithholdingExcel} from './modules/reports/withholding-report.service.js';
 import {supplierInvoiceDelete} from './modules/purchasing-catalogs/supplier-invoice-delete.service.js';
@@ -760,6 +761,8 @@ const server = createServer((request, response) => {
     if(request.method==='GET'&&request.url==='/api/purchasing/workflow/options')return json(response,200,await purchaseWorkflowOptions(request.headers.authorization!));
     if(request.method==='POST'&&request.url==='/api/purchasing/workflow/report')return json(response,200,await purchaseDocuments(request.headers.authorization!,await body(request)as Record<string,unknown>));
     if(request.method==='POST'&&request.url==='/api/purchasing/workflow')return json(response,201,await savePurchaseDocument(request.headers.authorization!,await body(request)as Record<string,unknown>));
+    const qualityRoute=accessUrl.pathname.match(/^\/api\/support\/quality\/(settings|save|send|pdf)$/);
+    if(qualityRoute){response.setHeader('Cache-Control','private, no-store');if(qualityRoute[1]==='pdf'&&request.method==='GET')return download(response,await supportQualityDownload(request.headers.authorization!,accessUrl.searchParams.get('month')??''));if(qualityRoute[1]!=='pdf'&&request.method==='POST')return json(response,200,await supportQualityAction(request.headers.authorization!,qualityRoute[1],await body(request) as Record<string,unknown>));return json(response,405,{error:'Método no permitido.'});}
     const supportRoute=accessUrl.pathname.match(/^\/api\/support\/(options|list|get|create|reply|catalog-save|catalog-delete|settings-save|reassign|dashboard|academy)$/);
     if(supportRoute&&request.method==='POST'){
       response.setHeader('Cache-Control','private, no-store');
