@@ -1,6 +1,6 @@
+import {customerMailRecipients} from './customer-mail-recipients.js';
 import {customerEmailWorker} from './customer-personal-email.js';
 import {statementReplyConnection} from './statement-replies.js';
-import {parseCustomerEmailRecipients} from '../../../public/customer-email-recipients.js';
 import {requireCustomerStatementAccess,requireStatementSettingsAccess,customerStatementCapabilities,statementRpc} from './statement-access.service.js';
 import {buildAccountStatementSnapshot} from '../../../public/account-statement-pdf-snapshot.js';
 import {statementToday,validStatementCutoff} from '../../../public/statement-cutoff.js';
@@ -62,14 +62,14 @@ export async function customerStatement(authorization:string,id:number,action:st
  return {...data,reception:{...statementReplyConnection(),mailbox:undefined,...replies.sync},transport:smtpStatus(),access:await customerStatementCapabilities(authorization)};
 }
 export async function deliverStatement(job:any,send:(message:any)=>Promise<any>,finish:(status:string,message:string|null,error:string|null)=>Promise<unknown>,pdf=statementPdf,archive?:(subject:string,body:string)=>Promise<unknown>){
- let message,attachment,recipients:string[];
- try{recipients=parseCustomerEmailRecipients(job.destinatario);if(!recipients.length)throw Error();message=renderStatementEmail(job.asunto_template,job.cuerpo_template,job.payload);}catch{await finish('ERROR',null,'No fue posible preparar el correo. Revise el destinatario y la plantilla del estado de cuenta.');return;}
+ let message,attachment,recipients:string[],cc:string[],expected:number;
+ try{({to:recipients,cc,total:expected}=customerMailRecipients(job.destinatario,job.payload));message=renderStatementEmail(job.asunto_template,job.cuerpo_template,job.payload);}catch{await finish('ERROR',null,'No fue posible preparar el correo. Revise el destinatario y la plantilla del estado de cuenta.');return;}
  try{attachment=await pdf(job.payload);}catch{await finish('ERROR',null,'No fue posible generar el PDF del estado de cuenta. Intente nuevamente; si el problema continúa, comuníquese con Soporte.');return;}
  let result;
- try{result=await send({from:process.env.SMTP_FROM,...(statementReplyConnection().enabled?{replyTo:statementReplyConnection().mailbox!}:{}),to:recipients.length===1?recipients[0]:recipients,...message,attachments:[{filename:attachment.fileName,content:Buffer.from(attachment.base64,'base64'),contentType:'application/pdf'}],disableFileAccess:true,disableUrlAccess:true});}
+ try{result=await send({from:process.env.SMTP_FROM,...(statementReplyConnection().enabled?{replyTo:statementReplyConnection().mailbox!}:{}),to:recipients.length===1?recipients[0]:recipients,...(cc.length?{cc:cc.length===1?cc[0]:cc}:{}),...message,attachments:[{filename:attachment.fileName,content:Buffer.from(attachment.base64,'base64'),contentType:'application/pdf'}],disableFileAccess:true,disableUrlAccess:true});}
  catch(cause){const e=cause as {responseCode?:number;command?:string};const rejected=!!e.responseCode||['CONN','AUTH','EHLO','HELO','STARTTLS','MAIL FROM','RCPT TO'].includes(e.command||'');await finish(rejected?'ERROR':'INCIERTO',null,rejected?'El servidor SMTP rechazó el envío.':'Resultado SMTP sin confirmar. Verifique el servidor antes de reenviar.');return;}
  if(result.accepted?.length&&archive){try{await archive(message.subject,message.text);}catch{console.error('Estados de cuenta: no fue posible conservar el contenido del envio.');}}
- await finish(result.accepted?.length===recipients.length?'ENVIADO':result.accepted?.length?'INCIERTO':'ERROR',result.messageId||null,result.accepted?.length===recipients.length?null:result.accepted?.length?'Env\u00edo parcial: verifique los destinatarios aceptados en el servidor antes de reenviar.':'El servidor no acept\u00f3 los destinatarios.');
+ await finish(result.accepted?.length===expected?'ENVIADO':result.accepted?.length?'INCIERTO':'ERROR',result.messageId||null,result.accepted?.length===expected?null:result.accepted?.length?'Env\u00edo parcial: verifique los destinatarios aceptados en el servidor antes de reenviar.':'El servidor no acept\u00f3 los destinatarios.');
 }
 export function startStatementNotifications(){
  if(!smtpStatus().enabled)return;
@@ -79,7 +79,7 @@ export function startStatementNotifications(){
  startAdaptivePoller(async()=>{
   if(Date.now()-lastSchedule>60000){await rpc('statement_schedule',{});lastSchedule=Date.now();}
   let personal=false;try{personal=await customerEmailWorker(m=>transport.sendMail(m));}catch{console.error('Correo de clientes: no fue posible procesar la cola.');}
-  const job=await rpc('statement_claim',{});if(!job)return personal;
+  const job=await rpc('customer_communication_claim',{p_kind:'ESTADO_CUENTA'});if(!job)return personal;
   await deliverStatement(job,m=>transport.sendMail(m),(status,message,error)=>rpc('payment_email_finish',{p_id:job.id,p_lease:job.lease,p_status:status,p_message:message,p_error:error}),statementPdf,(subject,body)=>rpc('statement_archive_sent_content',{p_id:job.id,p_subject:subject,p_body:body}));
   return true;
  },{idleMilliseconds,onError:()=>console.error('Estados de cuenta: no se pudo completar el ciclo de envío.')});

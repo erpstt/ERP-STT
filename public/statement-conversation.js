@@ -7,7 +7,7 @@ export function createStatementConversation({api,localDateTime}){
  async function open(id){
   const request=++version;content.replaceChildren();error.textContent='';content.append(text('p','Cargando la conversación…'));dialog.showModal();
   try{const result=await api('thread',{communicationId:id});if(request!==version)return;content.replaceChildren();const original=result.original;
-   const sent=card(original.subject||'Correo enviado',`Para: ${original.recipient} · ${original.sent_at?'Enviado':'Registrado'}: ${localDateTime(original.sent_at||original.created_at)}${original.cutoff?' · Corte: '+original.cutoff:''} · Estado: ${original.status}`,original.body);content.append(sent);
+   const sent=card(original.subject||'Correo enviado',`Para: ${original.recipient}${original.cc?' \u00b7 CC Cobros: '+original.cc:''} · ${original.sent_at?'Enviado':'Registrado'}: ${localDateTime(original.sent_at||original.created_at)}${original.cutoff?' · Corte: '+original.cutoff:''} · Estado: ${original.status}`,original.body);content.append(sent);
    for(const file of original.files??[]){
     const row=document.createElement('div');row.className='communication-file';sent.append(row);
     if(file.inline){const image=document.createElement('img');image.alt=file.name;image.className='communication-inline-image';row.append(image);

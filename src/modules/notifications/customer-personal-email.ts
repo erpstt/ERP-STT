@@ -1,5 +1,5 @@
+import {customerMailRecipients} from './customer-mail-recipients.js';
 import {validateNewJournalSupport} from '../../core/security/support-payload-validation.js';
-import {parseCustomerEmailRecipients} from '../../../public/customer-email-recipients.js';
 import {statementReplyConnection} from './statement-replies.js';
 import {rpc,smtpStatus} from './email-notification.service.js';
 import {requireCustomerStatementAccess,statementRpc} from './statement-access.service.js';
@@ -45,16 +45,16 @@ export async function customerEmailFile(auth:string,customer:number,input:Data){
 }
 const esc=(value:unknown)=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
 export async function deliverCustomerEmail(job:Data,send:(message:Data)=>Promise<{accepted?:unknown[];messageId?:string}>,finish:(status:string,message:string|null,error:string|null)=>Promise<unknown>){
- let recipients:string[],files:CustomerEmailFile[],subject:string,body:string;
- try{recipients=parseCustomerEmailRecipients(job.destinatario);if(!recipients.length)throw Error();files=validateCustomerEmailFiles(job.files);const payload=job.payload as Data;subject=String(payload.sent_subject??'').trim();body=String(payload.sent_body??'').trim();if(subject.length<3||subject.length>200||/[\r\n\x00]/.test(subject)||body.length<2||body.length>20000)throw Error();}catch{await finish('ERROR',null,'No fue posible preparar el correo. Revise el destinatario, mensaje y archivos.');return;}
+ let recipients:string[],cc:string[],expected:number,files:CustomerEmailFile[],subject:string,body:string;
+ try{({to:recipients,cc,total:expected}=customerMailRecipients(job.destinatario,job.payload as Data));files=validateCustomerEmailFiles(job.files);const payload=job.payload as Data;subject=String(payload.sent_subject??'').trim();body=String(payload.sent_body??'').trim();if(subject.length<3||subject.length>200||/[\r\n\x00]/.test(subject)||body.length<2||body.length>20000)throw Error();}catch{await finish('ERROR',null,'No fue posible preparar el correo. Revise el destinatario, mensaje y archivos.');return;}
  const attachments=files.map((file,index)=>({filename:file.name,content:Buffer.from(file.data.slice(file.data.indexOf(',')+1),'base64'),contentType:file.mime,contentDisposition:file.inline?'inline':'attachment',...(file.inline?{cid:`customer-${job.id}-${index}@gentia.local`}:{})}));
  const images=files.map((file,index)=>file.inline?`<p><img src="cid:customer-${esc(job.id)}-${index}@gentia.local" alt="${esc(file.name)}" style="max-width:100%;height:auto;border-radius:8px"></p>`:'').join('');
  const html=`<!doctype html><html><body style="margin:0;background:#f1f5f9;font-family:Arial,sans-serif;color:#173e67"><main style="max-width:680px;margin:24px auto;background:white;border:1px solid #dbe5f0;border-radius:12px;padding:28px"><p style="color:#527496;font-weight:bold;letter-spacing:2px">GENTIA</p><h1 style="font-size:23px">${esc(subject)}</h1><div style="white-space:pre-wrap;line-height:1.8">${esc(body)}</div>${images}</main></body></html>`;
- let result;try{result=await send({from:process.env.SMTP_FROM,...(statementReplyConnection().enabled?{replyTo:statementReplyConnection().mailbox!}:{}),to:recipients.length===1?recipients[0]:recipients,subject,text:body,html,attachments,disableFileAccess:true,disableUrlAccess:true});}
+ let result;try{result=await send({from:process.env.SMTP_FROM,...(statementReplyConnection().enabled?{replyTo:statementReplyConnection().mailbox!}:{}),to:recipients.length===1?recipients[0]:recipients,...(cc.length?{cc:cc.length===1?cc[0]:cc}:{}),subject,text:body,html,attachments,disableFileAccess:true,disableUrlAccess:true});}
  catch(cause){const error=cause as{responseCode?:number;command?:string};const rejected=!!error.responseCode||['CONN','AUTH','EHLO','HELO','STARTTLS','MAIL FROM','RCPT TO'].includes(error.command??'');await finish(rejected?'ERROR':'INCIERTO',null,rejected?'El servidor rechazó el correo.':'No se pudo confirmar la entrega. Revise Gmail antes de reenviar.');return;}
- await finish(result.accepted?.length===recipients.length?'ENVIADO':result.accepted?.length?'INCIERTO':'ERROR',result.messageId??null,result.accepted?.length===recipients.length?null:'No se confirmó la entrega a todos los destinatarios. Revise Gmail antes de reenviar.');
+ await finish(result.accepted?.length===expected?'ENVIADO':result.accepted?.length?'INCIERTO':'ERROR',result.messageId??null,result.accepted?.length===expected?null:'No se confirmó la entrega a todos los destinatarios. Revise Gmail antes de reenviar.');
 }
 export async function customerEmailWorker(send:(message:Data)=>Promise<{accepted?:unknown[];messageId?:string}>){
- const job=await rpc('customer_email_claim',{}) as Data|null;if(!job)return false;
+ const job=await rpc('customer_communication_claim',{p_kind:'CORREO_CLIENTE'}) as Data|null;if(!job)return false;
  await deliverCustomerEmail(job,send,(status,message,error)=>rpc('payment_email_finish',{p_id:job.id,p_lease:job.lease,p_status:status,p_message:message,p_error:error}));return true;
 }

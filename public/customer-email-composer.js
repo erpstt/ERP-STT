@@ -30,5 +30,5 @@ export function createCustomerEmailComposer({api,onQueued}){
   catch(cause){error(cause.message||'No se pudo confirmar el envío. Consulte el historial antes de reintentar.');}
   finally{busy=false;dialog.querySelectorAll('input,textarea,button').forEach(el=>el.disabled=false);$('customerEmailSubmit').textContent='Enviar correo';renderFiles();}
  };
- return{open(options){if(busy||!options?.allowed)return;context=options;$('customerEmailRecipient').textContent=options.email;$('customerEmailCustomer').textContent=options.name;error('');renderFiles();dialog.showModal();$('customerEmailSubject').focus();}};
+ return{open(options){if(busy||!options?.allowed)return;context=options;$('customerEmailRecipient').textContent=options.email;$('customerEmailCc').textContent=options.cc?'CC Cobros: '+options.cc:'';$('customerEmailCc').hidden=!options.cc;$('customerEmailCustomer').textContent=options.name;error('');renderFiles();dialog.showModal();$('customerEmailSubject').focus();}};
 }
