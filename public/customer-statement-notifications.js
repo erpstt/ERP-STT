@@ -1,5 +1,5 @@
-import {createCustomerEmailComposer} from './customer-email-composer.js?v=20261210-collections-cc-1';
-import {createStatementConversation} from './statement-conversation.js?v=20261210-collections-cc-1';
+import {createCustomerEmailComposer} from './customer-email-composer.js?v=20261210-reply-images-1';
+import {createStatementConversation} from './statement-conversation.js?v=20261210-reply-images-1';
 import {statementToday,validStatementCutoff} from './statement-cutoff.js?v=20261202-local-cutoff';
 const $=id=>document.getElementById(id),params=new URLSearchParams(location.search),rawId=params.get('id');
 // Validate the customer identity before reading credentials or requesting data.

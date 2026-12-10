@@ -17,7 +17,13 @@ export function createStatementConversation({api,localDateTime}){
    content.append(text('h3',`Respuestas recibidas (${result.replies.length})`,'communication-replies-title'));
    if(!result.replies.length)content.append(text('p','Todavía no hay respuestas vinculadas a este envío. La recepción se actualiza automáticamente desde Gmail.','communication-meta'));
    for(const reply of result.replies){const entry=card(reply.subject||'Respuesta del cliente',`${reply.sender_name?reply.sender_name+' · ':''}${reply.sender} · Recibido: ${localDateTime(reply.received_at)}`,reply.body,true);
-    if(reply.attachments?.length){entry.append(text('p','Adjuntos del correo (consúltelos en Gmail): '+reply.attachments.map(file=>file.name).join(', '),'communication-meta'));}
+    const otherFiles=[];
+    for(const file of reply.attachments??[]){
+     if(typeof file.data==='string'&&file.data.length<=2800000&&/^data:image\/(png|jpeg|gif|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(file.data)){
+      const figure=document.createElement('figure'),image=document.createElement('img');image.src=file.data;image.alt=file.name||'Imagen de la respuesta';image.className='communication-inline-image';image.loading='lazy';figure.append(image,text('figcaption',file.name,'communication-meta'));entry.append(figure);
+     }else otherFiles.push(file.name);
+    }
+    if(otherFiles.length)entry.append(text('p','Otros adjuntos (consúltelos en Gmail): '+otherFiles.join(', '),'communication-meta'));
     content.append(entry);
    }
   }catch(cause){if(request===version){content.replaceChildren();error.textContent=cause.message||'No fue posible cargar la conversación.';}}

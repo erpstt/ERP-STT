@@ -4,6 +4,11 @@ import {rpc} from './email-notification.service.js';
 import {startAdaptivePoller} from '../../core/runtime/adaptive-poller.js';
 
 const MAX_SOURCE=5*1024*1024;
+// Keep raster images only. Never render incoming email HTML or load remote images.
+function replyImage(content:Buffer,mime:string){
+ const starts=(bytes:number[])=>bytes.every((value,index)=>content[index]===value);
+ return mime==='image/png'?starts([137,80,78,71,13,10,26,10]):mime==='image/jpeg'?starts([255,216,255]):mime==='image/gif'?['GIF87a','GIF89a'].includes(content.toString('ascii',0,6)):mime==='image/webp'?content.toString('ascii',0,4)==='RIFF'&&content.toString('ascii',8,12)==='WEBP':false;
+}
 export function statementReplyConnection(env:NodeJS.ProcessEnv=process.env){
  const mailbox=String(env.SMTP_USER??'').trim().toLowerCase();
  const configured=String(env.SMTP_HOST??'').toLowerCase()==='smtp.gmail.com'&&/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(mailbox)&&!!env.SMTP_PASSWORD;
@@ -21,10 +26,17 @@ export async function parseStatementReply(source:Buffer,receivedAt:Date|string,m
  if(parsed.headers.get('auto-submitted')&&String(parsed.headers.get('auto-submitted')).toLowerCase()!=='no')return null;
  const refs=replyReferences(parsed.inReplyTo,parsed.references);if(!refs.length||!parsed.messageId||!/^<[^<>\s\x00-\x1f\x7f]{1,998}>$/.test(parsed.messageId))return null;
  const received=new Date(receivedAt);if(!Number.isFinite(received.getTime()))return null;
+ let imageBytes=0;
+ const attachments=parsed.attachments.slice(0,30).map(a=>{
+  const mime=String(a.contentType??'').toLowerCase().slice(0,100);
+  const image=!oversize&&a.size<=2*1024*1024&&imageBytes+a.size<=3*1024*1024&&replyImage(a.content,mime);
+  if(image)imageBytes+=a.size;
+  return{name:clean(a.filename??'Adjunto').slice(0,500),mime,size:a.size,...(image?{data:`data:${mime};base64,${a.content.toString('base64')}`}:{})};
+ });
  const content=oversize?'Respuesta recibida. El mensaje supera 5 MB; consulte su contenido completo y adjuntos en Gmail.':clean(parsed.text??'Sin contenido de texto disponible.');
  return{message_id:parsed.messageId,sender,sender_name:clean(from[0].name).slice(0,300),subject:clean(parsed.subject).slice(0,500),references:refs,
  sent_at:parsed.date&&Number.isFinite(parsed.date.getTime())?parsed.date.toISOString():null,received_at:received.toISOString(),body:content.length>99000?content.slice(0,99000)+'\n[Contenido recortado. Consulte el mensaje completo en Gmail.]':content,
- attachments:parsed.attachments.slice(0,30).map(a=>({name:clean(a.filename??'Adjunto').slice(0,500),mime:String(a.contentType??'').slice(0,100),size:a.size})),oversize};
+ attachments,oversize};
 }
 type Target={id:string;message_id:string};
 type Claim={lease:string;targets:Target[]};
