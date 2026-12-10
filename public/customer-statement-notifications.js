@@ -1,3 +1,4 @@
+import {createStatementConversation} from './statement-conversation.js?v=20261210-gmail-replies-1';
 import {statementToday,validStatementCutoff} from './statement-cutoff.js?v=20261202-local-cutoff';
 const $=id=>document.getElementById(id),params=new URLSearchParams(location.search),rawId=params.get('id');
 // Validate the customer identity before reading credentials or requesting data.
@@ -14,6 +15,7 @@ async function api(action,body={}){
  let r;try{r=await fetch(`/api/entities/customers/${encodeURIComponent(id)}/statement/${action}`,{method:'POST',headers:{Authorization:`Bearer ${localStorage.getItem('nexo_token')||sessionStorage.getItem('nexo_token')}`,'X-Device-Token':localStorage.getItem('nexo_device_token')||sessionStorage.getItem('nexo_device_token')||'','Content-Type':'application/json'},body:JSON.stringify({cutoff:$('cutoff').value,subsidiaryId:params.get('subsidiaryId'),...body}),...(globalThis.AbortSignal?.timeout?{signal:AbortSignal.timeout(30000)}:{})});}catch{throw Error('No fue posible conectar con el servidor. Intente nuevamente.');}
  const d=await r.json();if(!r.ok)throw Object.assign(Error(d?.error?.message||'No fue posible procesar el estado de cuenta.'),{status:r.status});return d;
 }
+createStatementConversation({api,localDateTime});
 function message(text,kind='info'){$('message').textContent=text;$('message').dataset.kind=kind;}
 function deliveryFeedback(record){
  const recipient=record.destinatario||tracked?.recipient||data?.statement?.email||'el correo registrado del cliente';
@@ -38,7 +40,9 @@ async function load(){
  $('transport').textContent=data.transport.enabled?'Correo disponible. Los envíos manuales utilizan la plantilla «Envío de Estado de Cuenta» de esta filial o, si aún no está personalizada, el formato estándar de Configuración.':'Envío desactivado: pendiente de configurar el SMTP y el remitente. Puede descargar el PDF y consultar el historial.';
  if(tracked){const current=history.find(item=>item.id===tracked.id);if(current){tracked={...tracked,...current};}deliveryFeedback(tracked);}
  $('pdf').disabled=data.access?.canDownload!==true;$('compose').disabled=data.access?.canSend!==true||!data.transport.enabled||Number(s.saldo_total)<=0||!!(tracked?.id&&pending(tracked.estado));
- $('history').innerHTML=history.map(l=>`<tr><td>${esc(localDateTime(l.created_at))}</td><td>${esc(l.fecha_corte)}</td><td>${esc(l.destinatario)}</td><td><span class="delivery-badge" data-status="${Object.hasOwn(statusNames,l.estado)?l.estado:'UNKNOWN'}">${esc(statusNames[l.estado]||l.estado)}</span></td><td>${esc(l.enviado_at?localDateTime(l.enviado_at):l.ultimo_error|| (pending(l.estado)?'En proceso; se actualizará automáticamente.':''))}</td></tr>`).join('')||'<tr><td colspan="5">No hay comunicaciones registradas.</td></tr>';
+ $('history').innerHTML=history.map(l=>`<tr><td>${esc(localDateTime(l.created_at))}</td><td>${esc(l.fecha_corte)}</td><td>${esc(l.destinatario)}</td><td><span class="delivery-badge" data-status="${Object.hasOwn(statusNames,l.estado)?l.estado:'UNKNOWN'}">${esc(statusNames[l.estado]||l.estado)}</span></td><td>${esc(l.enviado_at?localDateTime(l.enviado_at):l.ultimo_error|| (pending(l.estado)?'En proceso; se actualizará automáticamente.':''))}</td><td><button type="button" data-communication="${esc(l.id)}" class="communication-open">${Number(l.reply_count)>0?'Ver respuestas ('+esc(l.reply_count)+')':'Ver envío'}</button>${l.last_reply_at?`<small class="communication-last-reply">Última respuesta: ${esc(localDateTime(l.last_reply_at))}</small>`:''}</td></tr>`).join('')||'<tr><td colspan="6">No hay comunicaciones registradas.</td></tr>';
+ const reception=data.reception;const sync=$('replySync');sync.textContent=!reception?'':!reception.configured?'La recepción de respuestas requiere acceso IMAP a la cuenta Gmail que envía los estados.':!reception.enabled?'La recepción de respuestas está desactivada.':reception.error?reception.error:reception.last_success?'Recepción de Gmail activa. Última sincronización: '+localDateTime(reception.last_success):'Recepción de Gmail preparada; pendiente de la primera sincronización.';
+ if(reception?.enabled)poll=setTimeout(()=>load().catch(error=>message(error.message,'error')),60000);
  if(data.transport.enabled&&(pending(tracked?.estado)||history.some(l=>pending(l.estado))))poll=setTimeout(()=>load().catch(error=>message(error.message,'error')),3000);
 }
 if(id===null){

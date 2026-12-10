@@ -1,3 +1,4 @@
+import {statementReplyConnection} from './statement-replies.js';
 import {parseCustomerEmailRecipients} from '../../../public/customer-email-recipients.js';
 import {requireCustomerStatementAccess,requireStatementSettingsAccess,customerStatementCapabilities,statementRpc} from './statement-access.service.js';
 import {buildAccountStatementSnapshot} from '../../../public/account-statement-pdf-snapshot.js';
@@ -52,17 +53,21 @@ export async function customerStatement(authorization:string,id:number,action:st
   if(!smtpStatus().enabled)throw Error('El envío SMTP todavía no está activado en el servidor.');
   return statementRpc(authorization,'statement_send',{p_customer:id,p_cutoff:cutoff,p_note:String(payload.note||''),p_request:payload.requestId,p_sid:payload.subsidiaryId||null});
  }
+ if(action==='thread'){const communication=String(payload.communicationId??'');if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(communication))throw Object.assign(Error('Seleccione una comunicacion valida.'),{status:400});const thread=await statementRpc(authorization,'statement_communication_thread',{p_customer:id,p_communication:communication,p_sid:payload.subsidiaryId||null});const original=thread.original;const rendered=original.payload.sent_subject&&original.payload.sent_body?{subject:original.payload.sent_subject,text:original.payload.sent_body}:renderStatementEmail(original.subject_template,original.body_template,original.payload);return{original:{...original,subject:original.payload.sent_subject||rendered.subject,body:original.payload.sent_body||rendered.text,payload:undefined,subject_template:undefined,body_template:undefined},replies:thread.replies};}
  const data=await statementRpc(authorization,'statement_customer',{p_customer:id,p_cutoff:cutoff,p_sid:payload.subsidiaryId||null});
  if(action==='pdf')return statementPdf(data.statement);
- return {...data,transport:smtpStatus(),access:await customerStatementCapabilities(authorization)};
+ let replies:any={counts:[],sync:null};try{replies=await statementRpc(authorization,'statement_reply_history',{p_customer:id,p_sid:payload.subsidiaryId||null});}catch{/* Delivery history stays available if reply synchronization is temporarily unavailable. */}
+ const counts=new Map((replies.counts??[]).map((r:any)=>[r.communication_id,r]));data.history=(data.history??[]).map((row:any)=>({...row,reply_count:(counts.get(row.id)as any)?.total??0,last_reply_at:(counts.get(row.id)as any)?.latest??null}));
+ return {...data,reception:{...statementReplyConnection(),mailbox:undefined,...replies.sync},transport:smtpStatus(),access:await customerStatementCapabilities(authorization)};
 }
-export async function deliverStatement(job:any,send:(message:any)=>Promise<any>,finish:(status:string,message:string|null,error:string|null)=>Promise<unknown>,pdf=statementPdf){
+export async function deliverStatement(job:any,send:(message:any)=>Promise<any>,finish:(status:string,message:string|null,error:string|null)=>Promise<unknown>,pdf=statementPdf,archive?:(subject:string,body:string)=>Promise<unknown>){
  let message,attachment,recipients:string[];
  try{recipients=parseCustomerEmailRecipients(job.destinatario);if(!recipients.length)throw Error();message=renderStatementEmail(job.asunto_template,job.cuerpo_template,job.payload);}catch{await finish('ERROR',null,'No fue posible preparar el correo. Revise el destinatario y la plantilla del estado de cuenta.');return;}
  try{attachment=await pdf(job.payload);}catch{await finish('ERROR',null,'No fue posible generar el PDF del estado de cuenta. Intente nuevamente; si el problema continúa, comuníquese con Soporte.');return;}
  let result;
- try{result=await send({from:process.env.SMTP_FROM,to:recipients.length===1?recipients[0]:recipients,...message,attachments:[{filename:attachment.fileName,content:Buffer.from(attachment.base64,'base64'),contentType:'application/pdf'}],disableFileAccess:true,disableUrlAccess:true});}
+ try{result=await send({from:process.env.SMTP_FROM,...(statementReplyConnection().enabled?{replyTo:statementReplyConnection().mailbox!}:{}),to:recipients.length===1?recipients[0]:recipients,...message,attachments:[{filename:attachment.fileName,content:Buffer.from(attachment.base64,'base64'),contentType:'application/pdf'}],disableFileAccess:true,disableUrlAccess:true});}
  catch(cause){const e=cause as {responseCode?:number;command?:string};const rejected=!!e.responseCode||['CONN','AUTH','EHLO','HELO','STARTTLS','MAIL FROM','RCPT TO'].includes(e.command||'');await finish(rejected?'ERROR':'INCIERTO',null,rejected?'El servidor SMTP rechazó el envío.':'Resultado SMTP sin confirmar. Verifique el servidor antes de reenviar.');return;}
+ if(result.accepted?.length&&archive){try{await archive(message.subject,message.text);}catch{console.error('Estados de cuenta: no fue posible conservar el contenido del envio.');}}
  await finish(result.accepted?.length===recipients.length?'ENVIADO':result.accepted?.length?'INCIERTO':'ERROR',result.messageId||null,result.accepted?.length===recipients.length?null:result.accepted?.length?'Env\u00edo parcial: verifique los destinatarios aceptados en el servidor antes de reenviar.':'El servidor no acept\u00f3 los destinatarios.');
 }
 export function startStatementNotifications(){
@@ -73,7 +78,7 @@ export function startStatementNotifications(){
  startAdaptivePoller(async()=>{
   if(Date.now()-lastSchedule>60000){await rpc('statement_schedule',{});lastSchedule=Date.now();}
   const job=await rpc('statement_claim',{});if(!job)return false;
-  await deliverStatement(job,m=>transport.sendMail(m),(status,message,error)=>rpc('payment_email_finish',{p_id:job.id,p_lease:job.lease,p_status:status,p_message:message,p_error:error}));
+  await deliverStatement(job,m=>transport.sendMail(m),(status,message,error)=>rpc('payment_email_finish',{p_id:job.id,p_lease:job.lease,p_status:status,p_message:message,p_error:error}),statementPdf,(subject,body)=>rpc('statement_archive_sent_content',{p_id:job.id,p_subject:subject,p_body:body}));
   return true;
  },{idleMilliseconds,onError:()=>console.error('Estados de cuenta: no se pudo completar el ciclo de envío.')});
 }

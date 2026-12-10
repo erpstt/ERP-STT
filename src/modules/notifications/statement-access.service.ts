@@ -3,7 +3,7 @@ import {fetchSupabase,getSupabaseConfig} from '../../core/database/supabase.clie
 
 export async function requireCustomerStatementAccess(auth:string,action:string){
  if(!/^Bearer\s+\S+$/i.test(auth||''))throw Object.assign(Error('Debe iniciar sesión.'),{status:401});
- if(!['get','pdf','send'].includes(action))throw Object.assign(Error('Acción de estado de cuenta inválida.'),{status:400});
+ if(!['get','pdf','send','thread'].includes(action))throw Object.assign(Error('Acción de estado de cuenta inválida.'),{status:400});
  await assertRoleAccess(auth,'reports:accounting-reports','view');
  await assertRoleAccess(auth,'entities:customers','view');
  if(action==='send')await assertRoleAccess(auth,'entities:customers','edit');

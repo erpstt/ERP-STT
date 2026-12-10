@@ -1,3 +1,4 @@
+import {startStatementReplySync} from './modules/notifications/statement-replies.js';
 import {supportQualityAction,supportQualityDownload} from './modules/support/support-quality.service.js';
 import {electronicInvoicing} from './modules/electronic-invoicing/facturaencr.service.js';
 import {withholdingReportOptions,runWithholdingReport,exportWithholdingExcel} from './modules/reports/withholding-report.service.js';
@@ -807,7 +808,7 @@ const server = createServer((request, response) => {
       const canEdit=roleAccess.isAdmin||roleAccess.grants.some(grant=>grant.resourceKey===resourceKey&&grant.canView===true&&grant.canEdit===true);
       return json(response,200,{...(result as Record<string,unknown>),canEdit});
     }
-    const statementRoute=request.url?.match(/^\/api\/entities\/customers\/(\d+)\/statement\/(get|send|pdf)$/);
+    const statementRoute=request.url?.match(/^\/api\/entities\/customers\/(\d+)\/statement\/(get|send|pdf|thread)$/);
     if(statementRoute&&request.method==='POST')return json(response,200,await customerStatement(request.headers.authorization!,Number(statementRoute[1]),statementRoute[2],await body(request)as Record<string,unknown>));
     const paymentNotificationRoute=request.url?.match(/^\/api\/purchasing\/supplier-payments\/(\d+)\/notifications\/(history|resend)$/);
     if(paymentNotificationRoute&&request.method==='POST')return json(response,200,await paymentNotifications(request.headers.authorization!,Number(paymentNotificationRoute[1]),paymentNotificationRoute[2],await body(request)as Record<string,unknown>));
@@ -1022,6 +1023,6 @@ const server = createServer((request, response) => {
 server.listen(Number(process.env.PORT ?? 3000), '0.0.0.0', () => {
   console.log(`GENTIA ERP disponible en el puerto ${process.env.PORT ?? 3000}`);
   if(process.env.DISABLE_BACKGROUND_JOBS==='true')return;
-  startEmailNotifications();startExpenseApprovalNotifications();startPaymentRequestApprovedNotifications();startPaymentRequestApprovalReminderNotifications();startStatementNotifications();startScheduledReports();startTaxCalendarNotifications();startSupportNotifications();
+  startEmailNotifications();startExpenseApprovalNotifications();startPaymentRequestApprovedNotifications();startPaymentRequestApprovalReminderNotifications();startStatementNotifications();startStatementReplySync();startScheduledReports();startTaxCalendarNotifications();startSupportNotifications();
   iniciarProgramacionTipoCambioRD();iniciarProgramacionTipoCambioCR();iniciarProgramacionTipoCambioGT();iniciarProgramacionTipoCambioJM();iniciarProgramacionTipoCambioCO();iniciarProgramacionTipoCambioAR();iniciarProgramacionTipoCambioNI();iniciarProgramacionTipoCambioPE();
 });

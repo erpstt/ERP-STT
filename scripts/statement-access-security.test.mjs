@@ -46,6 +46,6 @@ test('statement reads and sends preserve user JWT/company and sanitize SQL denia
   const data=await customerStatement(auth,1,'get',{cutoff:'2026-10-31',subsidiaryId:2});assert.equal(data.access.canSend,edit);
   if(edit)await customerStatement(auth,1,'send',{cutoff:'2026-10-31',subsidiaryId:2,requestId:'00000000-0000-4000-8000-000000000001',note:'Synthetic'});
  }
- assert.equal(calls.length,3);for(const c of calls){assert.equal(new Headers(c.headers).get('apikey'),'synthetic-public');assert.match(new Headers(c.headers).get('Authorization'),/^Bearer synthetic-/);assert.equal(JSON.parse(c.body).p_sid,2);assert.match(c.url,/statement_(customer|send)$/);}
+ assert.equal(calls.length,5);for(const c of calls){assert.equal(new Headers(c.headers).get('apikey'),'synthetic-public');assert.match(new Headers(c.headers).get('Authorization'),/^Bearer synthetic-/);assert.equal(JSON.parse(c.body).p_sid,2);assert.match(c.url,/statement_(customer|send|reply_history)$/);}
  denied=true;await assert.rejects(customerStatement('Bearer synthetic-true',1,'get',{cutoff:'2026-10-31'}),e=>e.status===403&&!e.message.includes('PRIVATE_SQL_DETAIL'));
 });
