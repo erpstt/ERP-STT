@@ -2,7 +2,7 @@ import PDFDocument from 'pdfkit';
 import {fileURLToPath} from 'node:url';
 
 type Row=Record<string,unknown>;
-export type QualityReport={example?:boolean;month:string;cutoff:string;timezone:string;summary:Row;backlog:Row;areas:Row[];categories:Row[];priorities:Row[];owners:Row[];attention:Row[];attention_count:number};
+export type QualityReport={example?:boolean;month:string;cutoff:string;timezone:string;summary:Row;backlog:Row;areas:Row[];categories:Row[];priorities:Row[];owners:Row[];requesters?:Row[];attention:Row[];attention_count:number};
 const number=(value:unknown)=>Number(value??0).toLocaleString('es-CR',{maximumFractionDigits:2});
 const hours=(value:unknown)=>value===null||value===undefined?'Sin datos':`${number(value)} h`;
 const labels:Record<string,string>={ALTA:'Alta',MEDIA:'Media',BAJA:'Baja',NUEVO:'Nuevo',EN_PROCESO:'En proceso',ESPERANDO_USUARIO:'Esperando al usuario',RESUELTO:'Resuelto'};
@@ -51,11 +51,13 @@ export async function supportQualityPdf(report:QualityReport):Promise<Buffer>{
  table(['Área','Casos','Pendientes','Participación'],report.areas.map(r=>[r.name,number(r.total),number(r.pending),Number(s.total)>0?`${number(100*Number(r.total)/Number(s.total))}%`:'0%']),[49,14,18,19]);
  section('03  Casos por categoría','Agrupa los casos creados en el mes por su categoría de origen. Permite identificar los motivos que generan más solicitudes y los que conservan trabajo pendiente.');
  table(['Categoría','Casos','Pendientes'],report.categories.map(r=>[r.name,number(r.total),number(r.pending)]),[62,18,20]);
- section('04  Prioridad y primera respuesta','Compara volumen y atención por prioridad para los casos del mes. La muestra indica cuántos casos tienen primera respuesta; Sin datos significa que no existe una medición disponible.');
+ section('04  Casos ingresados por persona','Cantidad de casos creados durante el mes por cada solicitante. La persona que registra el caso puede ser distinta del responsable de atenderlo. La participación usa el total de casos del mes como base; solo se muestran personas con casos registrados en el período.');
+ table(['Persona solicitante','Casos ingresados','Participación'],(report.requesters??[]).map(r=>[r.name,number(r.total),Number(s.total)>0?`${number(100*Number(r.total)/Number(s.total))}%`:'0%']),[55,24,21]);
+ section('05  Prioridad y primera respuesta','Compara volumen y atención por prioridad para los casos del mes. La muestra indica cuántos casos tienen primera respuesta; Sin datos significa que no existe una medición disponible.');
  table(['Prioridad','Casos','Pendientes','Respuesta media','Muestra'],report.priorities.map(r=>[labels[String(r.priority)]??r.priority,number(r.total),number(r.pending),hours(r.average_response_hours),number(r.response_count)]),[22,14,18,28,18]);
- section('05  Carga por responsable','Carga según el responsable actual al corte. Casos del mes cuenta las solicitudes recibidas en el período. Pendientes, Alta y Vencidos incluyen también casos de meses anteriores; no representan un indicador de productividad individual.');
+ section('06  Carga por responsable','Carga según el responsable actual al corte. Casos del mes cuenta las solicitudes recibidas en el período. Pendientes, Alta y Vencidos incluyen también casos de meses anteriores; no representan un indicador de productividad individual.');
  table(['Responsable','Del mes','Pendientes','Alta','Vencidos'],report.owners.map(r=>[r.name,number(r.monthly),number(r.pending),number(r.high),number(r.overdue)]),[44,14,16,12,14]);
- section('06  Casos que requieren atención',`${number(report.attention_count)} casos pendientes requieren revisión: plazo vencido, prioridad alta o falta de primera respuesta. Incluye meses anteriores. Se muestran hasta 100, priorizando vencidos y mayor antigüedad. “Sin primera respuesta” es seguimiento preventivo y no implica por sí solo incumplimiento.`);
+ section('07  Casos que requieren atención',`${number(report.attention_count)} casos pendientes requieren revisión: plazo vencido, prioridad alta o falta de primera respuesta. Incluye meses anteriores. Se muestran hasta 100, priorizando vencidos y mayor antigüedad. “Sin primera respuesta” es seguimiento preventivo y no implica por sí solo incumplimiento.`);
  for(const r of report.attention){
   const detail=`${String(r.subject)}\n${String(r.reason)} · ${labels[String(r.priority)]??r.priority} · ${labels[String(r.status)]??r.status}\nResponsable: ${String(r.owner_name)} · Área: ${String(r.area_name)}`;
   doc.font('Body').fontSize(9);const h=doc.heightOfString(detail,{width:width-24,lineGap:3})+45;ensure(h+10);doc.roundedRect(42,y,width,h,5).fill(light);text(r.number,54,y+10,width-24,10,true,teal);text(detail,54,y+31,width-24,9,false,gray);y+=h+10;
