@@ -1942,16 +1942,16 @@ export function render(_ctx, _cache) {
                                     ])
                                   ]),
                                   _createElementVNode("label", null, [
-                                    _cache[198] || (_cache[198] = _createElementVNode("span", null, "N?mero de asiento", -1 /* CACHED */)),
+                                    _cache[198] || (_cache[198] = _createElementVNode("span", null, "Número de asiento", -1 /* CACHED */)),
                                     _withDirectives(_createElementVNode("input", {
                                       "onUpdate:modelValue": _cache[40] || (_cache[40] = $event => ((_ctx.journalFilters.journal_number) = $event)),
-                                      placeholder: "N?mero completo o parcial",
+                                      placeholder: "Número completo o parcial",
                                       disabled: _ctx.tableLoading
                                     }, null, 8 /* PROPS */, _hoisted_150), [
                                       [_vModelText, _ctx.journalFilters.journal_number]
                                     ])
                                   ]),
-                                  (_openBlock(), _createElementBlock(_Fragment, null, _renderList([{key:'journal_type',label:'Tipo de asiento'},{key:'currency_id',label:'Moneda'},{key:'fiscal_period_id',label:'Per?odo fiscal'}], (filter) => {
+                                  (_openBlock(), _createElementBlock(_Fragment, null, _renderList([{key:'journal_type',label:'Tipo de asiento'},{key:'currency_id',label:'Moneda'},{key:'fiscal_period_id',label:'Período fiscal'},{key:'cost_center_id',label:'Centro de costos'},{key:'department_id',label:'Departamento'}], (filter) => {
                                     return _createElementVNode("label", {
                                       key: filter.key
                                     }, [
@@ -1976,7 +1976,7 @@ export function render(_ctx, _cache) {
                                     type: "button",
                                     class: "button-link",
                                     disabled: _ctx.tableLoading,
-                                    onClick: _cache[41] || (_cache[41] = $event => {_ctx.journalFilters={from:'',to:'',journal_type:'',currency_id:'',fiscal_period_id:'',journal_number:''};_ctx.search=''})
+                                    onClick: _cache[41] || (_cache[41] = $event => {_ctx.journalFilters={from:'',to:'',journal_type:'',currency_id:'',fiscal_period_id:'',journal_number:'',cost_center_id:'',department_id:''};_ctx.search=''})
                                   }, "Limpiar filtros", 8 /* PROPS */, _hoisted_153),
                                   (_ctx.journalFilters.from && _ctx.journalFilters.to && _ctx.journalFilters.from>_ctx.journalFilters.to)
                                     ? (_openBlock(), _createElementBlock("p", _hoisted_154, "La fecha desde debe ser anterior o igual a la fecha hasta."))
