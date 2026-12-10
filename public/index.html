@@ -15,6 +15,7 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/styles.css">
 <link rel="stylesheet" href="/invoice-void-dialog.css?v=20261210-journal-void">
+<link rel="stylesheet" href="/journal-void-dialog.css?v=20261210-redesign-1">
   <link rel="stylesheet" href="/turnstile-login.css">
   <link rel="stylesheet" href="/login-refresh.css">
   <link rel="stylesheet" href="/login-position.css">
@@ -914,15 +915,15 @@
 </div>
       </section>
     </div>
-    <dialog id="journalVoidDialog" class="invoice-void-dialog" aria-labelledby="journalVoidTitle" @cancel.prevent="closeJournalVoid">
+    <dialog id="journalVoidDialog" class="invoice-void-dialog journal-void-dialog" aria-labelledby="journalVoidTitle" @cancel.prevent="closeJournalVoid">
       <form v-if="journalVoidDialog.row" @submit.prevent="confirmJournalVoid">
-        <header class="invoice-void-heading"><div><span class="invoice-void-eyebrow">ASIENTOS CONTABLES</span><h2 id="journalVoidTitle">Anular diario</h2><p>Revise el diario y explique el motivo de anulación.</p></div><button type="button" class="invoice-void-close" :disabled="journalVoidDialog.busy" @click="closeJournalVoid" aria-label="Cerrar">×</button></header>
+        <header class="invoice-void-heading"><span class="journal-void-symbol" aria-hidden="true">↶</span><div><span class="invoice-void-eyebrow">CONTABILIDAD · ANULACIÓN</span><h2 id="journalVoidTitle">Anular diario</h2><p>Revise los datos antes de confirmar la reversión.</p></div><button type="button" class="invoice-void-close" :disabled="journalVoidDialog.busy" @click="closeJournalVoid" aria-label="Cerrar">×</button></header>
         <div class="invoice-void-body">
-          <dl class="invoice-void-summary"><div><dt>Diario</dt><dd>{{ journalVoidDialog.row.journal_number }}</dd></div><div><dt>Fecha original</dt><dd>{{ String(journalVoidDialog.row.journal_date).slice(0,10) }}</dd></div><div><dt>Débito / Crédito</dt><dd>{{ displayValue({key:'total_debit'},journalVoidDialog.row.total_debit) }} / {{ displayValue({key:'total_credit'},journalVoidDialog.row.total_credit) }}</dd></div></dl>
-          <div class="invoice-void-notice"><strong>Se conserva el diario original y se genera su reversión.</strong><p>El original quedará ANULADO. Solo se permiten diarios manuales contabilizados, con permiso de reversión y período habilitado. Los documentos automáticos se anulan desde su proceso de origen.</p></div>
-          <label for="journalVoidDate">Fecha de anulación</label><input id="journalVoidDate" class="journal-void-date" type="date" v-model="journalVoidDialog.date" required :disabled="journalVoidDialog.busy"><p class="invoice-void-reason-help">Debe pertenecer al período original del diario. Se propone la fecha original para conservar la correspondencia contable.</p>
-          <label class="invoice-void-reason-label" for="journalVoidReason">Motivo de anulación <span>Obligatorio</span></label><textarea id="journalVoidReason" v-model="journalVoidDialog.reason" rows="4" minlength="10" maxlength="1000" required :disabled="journalVoidDialog.busy" placeholder="Explique el motivo de la anulación."></textarea><p class="invoice-void-reason-help">Entre 10 y 1000 caracteres. Se conserva en el diario original, la reversión y su historial.</p>
-          <label class="invoice-void-acknowledgement"><span class="invoice-void-switch"><input type="checkbox" role="switch" v-model="journalVoidDialog.acknowledged" :disabled="journalVoidDialog.busy"><span class="invoice-void-switch-track" aria-hidden="true"></span></span><span>Confirmo la anulación del diario y la generación de su asiento de reversión.</span></label>
+          <dl class="invoice-void-summary"><div class="journal-void-number"><dt>Diario seleccionado</dt><dd>{{ journalVoidDialog.row.journal_number }}</dd></div><div class="journal-void-original"><dt>Fecha original</dt><dd>{{ String(journalVoidDialog.row.journal_date).slice(0,10) }}</dd></div><div class="journal-void-amount"><dt>Total débito</dt><dd>{{ displayValue({key:'total_debit'},journalVoidDialog.row.total_debit) }}</dd></div><div class="journal-void-amount"><dt>Total crédito</dt><dd>{{ displayValue({key:'total_credit'},journalVoidDialog.row.total_credit) }}</dd></div></dl>
+          <div class="invoice-void-notice"><span class="journal-void-notice-icon" aria-hidden="true">i</span><div><strong>El original se conserva como ANULADO.</strong><p>Se generará un asiento de reversión. Se validarán sus permisos y que el período esté abierto.</p></div></div>
+          <div class="journal-void-field"><label for="journalVoidDate">Fecha de anulación</label><input id="journalVoidDate" class="journal-void-date" type="date" v-model="journalVoidDialog.date" required :disabled="journalVoidDialog.busy" aria-describedby="journalVoidDateHelp"><p id="journalVoidDateHelp" class="invoice-void-reason-help">Debe estar dentro del período original. Puede conservar la fecha propuesta.</p></div>
+          <div class="journal-void-field"><label class="invoice-void-reason-label" for="journalVoidReason">Motivo de anulación <span>Obligatorio</span></label><textarea id="journalVoidReason" v-model="journalVoidDialog.reason" rows="3" minlength="10" maxlength="1000" required :disabled="journalVoidDialog.busy" aria-describedby="journalVoidReasonHelp" placeholder="Ej.: diario registrado por duplicado o con datos incorrectos."></textarea><div id="journalVoidReasonHelp" class="invoice-void-reason-help"><span>El motivo se guardará en el historial. Mínimo 10 caracteres.</span><span>{{ journalVoidDialog.reason.trim().length }} / 1000</span></div></div>
+          <label class="invoice-void-acknowledgement" :class="{'is-confirmed':journalVoidDialog.acknowledged}"><span class="invoice-void-switch"><input type="checkbox" role="switch" v-model="journalVoidDialog.acknowledged" :disabled="journalVoidDialog.busy"><span class="invoice-void-switch-track" aria-hidden="true"></span></span><span><strong>Confirmo la anulación del diario</strong><small>Entiendo que se creará un asiento de reversión.</small></span></label>
           <p v-if="journalVoidDialog.error" class="invoice-void-error" role="alert">{{ journalVoidDialog.error }}</p><p v-if="journalVoidDialog.busy" role="status">Validando el período y procesando la anulación…</p>
         </div><footer class="invoice-void-actions"><button type="button" class="invoice-void-cancel" :disabled="journalVoidDialog.busy" @click="closeJournalVoid">Cancelar</button><button type="submit" class="invoice-void-submit" :disabled="journalVoidDialog.busy||!journalVoidDialog.acknowledged||journalVoidDialog.reason.trim().length&lt;10">{{ journalVoidDialog.busy?'Anulando…':'Anular diario' }}</button></footer>
       </form>
@@ -965,7 +966,7 @@
 </div>
 <script defer src="/gentia-brand.js?v=20260929"></script>
 <script type="module" src="/i18n.js?v=20261107-auto-template-rates"></script>
-<script type="module" src="/app.js?v=20261210-journal-void">
+<script type="module" src="/app.js?v=20261210-journal-void-redesign">
 </script>
 <script src="/approval-notifications.js?v=20261101-c04-approval-inbox"></script></body>
 </html>

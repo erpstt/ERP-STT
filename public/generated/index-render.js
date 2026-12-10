@@ -916,51 +916,60 @@ const _hoisted_431 = { class: "invoice-void-heading" }
 const _hoisted_432 = ["disabled"]
 const _hoisted_433 = { class: "invoice-void-body" }
 const _hoisted_434 = { class: "invoice-void-summary" }
-const _hoisted_435 = ["disabled"]
-const _hoisted_436 = ["disabled"]
-const _hoisted_437 = { class: "invoice-void-acknowledgement" }
-const _hoisted_438 = { class: "invoice-void-switch" }
-const _hoisted_439 = ["disabled"]
-const _hoisted_440 = {
+const _hoisted_435 = { class: "journal-void-number" }
+const _hoisted_436 = { class: "journal-void-original" }
+const _hoisted_437 = { class: "journal-void-amount" }
+const _hoisted_438 = { class: "journal-void-amount" }
+const _hoisted_439 = { class: "journal-void-field" }
+const _hoisted_440 = ["disabled"]
+const _hoisted_441 = { class: "journal-void-field" }
+const _hoisted_442 = ["disabled"]
+const _hoisted_443 = {
+  id: "journalVoidReasonHelp",
+  class: "invoice-void-reason-help"
+}
+const _hoisted_444 = { class: "invoice-void-switch" }
+const _hoisted_445 = ["disabled"]
+const _hoisted_446 = {
   key: 0,
   class: "invoice-void-error",
   role: "alert"
 }
-const _hoisted_441 = {
+const _hoisted_447 = {
   key: 1,
   role: "status"
 }
-const _hoisted_442 = { class: "invoice-void-actions" }
-const _hoisted_443 = ["disabled"]
-const _hoisted_444 = ["disabled"]
-const _hoisted_445 = { class: "invoice-void-heading" }
-const _hoisted_446 = ["disabled"]
-const _hoisted_447 = { class: "invoice-void-body" }
-const _hoisted_448 = { class: "invoice-void-summary" }
-const _hoisted_449 = { class: "invoice-void-customer" }
-const _hoisted_450 = ["disabled", "aria-invalid"]
-const _hoisted_451 = {
+const _hoisted_448 = { class: "invoice-void-actions" }
+const _hoisted_449 = ["disabled"]
+const _hoisted_450 = ["disabled"]
+const _hoisted_451 = { class: "invoice-void-heading" }
+const _hoisted_452 = ["disabled"]
+const _hoisted_453 = { class: "invoice-void-body" }
+const _hoisted_454 = { class: "invoice-void-summary" }
+const _hoisted_455 = { class: "invoice-void-customer" }
+const _hoisted_456 = ["disabled", "aria-invalid"]
+const _hoisted_457 = {
   id: "invoiceVoidReasonHelp",
   class: "invoice-void-reason-help"
 }
-const _hoisted_452 = {
+const _hoisted_458 = {
   class: "invoice-void-attachment",
   "aria-labelledby": "invoiceVoidAttachmentTitle"
 }
-const _hoisted_453 = { class: "invoice-void-file-picker" }
-const _hoisted_454 = ["disabled"]
-const _hoisted_455 = ["disabled", "onClick"]
-const _hoisted_456 = { class: "invoice-void-acknowledgement" }
-const _hoisted_457 = { class: "invoice-void-switch" }
-const _hoisted_458 = ["disabled"]
-const _hoisted_459 = {
+const _hoisted_459 = { class: "invoice-void-file-picker" }
+const _hoisted_460 = ["disabled"]
+const _hoisted_461 = ["disabled", "onClick"]
+const _hoisted_462 = { class: "invoice-void-acknowledgement" }
+const _hoisted_463 = { class: "invoice-void-switch" }
+const _hoisted_464 = ["disabled"]
+const _hoisted_465 = {
   key: 0,
   class: "invoice-void-progress",
   role: "status"
 }
-const _hoisted_460 = { class: "invoice-void-actions" }
-const _hoisted_461 = ["disabled"]
-const _hoisted_462 = ["disabled"]
+const _hoisted_466 = { class: "invoice-void-actions" }
+const _hoisted_467 = ["disabled"]
+const _hoisted_468 = ["disabled"]
 
 export function render(_ctx, _cache) {
   return (!_ctx.sessionReady)
@@ -4045,7 +4054,7 @@ export function render(_ctx, _cache) {
                 : _createCommentVNode("v-if", true),
             _createElementVNode("dialog", {
               id: "journalVoidDialog",
-              class: "invoice-void-dialog",
+              class: "invoice-void-dialog journal-void-dialog",
               "aria-labelledby": "journalVoidTitle",
               onCancel: _cache[119] || (_cache[119] = _withModifiers((...args) => (_ctx.closeJournalVoid && _ctx.closeJournalVoid(...args)), ["prevent"]))
             }, [
@@ -4055,10 +4064,14 @@ export function render(_ctx, _cache) {
                     onSubmit: _cache[118] || (_cache[118] = _withModifiers((...args) => (_ctx.confirmJournalVoid && _ctx.confirmJournalVoid(...args)), ["prevent"]))
                   }, [
                     _createElementVNode("header", _hoisted_431, [
-                      _cache[292] || (_cache[292] = _createElementVNode("div", null, [
-                        _createElementVNode("span", { class: "invoice-void-eyebrow" }, "ASIENTOS CONTABLES"),
+                      _cache[292] || (_cache[292] = _createElementVNode("span", {
+                        class: "journal-void-symbol",
+                        "aria-hidden": "true"
+                      }, "↶", -1 /* CACHED */)),
+                      _cache[293] || (_cache[293] = _createElementVNode("div", null, [
+                        _createElementVNode("span", { class: "invoice-void-eyebrow" }, "CONTABILIDAD · ANULACIÓN"),
                         _createElementVNode("h2", { id: "journalVoidTitle" }, "Anular diario"),
-                        _createElementVNode("p", null, "Revise el diario y explique el motivo de anulación.")
+                        _createElementVNode("p", null, "Revise los datos antes de confirmar la reversión.")
                       ], -1 /* CACHED */)),
                       _createElementVNode("button", {
                         type: "button",
@@ -4070,91 +4083,118 @@ export function render(_ctx, _cache) {
                     ]),
                     _createElementVNode("div", _hoisted_433, [
                       _createElementVNode("dl", _hoisted_434, [
-                        _createElementVNode("div", null, [
-                          _cache[293] || (_cache[293] = _createElementVNode("dt", null, "Diario", -1 /* CACHED */)),
+                        _createElementVNode("div", _hoisted_435, [
+                          _cache[294] || (_cache[294] = _createElementVNode("dt", null, "Diario seleccionado", -1 /* CACHED */)),
                           _createElementVNode("dd", null, _toDisplayString(_ctx.journalVoidDialog.row.journal_number), 1 /* TEXT */)
                         ]),
-                        _createElementVNode("div", null, [
-                          _cache[294] || (_cache[294] = _createElementVNode("dt", null, "Fecha original", -1 /* CACHED */)),
+                        _createElementVNode("div", _hoisted_436, [
+                          _cache[295] || (_cache[295] = _createElementVNode("dt", null, "Fecha original", -1 /* CACHED */)),
                           _createElementVNode("dd", null, _toDisplayString(String(_ctx.journalVoidDialog.row.journal_date).slice(0,10)), 1 /* TEXT */)
                         ]),
-                        _createElementVNode("div", null, [
-                          _cache[295] || (_cache[295] = _createElementVNode("dt", null, "Débito / Crédito", -1 /* CACHED */)),
-                          _createElementVNode("dd", null, _toDisplayString(_ctx.displayValue({key:'total_debit'},_ctx.journalVoidDialog.row.total_debit)) + " / " + _toDisplayString(_ctx.displayValue({key:'total_credit'},_ctx.journalVoidDialog.row.total_credit)), 1 /* TEXT */)
+                        _createElementVNode("div", _hoisted_437, [
+                          _cache[296] || (_cache[296] = _createElementVNode("dt", null, "Total débito", -1 /* CACHED */)),
+                          _createElementVNode("dd", null, _toDisplayString(_ctx.displayValue({key:'total_debit'},_ctx.journalVoidDialog.row.total_debit)), 1 /* TEXT */)
+                        ]),
+                        _createElementVNode("div", _hoisted_438, [
+                          _cache[297] || (_cache[297] = _createElementVNode("dt", null, "Total crédito", -1 /* CACHED */)),
+                          _createElementVNode("dd", null, _toDisplayString(_ctx.displayValue({key:'total_credit'},_ctx.journalVoidDialog.row.total_credit)), 1 /* TEXT */)
                         ])
                       ]),
-                      _cache[298] || (_cache[298] = _createElementVNode("div", { class: "invoice-void-notice" }, [
-                        _createElementVNode("strong", null, "Se conserva el diario original y se genera su reversión."),
-                        _createElementVNode("p", null, "El original quedará ANULADO. Solo se permiten diarios manuales contabilizados, con permiso de reversión y período habilitado. Los documentos automáticos se anulan desde su proceso de origen.")
+                      _cache[304] || (_cache[304] = _createElementVNode("div", { class: "invoice-void-notice" }, [
+                        _createElementVNode("span", {
+                          class: "journal-void-notice-icon",
+                          "aria-hidden": "true"
+                        }, "i"),
+                        _createElementVNode("div", null, [
+                          _createElementVNode("strong", null, "El original se conserva como ANULADO."),
+                          _createElementVNode("p", null, "Se generará un asiento de reversión. Se validarán sus permisos y que el período esté abierto.")
+                        ])
                       ], -1 /* CACHED */)),
-                      _cache[299] || (_cache[299] = _createElementVNode("label", { for: "journalVoidDate" }, "Fecha de anulación", -1 /* CACHED */)),
-                      _withDirectives(_createElementVNode("input", {
-                        id: "journalVoidDate",
-                        class: "journal-void-date",
-                        type: "date",
-                        "onUpdate:modelValue": _cache[114] || (_cache[114] = $event => ((_ctx.journalVoidDialog.date) = $event)),
-                        required: "",
-                        disabled: _ctx.journalVoidDialog.busy
-                      }, null, 8 /* PROPS */, _hoisted_435), [
-                        [_vModelText, _ctx.journalVoidDialog.date]
+                      _createElementVNode("div", _hoisted_439, [
+                        _cache[298] || (_cache[298] = _createElementVNode("label", { for: "journalVoidDate" }, "Fecha de anulación", -1 /* CACHED */)),
+                        _withDirectives(_createElementVNode("input", {
+                          id: "journalVoidDate",
+                          class: "journal-void-date",
+                          type: "date",
+                          "onUpdate:modelValue": _cache[114] || (_cache[114] = $event => ((_ctx.journalVoidDialog.date) = $event)),
+                          required: "",
+                          disabled: _ctx.journalVoidDialog.busy,
+                          "aria-describedby": "journalVoidDateHelp"
+                        }, null, 8 /* PROPS */, _hoisted_440), [
+                          [_vModelText, _ctx.journalVoidDialog.date]
+                        ]),
+                        _cache[299] || (_cache[299] = _createElementVNode("p", {
+                          id: "journalVoidDateHelp",
+                          class: "invoice-void-reason-help"
+                        }, "Debe estar dentro del período original. Puede conservar la fecha propuesta.", -1 /* CACHED */))
                       ]),
-                      _cache[300] || (_cache[300] = _createElementVNode("p", { class: "invoice-void-reason-help" }, "Debe pertenecer al período original del diario. Se propone la fecha original para conservar la correspondencia contable.", -1 /* CACHED */)),
-                      _cache[301] || (_cache[301] = _createElementVNode("label", {
-                        class: "invoice-void-reason-label",
-                        for: "journalVoidReason"
+                      _createElementVNode("div", _hoisted_441, [
+                        _cache[301] || (_cache[301] = _createElementVNode("label", {
+                          class: "invoice-void-reason-label",
+                          for: "journalVoidReason"
+                        }, [
+                          _createTextVNode("Motivo de anulación "),
+                          _createElementVNode("span", null, "Obligatorio")
+                        ], -1 /* CACHED */)),
+                        _withDirectives(_createElementVNode("textarea", {
+                          id: "journalVoidReason",
+                          "onUpdate:modelValue": _cache[115] || (_cache[115] = $event => ((_ctx.journalVoidDialog.reason) = $event)),
+                          rows: "3",
+                          minlength: "10",
+                          maxlength: "1000",
+                          required: "",
+                          disabled: _ctx.journalVoidDialog.busy,
+                          "aria-describedby": "journalVoidReasonHelp",
+                          placeholder: "Ej.: diario registrado por duplicado o con datos incorrectos."
+                        }, null, 8 /* PROPS */, _hoisted_442), [
+                          [_vModelText, _ctx.journalVoidDialog.reason]
+                        ]),
+                        _createElementVNode("div", _hoisted_443, [
+                          _cache[300] || (_cache[300] = _createElementVNode("span", null, "El motivo se guardará en el historial. Mínimo 10 caracteres.", -1 /* CACHED */)),
+                          _createElementVNode("span", null, _toDisplayString(_ctx.journalVoidDialog.reason.trim().length) + " / 1000", 1 /* TEXT */)
+                        ])
+                      ]),
+                      _createElementVNode("label", {
+                        class: _normalizeClass(["invoice-void-acknowledgement", {'is-confirmed':_ctx.journalVoidDialog.acknowledged}])
                       }, [
-                        _createTextVNode("Motivo de anulación "),
-                        _createElementVNode("span", null, "Obligatorio")
-                      ], -1 /* CACHED */)),
-                      _withDirectives(_createElementVNode("textarea", {
-                        id: "journalVoidReason",
-                        "onUpdate:modelValue": _cache[115] || (_cache[115] = $event => ((_ctx.journalVoidDialog.reason) = $event)),
-                        rows: "4",
-                        minlength: "10",
-                        maxlength: "1000",
-                        required: "",
-                        disabled: _ctx.journalVoidDialog.busy,
-                        placeholder: "Explique el motivo de la anulación."
-                      }, null, 8 /* PROPS */, _hoisted_436), [
-                        [_vModelText, _ctx.journalVoidDialog.reason]
-                      ]),
-                      _cache[302] || (_cache[302] = _createElementVNode("p", { class: "invoice-void-reason-help" }, "Entre 10 y 1000 caracteres. Se conserva en el diario original, la reversión y su historial.", -1 /* CACHED */)),
-                      _createElementVNode("label", _hoisted_437, [
-                        _createElementVNode("span", _hoisted_438, [
+                        _createElementVNode("span", _hoisted_444, [
                           _withDirectives(_createElementVNode("input", {
                             type: "checkbox",
                             role: "switch",
                             "onUpdate:modelValue": _cache[116] || (_cache[116] = $event => ((_ctx.journalVoidDialog.acknowledged) = $event)),
                             disabled: _ctx.journalVoidDialog.busy
-                          }, null, 8 /* PROPS */, _hoisted_439), [
+                          }, null, 8 /* PROPS */, _hoisted_445), [
                             [_vModelCheckbox, _ctx.journalVoidDialog.acknowledged]
                           ]),
-                          _cache[296] || (_cache[296] = _createElementVNode("span", {
+                          _cache[302] || (_cache[302] = _createElementVNode("span", {
                             class: "invoice-void-switch-track",
                             "aria-hidden": "true"
                           }, null, -1 /* CACHED */))
                         ]),
-                        _cache[297] || (_cache[297] = _createElementVNode("span", null, "Confirmo la anulación del diario y la generación de su asiento de reversión.", -1 /* CACHED */))
-                      ]),
+                        _cache[303] || (_cache[303] = _createElementVNode("span", null, [
+                          _createElementVNode("strong", null, "Confirmo la anulación del diario"),
+                          _createElementVNode("small", null, "Entiendo que se creará un asiento de reversión.")
+                        ], -1 /* CACHED */))
+                      ], 2 /* CLASS */),
                       (_ctx.journalVoidDialog.error)
-                        ? (_openBlock(), _createElementBlock("p", _hoisted_440, _toDisplayString(_ctx.journalVoidDialog.error), 1 /* TEXT */))
+                        ? (_openBlock(), _createElementBlock("p", _hoisted_446, _toDisplayString(_ctx.journalVoidDialog.error), 1 /* TEXT */))
                         : _createCommentVNode("v-if", true),
                       (_ctx.journalVoidDialog.busy)
-                        ? (_openBlock(), _createElementBlock("p", _hoisted_441, "Validando el período y procesando la anulación…"))
+                        ? (_openBlock(), _createElementBlock("p", _hoisted_447, "Validando el período y procesando la anulación…"))
                         : _createCommentVNode("v-if", true)
                     ]),
-                    _createElementVNode("footer", _hoisted_442, [
+                    _createElementVNode("footer", _hoisted_448, [
                       _createElementVNode("button", {
                         type: "button",
                         class: "invoice-void-cancel",
                         disabled: _ctx.journalVoidDialog.busy,
                         onClick: _cache[117] || (_cache[117] = (...args) => (_ctx.closeJournalVoid && _ctx.closeJournalVoid(...args)))
-                      }, "Cancelar", 8 /* PROPS */, _hoisted_443),
+                      }, "Cancelar", 8 /* PROPS */, _hoisted_449),
                       _createElementVNode("button", {
                         type: "submit",
                         class: "invoice-void-submit",
                         disabled: _ctx.journalVoidDialog.busy||!_ctx.journalVoidDialog.acknowledged||_ctx.journalVoidDialog.reason.trim().length<10
-                      }, _toDisplayString(_ctx.journalVoidDialog.busy?'Anulando…':'Anular diario'), 9 /* TEXT, PROPS */, _hoisted_444)
+                      }, _toDisplayString(_ctx.journalVoidDialog.busy?'Anulando…':'Anular diario'), 9 /* TEXT, PROPS */, _hoisted_450)
                     ])
                   ], 32 /* NEED_HYDRATION */))
                 : _createCommentVNode("v-if", true)
@@ -4171,12 +4211,12 @@ export function render(_ctx, _cache) {
                     key: 0,
                     onSubmit: _cache[126] || (_cache[126] = _withModifiers((...args) => (_ctx.confirmInvoiceVoid && _ctx.confirmInvoiceVoid(...args)), ["prevent"]))
                   }, [
-                    _createElementVNode("header", _hoisted_445, [
-                      _cache[303] || (_cache[303] = _createElementVNode("span", {
+                    _createElementVNode("header", _hoisted_451, [
+                      _cache[305] || (_cache[305] = _createElementVNode("span", {
                         class: "invoice-void-icon",
                         "aria-hidden": "true"
                       }, "⊘", -1 /* CACHED */)),
-                      _cache[304] || (_cache[304] = _createElementVNode("div", null, [
+                      _cache[306] || (_cache[306] = _createElementVNode("div", null, [
                         _createElementVNode("span", { class: "invoice-void-eyebrow" }, "FACTURAS DE VENTA"),
                         _createElementVNode("h2", { id: "invoiceVoidTitle" }, "Anular factura"),
                         _createElementVNode("p", { id: "invoiceVoidDescription" }, "Revise el documento e indique por qué desea anularlo.")
@@ -4187,28 +4227,28 @@ export function render(_ctx, _cache) {
                         "aria-label": "Cerrar ventana de anulación",
                         disabled: _ctx.invoiceVoidDialog.busy,
                         onClick: _cache[120] || (_cache[120] = (...args) => (_ctx.closeInvoiceVoidDialog && _ctx.closeInvoiceVoidDialog(...args)))
-                      }, "×", 8 /* PROPS */, _hoisted_446)
+                      }, "×", 8 /* PROPS */, _hoisted_452)
                     ]),
-                    _createElementVNode("div", _hoisted_447, [
-                      _createElementVNode("dl", _hoisted_448, [
+                    _createElementVNode("div", _hoisted_453, [
+                      _createElementVNode("dl", _hoisted_454, [
                         _createElementVNode("div", null, [
-                          _cache[305] || (_cache[305] = _createElementVNode("dt", null, "Factura", -1 /* CACHED */)),
+                          _cache[307] || (_cache[307] = _createElementVNode("dt", null, "Factura", -1 /* CACHED */)),
                           _createElementVNode("dd", null, _toDisplayString(_ctx.invoiceVoidDialog.row.invoice_number), 1 /* TEXT */)
                         ]),
                         _createElementVNode("div", null, [
-                          _cache[306] || (_cache[306] = _createElementVNode("dt", null, "Importe original", -1 /* CACHED */)),
+                          _cache[308] || (_cache[308] = _createElementVNode("dt", null, "Importe original", -1 /* CACHED */)),
                           _createElementVNode("dd", null, _toDisplayString(_ctx.invoiceVoidDialog.amount), 1 /* TEXT */)
                         ]),
-                        _createElementVNode("div", _hoisted_449, [
-                          _cache[307] || (_cache[307] = _createElementVNode("dt", null, "Cliente", -1 /* CACHED */)),
+                        _createElementVNode("div", _hoisted_455, [
+                          _cache[309] || (_cache[309] = _createElementVNode("dt", null, "Cliente", -1 /* CACHED */)),
                           _createElementVNode("dd", null, _toDisplayString(_ctx.invoiceVoidDialog.customer), 1 /* TEXT */)
                         ])
                       ]),
-                      _cache[314] || (_cache[314] = _createElementVNode("div", { class: "invoice-void-notice" }, [
+                      _cache[316] || (_cache[316] = _createElementVNode("div", { class: "invoice-void-notice" }, [
                         _createElementVNode("strong", null, "El consecutivo y el historial se conservan."),
                         _createElementVNode("p", null, "La factura quedará ANULADA y se cancelará su efecto contable y en cuentas por cobrar. Solo se permite si no tiene pagos ni notas aplicadas y el período está habilitado.")
                       ], -1 /* CACHED */)),
-                      _cache[315] || (_cache[315] = _createElementVNode("label", {
+                      _cache[317] || (_cache[317] = _createElementVNode("label", {
                         class: "invoice-void-reason-label",
                         for: "invoiceVoidReason"
                       }, [
@@ -4226,20 +4266,20 @@ export function render(_ctx, _cache) {
                         "aria-describedby": "invoiceVoidReasonHelp invoiceVoidError",
                         placeholder: "Explique el motivo, por ejemplo: factura emitida con datos incorrectos.",
                         onInput: _cache[122] || (_cache[122] = $event => (_ctx.invoiceVoidDialog.error=''))
-                      }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_450), [
+                      }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_456), [
                         [_vModelText, _ctx.invoiceVoidDialog.reason]
                       ]),
-                      _createElementVNode("div", _hoisted_451, [
-                        _cache[308] || (_cache[308] = _createElementVNode("span", null, "Escriba al menos 10 caracteres. El motivo quedará en la auditoría.", -1 /* CACHED */)),
+                      _createElementVNode("div", _hoisted_457, [
+                        _cache[310] || (_cache[310] = _createElementVNode("span", null, "Escriba al menos 10 caracteres. El motivo quedará en la auditoría.", -1 /* CACHED */)),
                         _createElementVNode("span", null, _toDisplayString(_ctx.invoiceVoidDialog.reason.trim().length) + " / 1000", 1 /* TEXT */)
                       ]),
-                      _createElementVNode("section", _hoisted_452, [
-                        _cache[309] || (_cache[309] = _createElementVNode("div", { class: "invoice-void-attachment-heading" }, [
+                      _createElementVNode("section", _hoisted_458, [
+                        _cache[311] || (_cache[311] = _createElementVNode("div", { class: "invoice-void-attachment-heading" }, [
                           _createElementVNode("strong", { id: "invoiceVoidAttachmentTitle" }, "Respaldo de la anulación"),
                           _createElementVNode("span", null, "Opcional")
                         ], -1 /* CACHED */)),
-                        _cache[310] || (_cache[310] = _createElementVNode("p", null, "Adjunte el documento que justifica la anulación. Quedará disponible en los respaldos de la factura.", -1 /* CACHED */)),
-                        _createElementVNode("label", _hoisted_453, [
+                        _cache[312] || (_cache[312] = _createElementVNode("p", null, "Adjunte el documento que justifica la anulación. Quedará disponible en los respaldos de la factura.", -1 /* CACHED */)),
+                        _createElementVNode("label", _hoisted_459, [
                           _createElementVNode("span", null, _toDisplayString(_ctx.invoiceVoidDialog.fileReading ? 'Leyendo archivo…' : 'Seleccionar archivos'), 1 /* TEXT */),
                           _createElementVNode("input", {
                             id: "invoiceVoidFile",
@@ -4249,9 +4289,9 @@ export function render(_ctx, _cache) {
                             "aria-label": "Archivo de respaldo de la anulación",
                             disabled: _ctx.invoiceVoidDialog.busy || _ctx.invoiceVoidDialog.fileReading,
                             onChange: _cache[123] || (_cache[123] = (...args) => (_ctx.readInvoiceVoidSupport && _ctx.readInvoiceVoidSupport(...args)))
-                          }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_454)
+                          }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_460)
                         ]),
-                        _cache[311] || (_cache[311] = _createElementVNode("small", null, "Hasta 3 archivos: PDF, imágenes, Word, Excel, TXT o ZIP. Máximo 5 MB por archivo.", -1 /* CACHED */)),
+                        _cache[313] || (_cache[313] = _createElementVNode("small", null, "Hasta 3 archivos: PDF, imágenes, Word, Excel, TXT o ZIP. Máximo 5 MB por archivo.", -1 /* CACHED */)),
                         (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.invoiceVoidDialog.supports, (support, index) => {
                           return (_openBlock(), _createElementBlock("div", {
                             key: index,
@@ -4265,27 +4305,27 @@ export function render(_ctx, _cache) {
                               type: "button",
                               disabled: _ctx.invoiceVoidDialog.busy || _ctx.invoiceVoidDialog.fileReading,
                               onClick: $event => (_ctx.invoiceVoidDialog.supports.splice(index,1))
-                            }, "Quitar archivo", 8 /* PROPS */, _hoisted_455)
+                            }, "Quitar archivo", 8 /* PROPS */, _hoisted_461)
                           ]))
                         }), 128 /* KEYED_FRAGMENT */))
                       ]),
-                      _createElementVNode("label", _hoisted_456, [
-                        _createElementVNode("span", _hoisted_457, [
+                      _createElementVNode("label", _hoisted_462, [
+                        _createElementVNode("span", _hoisted_463, [
                           _withDirectives(_createElementVNode("input", {
                             "onUpdate:modelValue": _cache[124] || (_cache[124] = $event => ((_ctx.invoiceVoidDialog.acknowledged) = $event)),
                             type: "checkbox",
                             role: "switch",
                             disabled: _ctx.invoiceVoidDialog.busy,
                             "aria-labelledby": "invoiceVoidAcknowledgementText"
-                          }, null, 8 /* PROPS */, _hoisted_458), [
+                          }, null, 8 /* PROPS */, _hoisted_464), [
                             [_vModelCheckbox, _ctx.invoiceVoidDialog.acknowledged]
                           ]),
-                          _cache[312] || (_cache[312] = _createElementVNode("span", {
+                          _cache[314] || (_cache[314] = _createElementVNode("span", {
                             class: "invoice-void-switch-track",
                             "aria-hidden": "true"
                           }, null, -1 /* CACHED */))
                         ]),
-                        _cache[313] || (_cache[313] = _createElementVNode("span", { id: "invoiceVoidAcknowledgementText" }, "Confirmo que deseo anular esta factura. Esta acción no se puede deshacer desde esta pantalla.", -1 /* CACHED */))
+                        _cache[315] || (_cache[315] = _createElementVNode("span", { id: "invoiceVoidAcknowledgementText" }, "Confirmo que deseo anular esta factura. Esta acción no se puede deshacer desde esta pantalla.", -1 /* CACHED */))
                       ]),
                       _withDirectives(_createElementVNode("p", {
                         id: "invoiceVoidError",
@@ -4295,21 +4335,21 @@ export function render(_ctx, _cache) {
                         [_vShow, _ctx.invoiceVoidDialog.error]
                       ]),
                       (_ctx.invoiceVoidDialog.busy)
-                        ? (_openBlock(), _createElementBlock("p", _hoisted_459, "Validando las aplicaciones y procesando la anulación…"))
+                        ? (_openBlock(), _createElementBlock("p", _hoisted_465, "Validando las aplicaciones y procesando la anulación…"))
                         : _createCommentVNode("v-if", true)
                     ]),
-                    _createElementVNode("footer", _hoisted_460, [
+                    _createElementVNode("footer", _hoisted_466, [
                       _createElementVNode("button", {
                         type: "button",
                         class: "invoice-void-cancel",
                         disabled: _ctx.invoiceVoidDialog.busy,
                         onClick: _cache[125] || (_cache[125] = (...args) => (_ctx.closeInvoiceVoidDialog && _ctx.closeInvoiceVoidDialog(...args)))
-                      }, "Cancelar", 8 /* PROPS */, _hoisted_461),
+                      }, "Cancelar", 8 /* PROPS */, _hoisted_467),
                       _createElementVNode("button", {
                         type: "submit",
                         class: "invoice-void-submit",
                         disabled: _ctx.invoiceVoidDialog.busy || _ctx.invoiceVoidDialog.fileReading || _ctx.invoiceVoidDialog.reason.trim().length<10 || !_ctx.invoiceVoidDialog.acknowledged
-                      }, _toDisplayString(_ctx.invoiceVoidDialog.busy ? 'Anulando…' : 'Anular factura'), 9 /* TEXT, PROPS */, _hoisted_462)
+                      }, _toDisplayString(_ctx.invoiceVoidDialog.busy ? 'Anulando…' : 'Anular factura'), 9 /* TEXT, PROPS */, _hoisted_468)
                     ])
                   ], 32 /* NEED_HYDRATION */))
                 : _createCommentVNode("v-if", true)

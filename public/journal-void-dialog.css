@@ -1,0 +1,31 @@
+.journal-void-dialog{width:min(680px,calc(100vw - 32px));max-height:calc(100dvh - 40px);border:0;border-radius:20px;overflow:hidden;box-shadow:0 28px 90px #10223c55}
+.journal-void-dialog>form{display:flex;flex-direction:column;max-height:calc(100dvh - 40px);margin:0}
+.journal-void-dialog .invoice-void-heading{flex:none;padding:25px 28px;align-items:center;background:linear-gradient(110deg,#f1f6fc,#fff 75%);gap:16px}
+.journal-void-symbol{display:grid;place-items:center;flex:none;width:48px;height:48px;border-radius:14px;background:#e3edf9;color:#17477f;font-size:34px;line-height:1}
+.journal-void-dialog .invoice-void-eyebrow{font-size:10px;letter-spacing:1.6px;color:#507297}
+.journal-void-dialog .invoice-void-heading h2{font-size:25px;margin:5px 0;color:#10396a;letter-spacing:-.4px}
+.journal-void-dialog .invoice-void-heading p{font-size:13px}
+.journal-void-dialog .invoice-void-close{align-self:flex-start;border:0;background:#fff;width:34px;height:34px;border-radius:10px}
+.journal-void-dialog .invoice-void-body{overflow:auto;min-height:0;padding:22px 28px 24px;overscroll-behavior:contain;scrollbar-gutter:stable}
+.journal-void-dialog .invoice-void-summary{grid-template-columns:1fr 1fr;gap:0;padding:0;background:white;border-color:#dae5f1;border-radius:12px;overflow:hidden;margin-bottom:16px}
+.journal-void-dialog .invoice-void-summary>div{padding:15px 18px;min-width:0}
+.journal-void-dialog .journal-void-number{grid-column:1/-1;background:#f3f7fc;border-bottom:1px solid #e2eaf4}
+.journal-void-dialog .journal-void-number dd{font-size:15px;letter-spacing:.2px}
+.journal-void-dialog .journal-void-original{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;padding-top:10px!important;padding-bottom:10px!important;border-bottom:1px solid #e9eff6}
+.journal-void-dialog .journal-void-original dt{margin:0}.journal-void-dialog .journal-void-original dd{font-size:12px;font-weight:600}
+.journal-void-dialog .journal-void-amount+div{border-left:1px solid #e9eff6}
+.journal-void-dialog .journal-void-amount dd{font-size:21px;letter-spacing:-.4px;font-variant-numeric:tabular-nums;color:#123e70}
+.journal-void-dialog .invoice-void-notice{display:flex;gap:11px;margin-bottom:20px;padding:13px 15px;background:#f0f7fb;border-color:#d9e9f3;color:#385d7c;line-height:1.5}
+.journal-void-notice-icon{display:grid;place-items:center;flex:none;border:1.5px solid #6c94b3;border-radius:50%;width:19px;height:19px;font-weight:700;margin-top:1px}
+.journal-void-dialog .invoice-void-notice strong{font-size:12px;color:#224e72}.journal-void-dialog .invoice-void-notice p{font-size:12px;margin:4px 0 0}
+.journal-void-field{margin-top:18px}.journal-void-field>label{font-size:13px;font-weight:700;color:#173e67}
+.journal-void-dialog .journal-void-date{max-width:260px;margin-top:8px;font-size:14px;min-height:43px;background:#fff}
+.journal-void-dialog textarea{min-height:90px;font-size:13px;border-color:#c5d5e6;background:#fcfdff;line-height:1.6}
+.journal-void-dialog .invoice-void-reason-help{font-size:11px;margin-bottom:0;color:#698098}.journal-void-dialog .invoice-void-reason-help span:last-child{font-variant-numeric:tabular-nums}
+.journal-void-dialog .invoice-void-acknowledgement{margin-top:20px;padding:15px;border:1px solid #dce6f0;border-radius:11px;background:#f7f9fc;align-items:center;gap:13px;transition:background .15s,border-color .15s}
+.journal-void-dialog .invoice-void-acknowledgement strong{display:block;font-size:12px;font-weight:700;color:#244c75}.journal-void-dialog .invoice-void-acknowledgement small{display:block;font-size:11px;font-weight:400;color:#698098;margin-top:3px}
+.journal-void-dialog .invoice-void-acknowledgement.is-confirmed{background:#eff9f5;border-color:#b6ddcc}
+.journal-void-dialog .invoice-void-actions{position:static;flex:none;padding:16px 28px;background:#fff;box-shadow:none;gap:12px}
+.journal-void-dialog .invoice-void-actions button{min-height:44px;border-radius:9px;padding:11px 22px}.journal-void-dialog .invoice-void-submit{background:#b53229;border-color:#b53229}
+@media(max-width:520px){.journal-void-dialog{width:calc(100vw - 20px);max-height:calc(100dvh - 24px);border-radius:16px}.journal-void-dialog>form{max-height:calc(100dvh - 24px)}.journal-void-dialog .invoice-void-heading{padding:19px 18px;gap:10px}.journal-void-symbol{width:36px;height:36px;border-radius:10px;font-size:27px}.journal-void-dialog .invoice-void-heading h2{font-size:22px}.journal-void-dialog .invoice-void-heading p{font-size:12px}.journal-void-dialog .invoice-void-eyebrow{font-size:8px;letter-spacing:1px}.journal-void-dialog .invoice-void-body{padding:18px}.journal-void-dialog .invoice-void-summary>div{padding:13px 14px}.journal-void-dialog .journal-void-number dd{font-size:13px}.journal-void-dialog .journal-void-amount dd{font-size:18px}.journal-void-dialog .journal-void-date{max-width:none}.journal-void-dialog .invoice-void-actions{padding:14px 18px}.journal-void-dialog .invoice-void-reason-help{gap:8px;font-size:10px}.journal-void-dialog .invoice-void-acknowledgement{padding:12px}}
+@media(prefers-reduced-motion:reduce){.journal-void-dialog .invoice-void-acknowledgement{transition:none}}
