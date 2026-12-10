@@ -37,6 +37,8 @@ async function saveChartAccount(token:string,accountId:number|null,values:Record
 async function requireSupportAccess(c:AccountingCatalog,t:string,a:'view'|'create'|'edit'|'delete'){if(c.slug!=='journal-supports')return;if(!/^Bearer\s+\S+$/i.test(t||''))throw Object.assign(Error('Debe iniciar sesi\u00f3n.'),{status:401});await assertRoleAccess(t,'accounting:journal-supports','view');if(a!=='view')await assertRoleAccess(t,'accounting:journal-supports',a);}
 export async function listAccountingRows(c:AccountingCatalog,t:string){await requireSupportAccess(c,t,'view');if(['budgets','budget-lines'].includes(c.slug))await assertBudgetAccess(t,'legacy-read');if(c.slug==='chart-accounts')return chartAccountRows(await rpc('chart_accounts_catalog',t));if(c.slug==='journals'){
  const rows=await collectCatalogPages(c.primaryKey,'?select=*&order=journal_id.asc',(page,init,onResponse)=>request<Record<string,unknown>[]>(c,t,page,init,onResponse));
+ try{const periods=await rpc<Array<{fiscal_period_id:number;period_name:string}>>('journal_catalog_period_labels',t);const names=new Map(periods.map(period=>[String(period.fiscal_period_id),period.period_name]));for(const row of rows)row.fiscal_period_name=names.get(String(row.fiscal_period_id))??null;}catch{/* Preserve the catalog if period labels are temporarily unavailable. */}
+
  try {
  const readTable=(table:string,primaryKey:string,query:string)=>collectCatalogPages(primaryKey,query,(page,init,onResponse)=>request<Record<string,unknown>[]>({...c,table,primaryKey},t,page,{...init,signal:AbortSignal.timeout(5000)},onResponse));
  const allLines:Record<string,unknown>[]=[];
