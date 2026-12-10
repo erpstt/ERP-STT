@@ -19,7 +19,7 @@ export function documentSnapshot({root,roots,title,scope,reportKey,company='',pe
  return{scope,...(reportKey?{reportKey}:{}),title:clean(title)||'Documento',company:clean(company),period:clean(period),currency:clean(currency),blocks};
 }
 export async function downloadDocumentPdf(options){
- const payload=documentSnapshot(options),context=bankContext();if(!payload.blocks.length)throw Error('Genere o abra el documento antes de descargar.');
+ const payload=options.snapshot??documentSnapshot(options),context=bankContext();if(!payload.blocks.length)throw Error('Genere o abra el documento antes de descargar.');
  const r=await fetch('/api/documents/export-pdf',{method:'POST',headers:{Authorization:`Bearer ${localStorage.getItem('nexo_token')||sessionStorage.getItem('nexo_token')}`,'X-Device-Token':localStorage.getItem('nexo_device_token')||sessionStorage.getItem('nexo_device_token')||'','Content-Type':'application/json'},body:JSON.stringify(payload)});const result=await r.json();if(!r.ok)throw Error(result.error?.message||result.message||'No fue posible descargar el PDF.');if(context!==bankContext()||options.isCurrent&&!options.isCurrent())return;
  const bytes=Uint8Array.from(atob(result.base64),c=>c.charCodeAt(0));if(new TextDecoder().decode(bytes.slice(0,4))!=='%PDF')throw Error('El servidor no devolvió un PDF válido.');const url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'})),a=document.createElement('a');a.href=url;a.download=result.fileName;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }

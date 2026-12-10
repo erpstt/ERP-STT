@@ -5,8 +5,8 @@ import {safeAccountStatementLogo} from '../../../public/account-statement-pdf-sn
 
 // Shared by the screen download and the email attachment. Text and embedded
 // raster bytes only: no HTML, remote renderer, external URL or browser process.
-export function accountStatementNativePdf(input:DocumentSnapshot):Promise<Buffer>{
- const doc=new PDFDocument({size:'A4',margin:40,bufferPages:true,info:{Title:'Estado de cuenta',Author:input.company,Creator:'GENTIA ERP'}});
+export function accountStatementNativePdf(first:DocumentSnapshot,additional:DocumentSnapshot[]=[]):Promise<Buffer>{
+ const doc=new PDFDocument({size:'A4',margin:40,bufferPages:true,info:{Title:'Estado de cuenta',Author:first.company,Creator:'GENTIA ERP'}});
  return new Promise((resolve,reject)=>{
   const chunks:Buffer[]=[];doc.on('data',chunk=>chunks.push(chunk));doc.on('error',reject);doc.on('end',()=>resolve(Buffer.concat(chunks)));
   try{
@@ -18,6 +18,8 @@ export function accountStatementNativePdf(input:DocumentSnapshot):Promise<Buffer
    const wrap=(value:unknown,w:number,size=9,bold=false)=>{doc.font(bold?'Bold':'Regular').fontSize(size);const lines:string[]=[];for(const paragraph of clean(value).split('\n')){let line='';for(const word of paragraph.split(/\s+/)){if(!word)continue;if(doc.widthOfString(line+(line?' ':'')+word)<=w){line+=(line?' ':'')+word;continue;}if(line)lines.push(line);line='';for(const char of word){if(line&&doc.widthOfString(line+char)>w){lines.push(line);line='';}line+=char;}}lines.push(line);}return lines;};
    const block=(value:unknown,x:number,top:number,w:number,size=9,bold=false,align:'left'|'right'='left',color=navy)=>{const lines=wrap(value,w,size,bold);lines.forEach((line,i)=>write(line,x,top+i*(size+4),w,size,bold,align,color));return lines.length*(size+4);};
    const parts=(value='')=>{const[label,...rest]=value.split('\n');return{label,value:rest.join('\n')};};
+   for(const [sectionIndex,input]of [first,...additional].entries()){
+   if(sectionIndex){doc.addPage();y=40;}
    const [party,details,balance,,aging,,documents,...summary]=input.blocks,cutoff=input.period.replace(/^Fecha de corte:\s*/i,'');
    write('GENTIA · INFORMES Y DOCUMENTOS',left,y,width,7,true,'left','#078574');y+=22;
    let titleX=left;const logo=safeAccountStatementLogo(input.companyLogo);
@@ -49,6 +51,7 @@ export function accountStatementNativePdf(input:DocumentSnapshot):Promise<Buffer
    tableRows.slice(1).forEach((row,index)=>paintRow(row.cells,index,index===tableRows.length-2));
    if(y+105>bottom)continuation();y+=18;const summaryWidth=width/3;
    summary.forEach((item,index)=>{const x=left+index*summaryWidth,value=parts(item.text);doc.rect(x,y,summaryWidth,56).fillAndStroke(index===2?'#e9f7f1':'#f4f7fb',index===2?'#b5ddd0':'#dce5ee');write(value.label,x+12,y+11,summaryWidth-24,7,false,'left',muted);block(value.value,x+12,y+29,summaryWidth-24,12,true,'left',index===2?green:navy);});
+   }
    const generated=new Date().toLocaleString('es-CR',{timeZone:'America/Costa_Rica'}),pages=doc.bufferedPageRange();
    for(let page=pages.start;page<pages.start+pages.count;page++){doc.switchToPage(page);doc.moveTo(left,bottom+10).lineTo(left+width,bottom+10).lineWidth(.5).strokeColor('#dce5ee').stroke();write('GENTIA ERP · Generado el '+generated,left,bottom+14,width-65,6.5,false,'left',muted);write(`${page+1} / ${pages.count}`,left+width-55,bottom+14,55,7,false,'right',muted);}
    doc.end();

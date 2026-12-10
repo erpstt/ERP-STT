@@ -1,5 +1,5 @@
-import {createCustomerEmailComposer} from './customer-email-composer.js?v=20261210-reply-images-1';
-import {createStatementConversation} from './statement-conversation.js?v=20261210-reply-images-1';
+import {createCustomerEmailComposer} from './customer-email-composer.js?v=20261210-original-currencies-1';
+import {createStatementConversation} from './statement-conversation.js?v=20261210-original-currencies-1';
 import {statementToday,validStatementCutoff} from './statement-cutoff.js?v=20261202-local-cutoff';
 const $=id=>document.getElementById(id),params=new URLSearchParams(location.search),rawId=params.get('id');
 // Validate the customer identity before reading credentials or requesting data.
@@ -7,6 +7,7 @@ const id=params.getAll('id').length===1&&rawId?.length<=16&&/^[1-9][0-9]*$/.test
 const invalidIdMessage='El identificador del cliente no es válido. Abra el estado de cuenta desde la ficha del cliente.';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=v=>Number(v||0).toLocaleString('es-CR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const currencyBalances=s=>(s.currency_groups?.length?s.currency_groups:[s]).map(g=>money(g.saldo_total)+' '+(g.moneda==='VARIAS'?'':g.moneda)).join(' / ');
 const localDateTime=value=>value?new Date(value).toLocaleString('es-CR',{timeZone:'America/Costa_Rica'}):'';
 const pending=status=>['PENDIENTE','ENVIANDO'].includes(status);
 const statusNames={PENDIENTE:'En cola',ENVIANDO:'Enviando',ENVIADO:'Enviado',ERROR:'Error de envío',ERROR_SIN_CORREO:'Correo no válido',INCIERTO:'Por verificar',CANCELADO:'Cancelado'};
@@ -40,10 +41,10 @@ async function load(){
  if(!validStatementCutoff(cutoff,today))throw Error('Seleccione una fecha de corte válida, igual o anterior al '+today.split('-').reverse().join('/')+' (fecha de Costa Rica).');
  const result=await api('get');if(version!==loadVersion||cutoff!==$('cutoff').value)return;data=result;const s=data.statement,history=data.history||[];
  if(!tracked)message(cutoffNotice,cutoffNotice?'warning':'info');
- $('name').textContent=s.cliente_nombre;$('email').textContent=`Correo: ${s.email||'Sin correo registrado'}`;$('balance').textContent=`Saldo neto: ${money(s.saldo_total)} ${s.moneda}`;
+ $('name').textContent=s.cliente_nombre;$('email').textContent=`Correo: ${s.email||'Sin correo registrado'}`;$('balance').textContent=`Saldo neto por moneda: ${currencyBalances(s)}`;
  $('transport').textContent=data.transport.enabled?'Correo disponible. Los envíos manuales utilizan la plantilla «Envío de Estado de Cuenta» de esta filial o, si aún no está personalizada, el formato estándar de Configuración.':'Envío desactivado: pendiente de configurar el SMTP y el remitente. Puede descargar el PDF y consultar el historial.';
  if(tracked){const current=history.find(item=>item.id===tracked.id);if(current){tracked={...tracked,...current};}deliveryFeedback(tracked);}
- $('pdf').disabled=data.access?.canDownload!==true;$('compose').disabled=data.access?.canSend!==true||!data.transport.enabled||Number(s.saldo_total)<=0||!!(tracked?.id&&pending(tracked.estado));
+ $('pdf').disabled=data.access?.canDownload!==true;$('compose').disabled=data.access?.canSend!==true||!data.transport.enabled||!(s.has_pending??(Number(s.saldo_total)>0))||!!(tracked?.id&&pending(tracked.estado));
  $('composeEmail').disabled=data.access?.canSend!==true||!data.transport.enabled;
  $('history').innerHTML=history.map(l=>`<tr><td>${esc(localDateTime(l.created_at))}</td><td><strong>${l.kind==='CORREO_CLIENTE'?'Correo electr\u00f3nico':'Estado de cuenta'}</strong><small class="communication-last-reply">${esc(l.subject||'')}</small></td><td>${esc(l.fecha_corte||'\u2014')}</td><td>${esc(l.destinatario)}${l.cc?`<small class="communication-last-reply">CC Cobros: ${esc(l.cc)}</small>`:''}</td><td><span class="delivery-badge" data-status="${Object.hasOwn(statusNames,l.estado)?l.estado:'UNKNOWN'}">${esc(statusNames[l.estado]||l.estado)}</span></td><td>${esc(l.enviado_at?localDateTime(l.enviado_at):l.ultimo_error|| (pending(l.estado)?'En proceso; se actualizará automáticamente.':''))}</td><td><button type="button" data-communication="${esc(l.id)}" class="communication-open">${Number(l.reply_count)>0?'Ver respuestas ('+esc(l.reply_count)+')':'Ver envío'}</button>${l.last_reply_at?`<small class="communication-last-reply">Última respuesta: ${esc(localDateTime(l.last_reply_at))}</small>`:''}</td></tr>`).join('')||'<tr><td colspan="7">No hay comunicaciones registradas.</td></tr>';
  const reception=data.reception;const sync=$('replySync');sync.textContent=!reception?'':!reception.configured?'La recepción de respuestas requiere acceso IMAP a la cuenta Gmail que envía los estados.':!reception.enabled?'La recepción de respuestas está desactivada.':reception.error?reception.error:reception.last_success?'Recepción de Gmail activa. Última sincronización: '+localDateTime(reception.last_success):'Recepción de Gmail preparada; pendiente de la primera sincronización.';
@@ -60,7 +61,7 @@ if(id===null){
  if(adjusted)cutoffNotice='El reporte tenía una fecha de corte futura ('+requested.split('-').reverse().join('/')+'). Se cargó el estado de cuenta al '+localDate.split('-').reverse().join('/')+', fecha actual de Costa Rica. Revise este corte antes de enviar.';
  $('refresh').onclick=()=>load().catch(error=>message(error.message,'error'));
  $('cutoff').onchange=()=>{++loadVersion;clearTimeout(poll);data=null;tracked=null;cutoffNotice='';message('Pulse Actualizar para consultar el estado de cuenta con la fecha seleccionada.');$('compose').disabled=true;$('pdf').disabled=true;};
- $('compose').onclick=()=>{if(data?.access?.canSend!==true||busy||tracked?.id&&pending(tracked.estado))return;requestId=crypto.randomUUID();$('recipient').textContent=data.statement.email||'Sin correo: actualice el perfil del cliente.';const cc=collectionsCopy(data.statement);$('statementCopy').textContent=cc?'CC Cobros: '+cc:'';$('statementCopy').hidden=!cc;$('sendSummary').textContent=`Corte ${data.statement.fecha_corte} · ${money(data.statement.saldo_total)} ${data.statement.moneda}. Se adjuntará el PDF completo en moneda local.`;$('sendError').textContent='';$('note').value='';$('confirmation').showModal();};
+ $('compose').onclick=()=>{if(data?.access?.canSend!==true||busy||tracked?.id&&pending(tracked.estado))return;requestId=crypto.randomUUID();$('recipient').textContent=data.statement.email||'Sin correo: actualice el perfil del cliente.';const cc=collectionsCopy(data.statement);$('statementCopy').textContent=cc?'CC Cobros: '+cc:'';$('statementCopy').hidden=!cc;$('sendSummary').textContent=`Corte ${data.statement.fecha_corte} · ${currencyBalances(data.statement)}. Se adjuntará el PDF con los documentos separados por su moneda original.`;$('sendError').textContent='';$('note').value='';$('confirmation').showModal();};
  $('cancel').onclick=()=>{if(!busy)$('confirmation').close();};$('confirmation').addEventListener('cancel',event=>{if(busy)event.preventDefault();});
  $('sendForm').onsubmit=async event=>{
   event.preventDefault();if(busy||data?.access?.canSend!==true)return;busy=true;$('confirmSend').disabled=true;$('cancel').disabled=true;$('confirmSend').textContent='Registrando envío…';$('sendError').textContent='';
