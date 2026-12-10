@@ -7,7 +7,13 @@ export function createStatementConversation({api,localDateTime}){
  async function open(id){
   const request=++version;content.replaceChildren();error.textContent='';content.append(text('p','Cargando la conversación…'));dialog.showModal();
   try{const result=await api('thread',{communicationId:id});if(request!==version)return;content.replaceChildren();const original=result.original;
-   content.append(card(original.subject||'Estado de cuenta enviado',`Para: ${original.recipient} · ${localDateTime(original.sent_at||original.created_at)} · Corte: ${original.cutoff} · Estado: ${original.status}`,original.body));
+   const sent=card(original.subject||'Correo enviado',`Para: ${original.recipient} · ${original.sent_at?'Enviado':'Registrado'}: ${localDateTime(original.sent_at||original.created_at)}${original.cutoff?' · Corte: '+original.cutoff:''} · Estado: ${original.status}`,original.body);content.append(sent);
+   for(const file of original.files??[]){
+    const row=document.createElement('div');row.className='communication-file';sent.append(row);
+    if(file.inline){const image=document.createElement('img');image.alt=file.name;image.className='communication-inline-image';row.append(image);
+     try{const data=await api('mail-file',{communicationId:id,index:file.index});if(request!==version)return;if(/^data:image\/(png|jpeg|gif|webp);base64,/.test(data.data))image.src=data.data;}catch{row.append(text('p','No fue posible cargar esta imagen.','communication-meta'));}
+    }else{const button=document.createElement('button');button.type='button';button.className='communication-open';button.textContent='Descargar '+file.name;button.onclick=async()=>{button.disabled=true;try{const data=await api('mail-file',{communicationId:id,index:file.index});if(request!==version)return;const a=document.createElement('a');a.href=data.data;a.download=data.name;a.click();}catch{error.textContent='No fue posible descargar el adjunto.';}finally{button.disabled=false;}};row.append(button);}
+   }
    content.append(text('h3',`Respuestas recibidas (${result.replies.length})`,'communication-replies-title'));
    if(!result.replies.length)content.append(text('p','Todavía no hay respuestas vinculadas a este envío. La recepción se actualiza automáticamente desde Gmail.','communication-meta'));
    for(const reply of result.replies){const entry=card(reply.subject||'Respuesta del cliente',`${reply.sender_name?reply.sender_name+' · ':''}${reply.sender} · Recibido: ${localDateTime(reply.received_at)}`,reply.body,true);

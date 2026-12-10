@@ -1,3 +1,4 @@
+import {customerEmailWorker} from './customer-personal-email.js';
 import {statementReplyConnection} from './statement-replies.js';
 import {parseCustomerEmailRecipients} from '../../../public/customer-email-recipients.js';
 import {requireCustomerStatementAccess,requireStatementSettingsAccess,customerStatementCapabilities,statementRpc} from './statement-access.service.js';
@@ -77,7 +78,8 @@ export function startStatementNotifications(){
  const idleMilliseconds=pollMilliseconds(process.env.NOTIFICATION_QUEUE_POLL_MS);
  startAdaptivePoller(async()=>{
   if(Date.now()-lastSchedule>60000){await rpc('statement_schedule',{});lastSchedule=Date.now();}
-  const job=await rpc('statement_claim',{});if(!job)return false;
+  let personal=false;try{personal=await customerEmailWorker(m=>transport.sendMail(m));}catch{console.error('Correo de clientes: no fue posible procesar la cola.');}
+  const job=await rpc('statement_claim',{});if(!job)return personal;
   await deliverStatement(job,m=>transport.sendMail(m),(status,message,error)=>rpc('payment_email_finish',{p_id:job.id,p_lease:job.lease,p_status:status,p_message:message,p_error:error}),statementPdf,(subject,body)=>rpc('statement_archive_sent_content',{p_id:job.id,p_subject:subject,p_body:body}));
   return true;
  },{idleMilliseconds,onError:()=>console.error('Estados de cuenta: no se pudo completar el ciclo de envío.')});

@@ -1,3 +1,4 @@
+import {enqueueCustomerEmail,customerEmailFile} from './modules/notifications/customer-personal-email.js';
 import {startStatementReplySync} from './modules/notifications/statement-replies.js';
 import {supportQualityAction,supportQualityDownload} from './modules/support/support-quality.service.js';
 import {electronicInvoicing} from './modules/electronic-invoicing/facturaencr.service.js';
@@ -808,6 +809,8 @@ const server = createServer((request, response) => {
       const canEdit=roleAccess.isAdmin||roleAccess.grants.some(grant=>grant.resourceKey===resourceKey&&grant.canView===true&&grant.canEdit===true);
       return json(response,200,{...(result as Record<string,unknown>),canEdit});
     }
+    const personalMailRoute=accessUrl.pathname.match(/^\/api\/entities\/customers\/(\d+)\/statement\/(email-send|mail-file)$/);
+    if(personalMailRoute&&request.method==='POST')return json(response,200,await (personalMailRoute[2]==='email-send'?enqueueCustomerEmail:customerEmailFile)(request.headers.authorization!,Number(personalMailRoute[1]),await body(request,personalMailRoute[2]==='email-send'?16*1024*1024:undefined)as Record<string,unknown>));
     const statementRoute=request.url?.match(/^\/api\/entities\/customers\/(\d+)\/statement\/(get|send|pdf|thread)$/);
     if(statementRoute&&request.method==='POST')return json(response,200,await customerStatement(request.headers.authorization!,Number(statementRoute[1]),statementRoute[2],await body(request)as Record<string,unknown>));
     const paymentNotificationRoute=request.url?.match(/^\/api\/purchasing\/supplier-payments\/(\d+)\/notifications\/(history|resend)$/);

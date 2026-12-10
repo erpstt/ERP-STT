@@ -1,4 +1,5 @@
-import {createStatementConversation} from './statement-conversation.js?v=20261210-gmail-replies-1';
+import {createCustomerEmailComposer} from './customer-email-composer.js?v=20261210-personal-email-1';
+import {createStatementConversation} from './statement-conversation.js?v=20261210-personal-email-1';
 import {statementToday,validStatementCutoff} from './statement-cutoff.js?v=20261202-local-cutoff';
 const $=id=>document.getElementById(id),params=new URLSearchParams(location.search),rawId=params.get('id');
 // Validate the customer identity before reading credentials or requesting data.
@@ -16,6 +17,8 @@ async function api(action,body={}){
  const d=await r.json();if(!r.ok)throw Object.assign(Error(d?.error?.message||'No fue posible procesar el estado de cuenta.'),{status:r.status});return d;
 }
 createStatementConversation({api,localDateTime});
+const personalEmail=createCustomerEmailComposer({api,onQueued:async result=>{tracked={...result,kind:'CORREO_CLIENTE'};deliveryFeedback(tracked);try{await load();}catch{message('El correo quedo registrado. Actualice el historial para consultar su estado.');}}});
+$('composeEmail').onclick=()=>personalEmail.open({allowed:data?.access?.canSend===true&&data?.transport?.enabled===true,email:data?.statement?.email||'',name:data?.statement?.cliente_nombre||''});
 function message(text,kind='info'){$('message').textContent=text;$('message').dataset.kind=kind;}
 function deliveryFeedback(record){
  const recipient=record.destinatario||tracked?.recipient||data?.statement?.email||'el correo registrado del cliente';
@@ -28,10 +31,10 @@ function deliveryFeedback(record){
   INCIERTO:['warning',`No fue posible confirmar el resultado del envío a ${recipient}.\n${record.ultimo_error?record.ultimo_error+'\n':''}Revise el historial y el servidor de correo antes de reenviar para evitar duplicados.`],
   CANCELADO:['warning',`El envío del estado de cuenta fue cancelado.\n${record.ultimo_error||'Revise el correo y la asignación del cliente a la filial.'}`]
  };
- const [kind,text]=texts[record.estado]||['info','Consulte el historial para conocer el resultado del envío.'];message(text,kind);
+ const [kind,text]=texts[record.estado]||['info','Consulte el historial para conocer el resultado del envío.'];message(record.kind==='CORREO_CLIENTE'?text.replace(/Estado de cuenta/g,'Correo electr\u00f3nico').replace(/estado de cuenta/g,'correo electr\u00f3nico').replace(/preparar el PDF/g,'preparar el mensaje').replace(/El PDF se est\u00e1 procesando/g,'El mensaje y los archivos se est\u00e1n preparando'):text,kind);
 }
 async function load(){
- const version=++loadVersion,cutoff=$('cutoff').value;clearTimeout(poll);data=null;$('pdf').disabled=true;$('compose').disabled=true;
+ const version=++loadVersion,cutoff=$('cutoff').value;clearTimeout(poll);data=null;$('pdf').disabled=true;$('compose').disabled=true;$('composeEmail').disabled=true;
  const today=statementToday();$('cutoff').max=today;
  if(!validStatementCutoff(cutoff,today))throw Error('Seleccione una fecha de corte válida, igual o anterior al '+today.split('-').reverse().join('/')+' (fecha de Costa Rica).');
  const result=await api('get');if(version!==loadVersion||cutoff!==$('cutoff').value)return;data=result;const s=data.statement,history=data.history||[];
@@ -40,13 +43,14 @@ async function load(){
  $('transport').textContent=data.transport.enabled?'Correo disponible. Los envíos manuales utilizan la plantilla «Envío de Estado de Cuenta» de esta filial o, si aún no está personalizada, el formato estándar de Configuración.':'Envío desactivado: pendiente de configurar el SMTP y el remitente. Puede descargar el PDF y consultar el historial.';
  if(tracked){const current=history.find(item=>item.id===tracked.id);if(current){tracked={...tracked,...current};}deliveryFeedback(tracked);}
  $('pdf').disabled=data.access?.canDownload!==true;$('compose').disabled=data.access?.canSend!==true||!data.transport.enabled||Number(s.saldo_total)<=0||!!(tracked?.id&&pending(tracked.estado));
- $('history').innerHTML=history.map(l=>`<tr><td>${esc(localDateTime(l.created_at))}</td><td>${esc(l.fecha_corte)}</td><td>${esc(l.destinatario)}</td><td><span class="delivery-badge" data-status="${Object.hasOwn(statusNames,l.estado)?l.estado:'UNKNOWN'}">${esc(statusNames[l.estado]||l.estado)}</span></td><td>${esc(l.enviado_at?localDateTime(l.enviado_at):l.ultimo_error|| (pending(l.estado)?'En proceso; se actualizará automáticamente.':''))}</td><td><button type="button" data-communication="${esc(l.id)}" class="communication-open">${Number(l.reply_count)>0?'Ver respuestas ('+esc(l.reply_count)+')':'Ver envío'}</button>${l.last_reply_at?`<small class="communication-last-reply">Última respuesta: ${esc(localDateTime(l.last_reply_at))}</small>`:''}</td></tr>`).join('')||'<tr><td colspan="6">No hay comunicaciones registradas.</td></tr>';
+ $('composeEmail').disabled=data.access?.canSend!==true||!data.transport.enabled;
+ $('history').innerHTML=history.map(l=>`<tr><td>${esc(localDateTime(l.created_at))}</td><td><strong>${l.kind==='CORREO_CLIENTE'?'Correo electr\u00f3nico':'Estado de cuenta'}</strong><small class="communication-last-reply">${esc(l.subject||'')}</small></td><td>${esc(l.fecha_corte||'\u2014')}</td><td>${esc(l.destinatario)}</td><td><span class="delivery-badge" data-status="${Object.hasOwn(statusNames,l.estado)?l.estado:'UNKNOWN'}">${esc(statusNames[l.estado]||l.estado)}</span></td><td>${esc(l.enviado_at?localDateTime(l.enviado_at):l.ultimo_error|| (pending(l.estado)?'En proceso; se actualizará automáticamente.':''))}</td><td><button type="button" data-communication="${esc(l.id)}" class="communication-open">${Number(l.reply_count)>0?'Ver respuestas ('+esc(l.reply_count)+')':'Ver envío'}</button>${l.last_reply_at?`<small class="communication-last-reply">Última respuesta: ${esc(localDateTime(l.last_reply_at))}</small>`:''}</td></tr>`).join('')||'<tr><td colspan="7">No hay comunicaciones registradas.</td></tr>';
  const reception=data.reception;const sync=$('replySync');sync.textContent=!reception?'':!reception.configured?'La recepción de respuestas requiere acceso IMAP a la cuenta Gmail que envía los estados.':!reception.enabled?'La recepción de respuestas está desactivada.':reception.error?reception.error:reception.last_success?'Recepción de Gmail activa. Última sincronización: '+localDateTime(reception.last_success):'Recepción de Gmail preparada; pendiente de la primera sincronización.';
  if(reception?.enabled)poll=setTimeout(()=>load().catch(error=>message(error.message,'error')),60000);
  if(data.transport.enabled&&(pending(tracked?.estado)||history.some(l=>pending(l.estado))))poll=setTimeout(()=>load().catch(error=>message(error.message,'error')),3000);
 }
 if(id===null){
- message(invalidIdMessage,'error');for(const control of['refresh','pdf','compose','cutoff','note','confirmSend'])$(control).disabled=true;
+ message(invalidIdMessage,'error');for(const control of['refresh','pdf','compose','composeEmail','cutoff','note','confirmSend'])$(control).disabled=true;
  $('sendForm').onsubmit=e=>{e.preventDefault();message(invalidIdMessage,'error');};
 }else{
  const localDate=statementToday(),requested=params.get('cutoff');
