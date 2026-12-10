@@ -36,7 +36,24 @@ async function saveChartAccount(token:string,accountId:number|null,values:Record
 }
 async function requireSupportAccess(c:AccountingCatalog,t:string,a:'view'|'create'|'edit'|'delete'){if(c.slug!=='journal-supports')return;if(!/^Bearer\s+\S+$/i.test(t||''))throw Object.assign(Error('Debe iniciar sesi\u00f3n.'),{status:401});await assertRoleAccess(t,'accounting:journal-supports','view');if(a!=='view')await assertRoleAccess(t,'accounting:journal-supports',a);}
 export async function listAccountingRows(c:AccountingCatalog,t:string){await requireSupportAccess(c,t,'view');if(['budgets','budget-lines'].includes(c.slug))await assertBudgetAccess(t,'legacy-read');if(c.slug==='chart-accounts')return chartAccountRows(await rpc('chart_accounts_catalog',t));if(c.slug==='journals'){
- const rows=await collectCatalogPages(c.primaryKey,'?select=*,journal_line(debit,credit,departments(department_id,name),cost_centers(cost_center_id,code,name))&order=journal_id.asc',(page,init,onResponse)=>request<Record<string,unknown>[]>(c,t,page,init,onResponse));
+ const rows=await collectCatalogPages(c.primaryKey,'?select=*&order=journal_id.asc',(page,init,onResponse)=>request<Record<string,unknown>[]>(c,t,page,init,onResponse));
+ const readTable=(table:string,primaryKey:string,query:string)=>collectCatalogPages(primaryKey,query,(page,init,onResponse)=>request<Record<string,unknown>[]>({...c,table,primaryKey},t,page,init,onResponse));
+ const allLines:Record<string,unknown>[]=[];
+ for(let offset=0;offset<rows.length;offset+=50){
+  const ids=rows.slice(offset,offset+50).map(row=>{const id=String(row.journal_id);if(!/^\d+$/.test(id))throw Error('Identificador de asiento inválido.');return id;});
+  allLines.push(...await readTable('journal_line','journal_line_id',`?select=journal_line_id,journal_id,debit,credit,department_id,cost_center_id&journal_id=in.(${ids.join(',')})&order=journal_line_id.asc`));
+ }
+ const readDimensions=async(table:string,key:string,columns:string)=>{
+  const ids=[...new Set(allLines.map(line=>line[key]).filter(id=>id!==null&&id!==undefined).map(String))];
+  const result=new Map<string,Record<string,unknown>>();
+  for(let offset=0;offset<ids.length;offset+=100){const batch=ids.slice(offset,offset+100);if(batch.some(id=>!/^\d+$/.test(id)))throw Error('Identificador de dimensión inválido.');for(const row of await readTable(table,key,`?select=${columns}&${key}=in.(${batch.join(',')})&order=${key}.asc`))result.set(String(row[key]),row);}
+  return result;
+ };
+ const departments=await readDimensions('departments','department_id','department_id,name');
+ const centers=await readDimensions('cost_centers','cost_center_id','cost_center_id,code,name');
+ const byJournal=new Map<string,Record<string,unknown>[]>();
+ for(const line of allLines){const key=String(line.journal_id);if(!byJournal.has(key))byJournal.set(key,[]);byJournal.get(key)!.push({...line,departments:departments.get(String(line.department_id))??null,cost_centers:centers.get(String(line.cost_center_id))??null});}
+ for(const row of rows)row.journal_line=byJournal.get(String(row.journal_id))??[];
  return rows.map(({journal_line,...row})=>{const lines=(journal_line??[]) as {debit:unknown;credit:unknown;departments:{department_id:number;name:string}|null;cost_centers:{cost_center_id:number;code:string;name:string}|null}[];return {...row,department_options:[...new Map(lines.filter(line=>line.departments).map(line=>[String(line.departments!.department_id),{value:String(line.departments!.department_id),label:line.departments!.name}])).values()],cost_center_options:[...new Map(lines.filter(line=>line.cost_centers).map(line=>[String(line.cost_centers!.cost_center_id),{value:String(line.cost_centers!.cost_center_id),label:`${line.cost_centers!.code} - ${line.cost_centers!.name}`}])).values()],departments_summary:[...new Set(lines.map(line=>line.departments?.name||'Sin departamento'))].join('; ')||'Sin departamento',cost_centers_summary:[...new Set(lines.map(line=>line.cost_centers?`${line.cost_centers.code} - ${line.cost_centers.name}`:'Sin centro de costos'))].join('; ')||'Sin centro de costos',total_debit:lines.reduce((sum,line)=>sum+Number(line.debit||0),0),total_credit:lines.reduce((sum,line)=>sum+Number(line.credit||0),0)};});
  }return collectCatalogPages(c.primaryKey,`?select=*&order=${c.primaryKey}.asc`,(page,init,onResponse)=>request<Record<string,unknown>[]>(c,t,page,init,onResponse));}
 export async function createAccountingRow(c:AccountingCatalog,t:string,i:Record<string,unknown>){await requireSupportAccess(c,t,'create');if(['budgets','budget-lines'].includes(c.slug))denyLegacyBudgetWrite();const values=sanitize(c,c.slug==='journal-supports'?{...validateNewJournalSupport(i),journal_id:i.journal_id}:i);if(c.slug==='chart-accounts')return saveChartAccount(t,null,values,i);const r=await request<Record<string,unknown>[]>(c,t,'',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify(values)});return r[0];}
