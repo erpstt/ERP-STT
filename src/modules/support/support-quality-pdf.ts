@@ -1,12 +1,14 @@
+import {supportQualityV2Pdf} from './support-quality-report-v2.js';
 import PDFDocument from 'pdfkit';
 import {fileURLToPath} from 'node:url';
 
 type Row=Record<string,unknown>;
-export type QualityReport={csat?:Row;example?:boolean;month:string;cutoff:string;timezone:string;summary:Row;backlog:Row;areas:Row[];categories:Row[];priorities:Row[];owners:Row[];requesters?:Row[];attention:Row[];attention_count:number};
+export type QualityReport={schema_version?:number;comparison?:QualityReport;comparison_rule?:string;targets?:Row;flow?:Row;aging?:Row[];last_breach_at?:string|null;last_breach_case?:string|null;csat?:Row;example?:boolean;month:string;cutoff:string;timezone:string;summary:Row;backlog:Row;areas:Row[];categories:Row[];priorities:Row[];owners:Row[];requesters?:Row[];attention:Row[];attention_count:number};
 const number=(value:unknown)=>Number(value??0).toLocaleString('es-CR',{maximumFractionDigits:2});
 const hours=(value:unknown)=>value===null||value===undefined?'Sin datos':`${number(value)} h`;
 const labels:Record<string,string>={ALTA:'Alta',MEDIA:'Media',BAJA:'Baja',NUEVO:'Nuevo',EN_PROCESO:'En proceso',ESPERANDO_USUARIO:'Esperando al usuario',RESUELTO:'Resuelto'};
 export async function supportQualityPdf(report:QualityReport):Promise<Buffer>{
+ if(report.schema_version===2)return supportQualityV2Pdf(report);
  const doc=new PDFDocument({size:'A4',margin:42,bufferPages:true,info:{Title:'Soporte | Informe mensual de calidad',Author:'GENTIA',Creator:'GENTIA ERP'}});
  const output=new Promise<Buffer>((resolve,reject)=>{const chunks:Buffer[]=[];doc.on('data',(chunk:Buffer)=>chunks.push(chunk));doc.on('end',()=>resolve(Buffer.concat(chunks)));doc.on('error',reject);});
  const font=(weight:string)=>fileURLToPath(new URL(`../../../public/assets/pdfjs-6.5.438/standard_fonts/LiberationSans-${weight}.ttf`,import.meta.url));

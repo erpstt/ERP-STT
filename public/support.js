@@ -1,5 +1,5 @@
 import {loadCaseCsat} from './support-csat.js?v=20261210-csat-1';
-import {createQualityReports} from './support-quality.js?v=20261210-quality-1';
+import {createQualityReports} from './support-quality.js?v=20261210-quality-kpis-1';
 import {createSupportAcademy} from './support-academy.js?v=20261202-academy-all-roles-2';
 import {SupportDashboard} from './support-dashboard.js?v=20261210-csat-1';
 import {createAttachmentPicker} from './support-attachments.js?v=20261201-case-form-7';
