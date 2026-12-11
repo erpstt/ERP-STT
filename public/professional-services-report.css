@@ -37,3 +37,25 @@
 #servicesReportPage .table-wrap{scrollbar-gutter:stable}
 @media(max-width:1050px){#servicesReportPage .filters-grid{grid-template-columns:repeat(3,minmax(0,1fr))}#servicesReportPage .subsidiary-field{grid-column:1/-1}#servicesReportPage .presentation-filter{grid-column:span 1}}
 @media(max-width:600px){#servicesReportPage .filters-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#servicesReportPage .presentation-filter{grid-column:1/-1}#servicesReportPage .subsidiary-panel{width:100%;min-width:0}#servicesReportPage .subsidiary-footer{align-items:stretch;flex-direction:column}#servicesReportPage .hero h1{font-size:24px}}
+/* Department blocks keep all three origin columns visually connected. */
+#servicesReportPage #matrix{border-collapse:separate;border-spacing:0;min-width:100%}
+#servicesReportPage #matrix .account-heading{min-width:230px;max-width:330px}
+#servicesReportPage #matrix thead th.dimension-heading{text-align:center!important;padding:15px 18px!important;min-width:285px}
+#servicesReportPage #matrix .dimension-heading .dimension-kind{display:block;font-size:10px;font-weight:500;letter-spacing:.7px;text-transform:uppercase;color:#dce9f6!important;margin-bottom:5px}
+#servicesReportPage #matrix .dimension-heading strong{display:block;color:#fff!important;font-size:14px;line-height:1.4;font-weight:750}
+#servicesReportPage #matrix thead th.dimension-heading.dimension-tone-0{background:#174879!important}
+#servicesReportPage #matrix thead th.dimension-heading.dimension-tone-1{background:#176870!important}
+#servicesReportPage #matrix thead th.dimension-subheading{font-size:11px;padding:11px 14px;min-width:95px;background:#e4eef8!important;color:#173951!important}
+#servicesReportPage #matrix thead th.dimension-subheading.dimension-tone-1{background:#dff1ed!important;color:#175c56!important}
+#servicesReportPage #matrix tbody td.dimension-tone-0{background:#f3f7fc!important}
+#servicesReportPage #matrix tbody td.dimension-tone-1{background:#eff8f5!important}
+#servicesReportPage #matrix .dimension-start{border-left:4px solid #c5d6e7!important}
+#servicesReportPage #matrix td.dimension-total{font-weight:750;border-left:1px solid #cfdfeb!important;background:#e6eff9!important}
+#servicesReportPage #matrix td.dimension-total.dimension-tone-1{background:#deeee8!important}
+#servicesReportPage #matrix .grand-total{border-left:4px solid #8eb0c9!important;font-weight:750;min-width:125px;background:#e4edf8!important;color:#123b68!important}
+#servicesReportPage #matrix thead th.grand-total{background:#0b2d59!important;color:white!important}
+#servicesReportPage #matrix tfoot td{border-top:2px solid #94b5c6!important;padding-top:17px;padding-bottom:17px}
+#servicesReportPage #matrix tfoot td.dimension-tone-0{background:#dfebf7!important}
+#servicesReportPage #matrix tfoot td.dimension-tone-1{background:#dceee7!important}
+#servicesReportPage #matrix tfoot td.grand-total{background:#d1e1f2!important}
+@media screen{#servicesReportPage #matrix .account-heading{position:sticky;left:0;z-index:1;background:#fff!important;box-shadow:2px 0 4px #123b6812}#servicesReportPage #matrix thead .account-heading{z-index:2;background:#103c73!important;color:#fff!important}#servicesReportPage #matrix tfoot .account-heading{background:#e7f3ef!important}}
