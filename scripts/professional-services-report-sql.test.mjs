@@ -27,6 +27,9 @@ test('professional services: authoritative GL, exact dimension buckets, origin, 
  `);
  const fx=await readFile('supabase/migrations/20261104170219_add_company_financial_statement_usd_presentation.sql','utf8');await db.exec(fx.slice(fx.indexOf('create function report_delivery_private.financial_statement_rate'),fx.indexOf('end$rate$;')+10));
  await db.exec(await readFile(migration,'utf8'));
+ await db.exec('alter table departments add column subsidiary_id bigint;alter table locations add column subsidiary_id bigint;');
+ await assert.rejects(db.query('select public.professional_services_options()'),/ambiguous|appears more than once/);
+ await db.exec(await readFile('supabase/migrations/20261211182031_fix_professional_services_dimension_options.sql','utf8'));
  const q=async(sql,p=[])=>(await db.query(sql,p)).rows[0]?.d;
  const base={subsidiaryIds:[1],dateFrom:'2026-11-01',dateTo:'2026-11-30',type:'ALL',columnView:'TOTAL',presentationCurrency:'LOCAL'};const run=f=>q('select public.run_professional_services_report($1)d',[{...base,...f}]);
  async function seed(id,{type=1,sid=1,account=1,amount=100,credit=0,department=1,rate=1,date='2026-11-05',reverse=null,book=sid}={}){
