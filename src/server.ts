@@ -11,6 +11,7 @@ import {journalViewDetail,voidJournalFromCatalog} from './modules/accounting-cat
 import {downloadDocumentSnapshot} from './modules/reports/document-snapshot-pdf.service.js';
 import {downloadCustomerFeesPdf} from './modules/sales-catalogs/customer-payment-fees-pdf.service.js';
 import {isFinancialReportRoute,requireReportAccess,reportForRoute,availableReports} from './modules/reports/report-access.service.js';
+import {professionalServicesReport} from './modules/reports/professional-services-report.service.js';
 import {runClassifiedReceivables,setReceivableDiscount,exportClassifiedReceivables,currencyGroups} from './modules/reports/classified-receivables.service.js';
 import {contentSecurityPolicy} from './core/security/content-security-policy.js';
 import{rateCatalogs,rateRpc}from'./modules/configuration-catalogs/rate-security.service.js';
@@ -434,6 +435,8 @@ const server = createServer((request, response) => {
     const reportPermission=reportForRoute(request.url??'');
     if(reportPermission&&reportPermission!=='fx-revaluation')await requireReportAccess(request.headers.authorization||'',reportPermission);
     else if(isFinancialReportRoute(request.method??'',request.url??''))await requireReportAccess(request.headers.authorization!);
+    if(request.method==='GET'&&request.url==='/api/reports/professional-services/options')return json(response,200,await professionalServicesReport(request.headers.authorization||'','options'));
+    if(request.method==='POST'&&request.url==='/api/reports/professional-services/run')return json(response,200,await professionalServicesReport(request.headers.authorization||'','run',await body(request)));
     if(request.method==='GET'&&request.url==='/api/reports/accounting/options'){return json(response,200,await accountingReportOptions(request.headers.authorization!));}
     if(request.url?.split('?')[0]==='/api/reports/accounting/general-ledger/export'){
       if(request.method!=='POST')return error(response,405,'Método no permitido.');

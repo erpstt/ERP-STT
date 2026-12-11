@@ -1,0 +1,48 @@
+import test from'node:test';import assert from'node:assert/strict';import{PGlite}from'@electric-sql/pglite';import{readFile}from'node:fs/promises';
+const migration='supabase/migrations/20261211180347_professional_services_report.sql';
+test('professional services: authoritative GL, exact dimension buckets, origin, reversals, FX, totals, filters and scope',async t=>{
+ const db=new PGlite();t.after(()=>db.close());
+ await db.exec(`create role anon;create role authenticated;create role service_role;create schema report_template_private;create schema report_delivery_private;
+ create function app_user_id()returns bigint language sql as $$select 1::bigint$$;create function active_subsidiary_id()returns bigint language sql as $$select 1::bigint$$;
+ create function security_assert_role_access(text,text)returns void language plpgsql as $$begin if current_setting('test.allow',true)='no'then raise exception using errcode='42501',message='Denied';end if;end$$;
+ create function report_template_private.enter(text,text)returns bigint language plpgsql as $$begin perform security_assert_role_access($1,$2);return 1;end$$;
+ create function consolidation_holding_subsidiary_id()returns bigint language sql as $$select 99::bigint$$;
+ create table subsidiaries(subsidiary_id bigint primary key,name text,currency_id bigint);create table currencies(currency_id bigint primary key,currency_code text);insert into currencies values(1,'CRC'),(2,'USD');insert into subsidiaries values(1,'Costa Rica',1),(2,'Ecuador',2),(3,'Sin acceso',1);
+ create table user_subsidiaries(user_id bigint,subsidiary_id bigint);insert into user_subsidiaries values(1,1),(1,2);
+ create table account_group(group_id bigint primary key,group_code text,parent_id bigint);insert into account_group values(1,'613',null),(2,'613-A',1),(3,'614',null);
+ create table chart_accounts(account_id bigint primary key,account_number text,account_name text,account_group_id bigint);insert into chart_accounts values(1,'613001','Honorarios',1),(2,'CUSTOM-02','Subcuenta profesional',2),(3,'614001','Fuera del grupo',3);
+ create table account_subsidiaries(account_id bigint,subsidiary_id bigint);insert into account_subsidiaries values(1,1),(2,1);
+ create table accounting_books(accounting_book_id bigint primary key,subsidiary_id bigint,is_primary boolean,is_active boolean);insert into accounting_books values(1,1,true,true),(2,2,true,true),(3,1,false,true);
+ create table departments(department_id bigint primary key,name text);insert into departments values(1,'Finanzas'),(2,'Legal');create table department_subsidiaries(department_id bigint,subsidiary_id bigint);insert into department_subsidiaries values(1,1),(2,1);
+ create table locations(location_id bigint primary key,name text);insert into locations values(1,'San José');create table location_subsidiaries(location_id bigint,subsidiary_id bigint);insert into location_subsidiaries values(1,1);
+ create table cost_centers(cost_center_id bigint primary key,name text,code text,subsidiary_id bigint);insert into cost_centers values(1,'Administración','ADM',1);
+ create table suppliers(supplier_id bigint primary key,company_name text);insert into suppliers values(1,'Proveedor profesional');
+ create table transaction_types(transaction_type_id bigint primary key,abbreviation text,module_category text);insert into transaction_types values(1,'ASI_NOM','Contabilidad'),(2,'FAC_PRO','Compras'),(3,'NC_PRO','Compras'),(4,'CHQ_TRF','Tesorería');
+ create table "transaction"(transaction_id bigint primary key,subsidiary_id bigint,transaction_type_id bigint,tran_number text,supplier_id bigint);
+ create table journal(journal_id bigint primary key,transaction_id bigint,subsidiary_id bigint,journal_date date,exchange_rate numeric,journal_type text,journal_number text,location_id bigint,memo text,reversed_from_journal_id bigint,status text);
+ create table journal_line(journal_line_id bigint primary key,journal_id bigint,account_id bigint,department_id bigint,location_id bigint,cost_center_id bigint,debit numeric,credit numeric);
+ create table gl_impact(gl_impact_id bigint primary key,transaction_id bigint,account_id bigint,subsidiary_id bigint,accounting_book_id bigint,posting_date date,debit_amount numeric,credit_amount numeric);
+ create table role_access_matrix(role_id bigint,resource_key text,can_view boolean,can_create boolean,can_edit boolean,can_delete boolean,primary key(role_id,resource_key));insert into role_access_matrix values(1,'reports:income-statement',true,false,false,false);
+ create table consolidated_exchange_rates(rate_id bigint,holding_subsidiary_id bigint,source_subsidiary_id bigint,period text,from_currency_id bigint,to_currency_id bigint,closing_rate numeric,average_rate numeric,historical_rate numeric);insert into consolidated_exchange_rates values(1,99,1,'2026-11',1,2,0.0019,0.002,0.0018);
+ `);
+ const fx=await readFile('supabase/migrations/20261104170219_add_company_financial_statement_usd_presentation.sql','utf8');await db.exec(fx.slice(fx.indexOf('create function report_delivery_private.financial_statement_rate'),fx.indexOf('end$rate$;')+10));
+ await db.exec(await readFile(migration,'utf8'));
+ const q=async(sql,p=[])=>(await db.query(sql,p)).rows[0]?.d;
+ const base={subsidiaryIds:[1],dateFrom:'2026-11-01',dateTo:'2026-11-30',type:'ALL',columnView:'TOTAL',presentationCurrency:'LOCAL'};const run=f=>q('select public.run_professional_services_report($1)d',[{...base,...f}]);
+ async function seed(id,{type=1,sid=1,account=1,amount=100,credit=0,department=1,rate=1,date='2026-11-05',reverse=null,book=sid}={}){
+  await db.query('insert into "transaction" values($1,$2,$3,$4,1)',[id,sid,type,'DOC-'+id]);
+  await db.query("insert into journal values($1,$1,$2,$3,$4,$5,$6,1,'Nota', $7,'CONTABILIZADO')",[id,sid,date,rate,type===2?'Factura de proveedor':'Asiento de Nóminas','ASI-'+id,reverse]);
+  await db.query('insert into journal_line values($1,$1,$2,$3,1,1,$4,$5)',[id,account,department,amount,credit]);
+  await db.query('insert into gl_impact values($1,$1,$2,$3,$4,$5,$6,$7)',[id,account,sid,book,date,amount*rate,credit*rate]);
+ }
+ await seed(1);await seed(2,{department:2});await seed(3,{type:2,account:2,amount:200});await seed(4,{type:3,account:2,amount:0,credit:20});await seed(5,{amount:0,credit:100,reverse:1});await db.exec("update journal set status='ANULADO'where journal_id=1");await seed(6,{account:3,amount:10000});await seed(7,{sid:3,amount:10000,book:1});await seed(8,{amount:999,book:3});
+ let data=await run();assert.equal(Number(data.summary.net),280);assert.equal(Number(data.summary.internal),100);assert.equal(Number(data.summary.external),180);assert.equal(Number(data.summary.unverifiedLines),0);assert.equal(data.details.length,5);assert.equal(data.matrix.reduce((n,x)=>n+Number(x.amount),0),280);
+ data=await run({columnView:'DEPARTMENT'});assert.equal(data.columns.length,2);assert.equal(Number((await run({departmentId:1})).summary.net),180);assert.equal(Number((await run({departmentId:2})).summary.net),100);assert.equal(Number((await run({type:'EXTERNO'})).summary.net),180);assert.equal(Number((await run({accountId:2})).summary.net),180);assert.equal(Number((await run({dateTo:'2026-11-04'})).summary.net),0);
+ data=await run({presentationCurrency:'USD'});assert.equal(data.currencyCode,'USD');assert.equal(Number(data.summary.net),0.56);assert.equal(data.rates[0].rateType,'PROMEDIO');assert.equal(data.rates.length,1);
+ await seed(9,{sid:2,amount:50});assert.equal(Number((await run({subsidiaryIds:[1,2],presentationCurrency:'USD',columnView:'SUBSIDIARY'})).summary.net),50.56);
+ await assert.rejects(run({subsidiaryIds:[1,2]}),/monedas locales/);await assert.rejects(run({subsidiaryIds:[3]}),/autorizada/);await assert.rejects(run({columnView:'HACK'}),/Revise/);await assert.rejects(run({dateFrom:'2026-12-01'}),/fecha inicial/);
+ await seed(10,{amount:100,department:2});await db.exec('update gl_impact set debit_amount=123 where gl_impact_id=10');data=await run();assert.equal(Number(data.summary.net),403);assert.equal(Number(data.summary.unverifiedLines),1);assert.equal(Number((await run({departmentId:2})).summary.net),100,'unproved GL must not be silently assigned to the journal dimension');
+ await seed(11,{date:'2026-12-01'});await assert.rejects(run({dateTo:'2026-12-01',presentationCurrency:'USD'}),/Falta una tasa/);
+ const opt=await q('select public.professional_services_options()d');assert.equal(opt.accounts.length,2);assert.equal(opt.subsidiaries.length,2);
+ await db.exec("set test.allow='no'");await assert.rejects(run(),/Denied/);await assert.rejects(q('select public.professional_services_options()d'),/Denied/);await db.exec('set role anon');await assert.rejects(run(),/permission denied/);
+});
