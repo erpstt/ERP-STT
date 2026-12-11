@@ -119,6 +119,7 @@ export function normalizeRequestRoute(method = 'GET', rawUrl = '/') {
   try { pathname = new URL(rawUrl, 'http://gentia.local').pathname; }
   catch { pathname = '/invalid-route'; }
   const normalized = pathname
+    .replace(/^\/encuesta\/[^/]+\/?$/i, '/encuesta/:token')
     .replace(/\/[0-9a-f]{8}-[0-9a-f-]{27,}/gi, '/:id')
     .replace(/\/\d+(?=\/|$)/g, '/:id')
     .slice(0, 180);

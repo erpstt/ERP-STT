@@ -1,6 +1,7 @@
+import {loadCaseCsat} from './support-csat.js?v=20261210-csat-1';
 import {createQualityReports} from './support-quality.js?v=20261210-quality-1';
 import {createSupportAcademy} from './support-academy.js?v=20261202-academy-all-roles-2';
-import {SupportDashboard} from './support-dashboard.js?v=20261130-support-dashboard-3';
+import {SupportDashboard} from './support-dashboard.js?v=20261210-csat-1';
 import {createAttachmentPicker} from './support-attachments.js?v=20261201-case-form-7';
 const $=id=>document.getElementById(id);
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -78,6 +79,7 @@ async function openCase(id){
  if(!state.manage){$('replyTitle').textContent=c.status==='RESUELTO'?'Reabrir el caso con un mensaje':'Agregar información al caso';$('replySubmit').textContent=c.status==='RESUELTO'?'Reabrir y enviar mensaje':'Enviar información';$('replyBody').placeholder='Escriba su respuesta o agregue información para el equipo de soporte.';$('requesterReplyHint').textContent=c.status==='RESUELTO'?'Al enviar este mensaje, el caso se reabrirá para que el equipo continúe la atención.':c.status==='ESPERANDO_USUARIO'?'Al enviar la información solicitada se reanudará la atención de su caso.':'Su mensaje y los adjuntos se compartirán con el equipo de soporte.';}
  $('mailLog').innerHTML=data.notifications.map(j=>`<p>${escape(({SOLICITANTE:'Solicitante',RESPONSABLE:'Responsable',COORDINADOR:'Coordinación'})[j.kind]||j.kind)} · ${escape(j.recipient)} · <strong>${escape(j.status)}</strong>${j.error?`<br>${escape(j.error)}`:''}</p>`).join('')||'<p>No hay avisos registrados.</p>';
  if(state.manage&&!state.options.transport?.enabled)$('mailLog').insertAdjacentHTML('afterbegin','<p>El envío de correo está desactivado en el servidor. Los avisos permanecerán pendientes.</p>');
+ if(state.manage)void loadCaseCsat({api,caseId:c.id,isCurrent:()=>state.manage&&String(state.detail?.case?.id)===String(c.id)});else{$('caseCsat').replaceChildren();$('caseCsat').hidden=true;}
  if(!$('detailDialog').open)$('detailDialog').showModal();
 }
 function editCatalog(id){const c=state.options.catalogs.find(x=>String(x.id)===String(id));state.catalogId=c?.id??null;state.catalogUpdated=c?.updated_at??null;$('catalogForm').reset();$('catalogError').textContent='';$('catalogKind').disabled=!!c;$('catalogKind').value=c?.kind??'area';$('catalogCode').value=c?.code??'';$('catalogName').value=c?.name??'';$('catalogActive').checked=c?.active??true;$('catalogTitle').textContent=c?'Editar elemento':'Agregar elemento';options($('categoryAssignee'),assignees(),'Usar responsable general');$('categoryAssignee').value=String(c?.assignee_id??'');$('categoryAssigneeGroup').hidden=$('catalogKind').value!=='category';$('catalogDialog').showModal();}

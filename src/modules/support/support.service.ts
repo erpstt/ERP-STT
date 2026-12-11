@@ -1,3 +1,4 @@
+import {csatWorkerCycle,csatStaff} from './support-csat.service.js';
 import {qualityWorkerCycle} from './support-quality.service.js';
 import {renderSupportEmail} from './support-email.js';
 export {renderSupportEmail} from './support-email.js';
@@ -10,7 +11,7 @@ import {pollMilliseconds,startAdaptivePoller} from '../../core/runtime/adaptive-
 
 type ObjectData=Record<string,unknown>;
 type Upload={name:string;mime:string;size:number;bytes:Buffer;extension:string};
-const actions=new Set(['options','list','get','create','reply','catalog-save','catalog-delete','settings-save','reassign','dashboard','academy']);
+const actions=new Set(['options','list','get','create','reply','catalog-save','catalog-delete','settings-save','reassign','dashboard','academy','csat-history']);
 const types=new Map([
  ['pdf','application/pdf'],['png','image/png'],['jpg','image/jpeg'],['jpeg','image/jpeg'],
  ['docx','application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
@@ -70,6 +71,7 @@ async function uploadFiles(uid:unknown,rid:string,files:Upload[]){
 export async function supportAction(authorization:string,action:string,input:ObjectData){
  if(!actions.has(action))failure('Operación inválida.');
  if(!/^Bearer\s+\S+$/i.test(authorization||''))failure('Debe iniciar sesión.',401);
+ if(action==='csat-history')return csatStaff(authorization,input.id);
  if(action==='academy'){
   // Academy is available to every assigned role. The protected options RPC
   // still verifies the active user, live session and role on the server.
@@ -120,7 +122,8 @@ export function startSupportNotifications(){
   const scheduleQuality=Date.now()-lastSchedule>=60000;
   if(scheduleQuality){await rpc('support_schedule_reminders',{});lastSchedule=Date.now();}
   try{await qualityWorkerCycle(scheduleQuality,m=>transport.sendMail(m));}catch{console.error('Soporte: no fue posible procesar el informe de calidad.');}
-  const job=await rpc('support_email_claim',{}) as Job|null;if(!job)return false;
+  let csat=false;try{csat=await csatWorkerCycle(scheduleQuality,m=>transport.sendMail(m));}catch{console.error('Soporte: no fue posible procesar las encuestas CSAT.');}
+  const job=await rpc('support_email_claim',{}) as Job|null;if(!job)return csat;
   await deliverSupportJob(job,m=>transport.sendMail(m),(status,message,error)=>rpc('support_email_finish',{p_id:job.id,p_lease:job.lease,p_status:status,p_message:message,p_error:error}));return true;
  },{idleMilliseconds:pollMilliseconds(process.env.NOTIFICATION_QUEUE_POLL_MS),onError:()=>console.error('Soporte: no fue posible completar el ciclo de avisos.')});
 }

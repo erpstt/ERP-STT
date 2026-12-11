@@ -1,3 +1,4 @@
+import {publicCsat} from './modules/support/support-csat.service.js';
 import {enqueueCustomerEmail,customerEmailFile} from './modules/notifications/customer-personal-email.js';
 import {startStatementReplySync} from './modules/notifications/statement-replies.js';
 import {supportQualityAction,supportQualityDownload} from './modules/support/support-quality.service.js';
@@ -249,7 +250,7 @@ async function serveFile(pathname: string, request: IncomingMessage, response: S
     const contentType=`${mime[extension] ?? 'application/octet-stream'}${['.html','.css','.js','.mjs','.json','.csv'].includes(extension) ? '; charset=utf-8' : ''}`;
     const sourceEtag=`W/\"${metadata.size.toString(16)}-${Math.trunc(metadata.mtimeMs).toString(16)}\"`;
     const versionedAsset=new URL(request.url??'/', 'http://localhost').searchParams.has('v');
-    const cacheControl=extension==='.html'?'no-cache, must-revalidate':versionedAsset||['.mp4','.webp','.png','.jpg','.jpeg','.svg','.woff2'].includes(extension)?'public, max-age=604800, immutable':'no-cache, must-revalidate';
+    const cacheControl=pathname==='/support-survey.html'?'no-store':extension==='.html'?'no-cache, must-revalidate':versionedAsset||['.mp4','.webp','.png','.jpg','.jpeg','.svg','.woff2'].includes(extension)?'public, max-age=604800, immutable':'no-cache, must-revalidate';
     if(extension==='.mp4'&&request.headers['if-none-match']===sourceEtag){response.writeHead(304,{'ETag':sourceEtag,'Cache-Control':cacheControl});response.end();return;}
     if(extension==='.mp4'&&request.headers.range){
       const match=/^bytes=(\d*)-(\d*)$/.exec(request.headers.range);
@@ -270,7 +271,7 @@ async function serveFile(pathname: string, request: IncomingMessage, response: S
     let cached=staticCache.get(file);
     if(!cached||cached.mtimeMs!==metadata.mtimeMs||cached.size!==metadata.size){
       let content=await readFile(file);
-    if(extension==='.html'&&relative!=='index.html'){
+    if(extension==='.html'&&relative!=='index.html'&&relative!=='support-survey.html'){
       const html=content.toString('utf8');
       const guard=`<script defer src="/record-audit.js"></script><style>html.inside-erp-workspace,html.inside-erp-workspace body{width:100%!important;min-width:0!important;min-height:100%!important;margin:0!important;padding:0!important}html.inside-erp-workspace body>main{box-sizing:border-box!important;width:100%!important;max-width:none!important;min-height:0!important;margin:0!important;border-radius:0!important;box-shadow:none!important}html.inside-erp-workspace body>.toolbar,html.inside-erp-workspace body>nav{box-sizing:border-box!important;width:100%!important;max-width:none!important;margin:0!important}</style><script src="/workspace-guard.js?v=20261102-a03-external"></script>`;
       const gentiaAssets='<link rel="stylesheet" href="/gentia-theme.css?v=20261029-exchange-rate-menu"><link rel="stylesheet" href="/workspace-layout.css?v=20261201-integrated-navigation-3"><link rel="stylesheet" href="/list-pagination.css?v=20261110-list-pagination"><script defer src="/gentia-brand.js?v=20260929"></script><script type="module" src="/i18n.js?v=20261112-beneficiary-identification-utf8"></script><script type="module" src="/list-pagination.js?v=20261110-list-pagination"></script>';
@@ -385,6 +386,17 @@ const server = createServer((request, response) => {
     if (request.method === 'POST' && request.url === '/api/auth/complete-password-invitation') {
       const input = await body(request) as { state?: string; accessToken?: string; invitationType?: string; newPassword?: string; confirmation?: string };
       return json(response, 200, await completePasswordInvitation(request.headers.authorization, input, clientIp(request)));
+    }
+    const csatPath=new URL(request.url||'/', 'http://localhost').pathname;
+    if(request.method==='GET'&&/^\/encuesta\/[^/]{1,256}\/?$/.test(csatPath)){
+      response.setHeader('Referrer-Policy','no-referrer');response.setHeader('X-Robots-Tag','noindex, nofollow');
+      return await serveFile('/support-survey.html',request,response);
+    }
+    if(csatPath==='/api/public/support-survey'){
+      response.setHeader('Cache-Control','no-store');response.setHeader('Referrer-Policy','no-referrer');response.setHeader('X-Robots-Tag','noindex, nofollow');
+      if(request.method!=='POST')return json(response,405,{error:{message:'Use el formulario de la encuesta.'}});
+      assertAuthOrigin(request);
+      return json(response,200,await publicCsat(await body(request,4096),clientIp(request)||'unknown'));
     }
     if (request.url?.startsWith('/api/')) {
       const authorization = request.headers.authorization;
@@ -767,7 +779,7 @@ const server = createServer((request, response) => {
     if(request.method==='POST'&&request.url==='/api/purchasing/workflow')return json(response,201,await savePurchaseDocument(request.headers.authorization!,await body(request)as Record<string,unknown>));
     const qualityRoute=accessUrl.pathname.match(/^\/api\/support\/quality\/(settings|save|send|pdf)$/);
     if(qualityRoute){response.setHeader('Cache-Control','private, no-store');if(qualityRoute[1]==='pdf'&&request.method==='GET')return download(response,await supportQualityDownload(request.headers.authorization!,accessUrl.searchParams.get('month')??''));if(qualityRoute[1]!=='pdf'&&request.method==='POST')return json(response,200,await supportQualityAction(request.headers.authorization!,qualityRoute[1],await body(request) as Record<string,unknown>));return json(response,405,{error:'Método no permitido.'});}
-    const supportRoute=accessUrl.pathname.match(/^\/api\/support\/(options|list|get|create|reply|catalog-save|catalog-delete|settings-save|reassign|dashboard|academy)$/);
+    const supportRoute=accessUrl.pathname.match(/^\/api\/support\/(options|list|get|create|reply|catalog-save|catalog-delete|settings-save|reassign|dashboard|academy|csat-history)$/);
     if(supportRoute&&request.method==='POST'){
       response.setHeader('Cache-Control','private, no-store');
       return json(response,200,await supportAction(request.headers.authorization!,supportRoute[1],await body(request,['create','reply'].includes(supportRoute[1])?23*1024*1024:undefined) as Record<string,unknown>));

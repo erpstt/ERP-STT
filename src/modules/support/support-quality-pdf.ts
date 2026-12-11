@@ -2,7 +2,7 @@ import PDFDocument from 'pdfkit';
 import {fileURLToPath} from 'node:url';
 
 type Row=Record<string,unknown>;
-export type QualityReport={example?:boolean;month:string;cutoff:string;timezone:string;summary:Row;backlog:Row;areas:Row[];categories:Row[];priorities:Row[];owners:Row[];requesters?:Row[];attention:Row[];attention_count:number};
+export type QualityReport={csat?:Row;example?:boolean;month:string;cutoff:string;timezone:string;summary:Row;backlog:Row;areas:Row[];categories:Row[];priorities:Row[];owners:Row[];requesters?:Row[];attention:Row[];attention_count:number};
 const number=(value:unknown)=>Number(value??0).toLocaleString('es-CR',{maximumFractionDigits:2});
 const hours=(value:unknown)=>value===null||value===undefined?'Sin datos':`${number(value)} h`;
 const labels:Record<string,string>={ALTA:'Alta',MEDIA:'Media',BAJA:'Baja',NUEVO:'Nuevo',EN_PROCESO:'En proceso',ESPERANDO_USUARIO:'Esperando al usuario',RESUELTO:'Resuelto'};
@@ -63,6 +63,15 @@ export async function supportQualityPdf(report:QualityReport):Promise<Buffer>{
   doc.font('Body').fontSize(9);const h=doc.heightOfString(detail,{width:width-24,lineGap:3})+45;ensure(h+10);doc.roundedRect(42,y,width,h,5).fill(light);text(r.number,54,y+10,width-24,10,true,teal);text(detail,54,y+31,width-24,9,false,gray);y+=h+10;
  }
  if(!report.attention.length)paragraph('No hay casos que cumplan los criterios de atención al corte.');
+ if(report.csat){const c=report.csat;
+  section('08  Satisfacci\u00f3n del solicitante (CSAT)','Se toman los casos creados durante el mes y las encuestas enviadas hasta el corte. Cada caso aporta su \u00faltima calificaci\u00f3n registrada, aunque haya sido reabierto. Las encuestas sin respuesta no se cuentan como cero.');
+  table(['Indicador','Resultado','C\u00f3mo interpretarlo'],[
+   ['CSAT',c.csat==null?'Sin respuestas':number(c.csat)+'%','Porcentaje de casos con nota 4 o 5 entre los casos con calificaci\u00f3n.'],
+   ['Calificaci\u00f3n promedio',c.average==null?'Sin respuestas':number(c.average)+' / 5','Promedio de la \u00faltima nota por caso.'],
+   ['Participaci\u00f3n',c.response_rate==null?'Sin env\u00edos':number(c.response_rate)+'%',number(c.responses)+' casos con respuesta de '+number(c.invited)+' casos invitados.'],
+   ...((c.distribution as Row[]|undefined)??[]).map(row=>['Nota '+number(row.score),number(row.count),'Casos cuya \u00faltima calificaci\u00f3n corresponde a esta nota.'])
+  ],[29,17,54]);
+ }
  paragraph('Criterios de lectura. El informe conserva una fotografía al generarse. Los envíos manuales no reemplazan el automático. La aceptación SMTP no confirma lectura. Los promedios con muestras pequeñas requieren revisión y no describen por sí solos todos los casos.');
  const pages=doc.bufferedPageRange();for(let i=0;i<pages.count;i++){doc.switchToPage(i);doc.page.margins.bottom=20;doc.moveTo(42,794).lineTo(553,794).lineWidth(.5).strokeColor('#cbd7e3').stroke();text('GENTIA · Gestión de Calidad · Uso interno',42,802,390,7,false,gray);text(`${i+1} / ${pages.count}`,490,802,63,7,false,gray);}
  doc.end();return output;

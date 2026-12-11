@@ -60,6 +60,11 @@ export class SupportDashboard{
    kpi('Primera respuesta en plazo',percent(s.response_compliance),`${number(s.response_on_time)} de ${number(s.response_count)} respuestas registradas`,'tone-neutral','target'),
    kpi('Resolución en plazo',percent(s.resolution_compliance),`${number(s.resolution_on_time)} de ${number(s.resolution_count)} casos resueltos`,'tone-neutral','target')
   ].join('');
+  if(d.csat){const c=d.csat;$('dashKpis').insertAdjacentHTML('beforeend',[
+   kpi('Satisfacción CSAT',percent(c.csat),`${number(c.satisfied)} de ${number(c.responses)} casos con nota 4 o 5`,'tone-teal','target'),
+   kpi('Calificación promedio',c.average==null?'—':Number(c.average).toLocaleString('es-CR',{maximumFractionDigits:2})+' / 5','Última calificación por caso, sin duplicar reaperturas','tone-neutral','resolved'),
+   kpi('Participación en encuestas',percent(c.response_rate),`${number(c.responses)} casos con respuesta de ${number(c.invited)} invitados`,'tone-neutral','total')
+  ].join(''));}
   this.renderTrend();this.renderStates();this.renderBreakdowns();this.renderWorkload();this.renderAttention();
   $('dashAging').innerHTML=d.aging.map((a,i)=>this.staticBar(a.label,a.total,Math.max(1,...d.aging.map(x=>Number(x.total))),colors[i%4])).join('');
   $('dashPriorities').innerHTML=d.priorities.map(p=>`<div class="priority-block"><div><strong><span class="priority-dot ${p.code}"></span>${priorityNames[p.code]}</strong><span>${number(p.total)} casos</span></div><div class="priority-track" role="img" aria-label="${priorityNames[p.code]}: ${number(p.pending)} pendientes y ${number(p.resolved)} resueltos"><span class="priority-pending" style="width:${p.total?100*p.pending/p.total:0}%"></span><span class="priority-resolved" style="width:${p.total?100*p.resolved/p.total:0}%"></span></div><p>${number(p.pending)} pendientes <span>${number(p.resolved)} resueltos</span></p></div>`).join('');
