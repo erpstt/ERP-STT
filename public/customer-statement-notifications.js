@@ -1,5 +1,5 @@
-import {createCustomerEmailComposer} from './customer-email-composer.js?v=20261210-original-currencies-1';
-import {createStatementConversation} from './statement-conversation.js?v=20261210-original-currencies-1';
+import {createCustomerEmailComposer} from './customer-email-composer.js?v=20261210-currency-summary-2';
+import {createStatementConversation} from './statement-conversation.js?v=20261210-currency-summary-2';
 import {statementToday,validStatementCutoff} from './statement-cutoff.js?v=20261202-local-cutoff';
 const $=id=>document.getElementById(id),params=new URLSearchParams(location.search),rawId=params.get('id');
 // Validate the customer identity before reading credentials or requesting data.
@@ -42,6 +42,7 @@ async function load(){
  const result=await api('get');if(version!==loadVersion||cutoff!==$('cutoff').value)return;data=result;const s=data.statement,history=data.history||[];
  if(!tracked)message(cutoffNotice,cutoffNotice?'warning':'info');
  $('name').textContent=s.cliente_nombre;$('email').textContent=`Correo: ${s.email||'Sin correo registrado'}`;$('balance').textContent=`Saldo neto por moneda: ${currencyBalances(s)}`;
+ const groups=s.currency_groups??[];let help=$('currencyModeHelp');if(!help){help=document.createElement('p');help.id='currencyModeHelp';help.className='help';$('balance').after(help);}help.textContent=s.currencyMode==='ORIGINAL'?(groups.length===1?'Moneda original de los documentos: '+groups[0].moneda+'. Este cliente no tiene documentos pendientes en otras monedas para esta subsidiaria y fecha de corte.':'Moneda original: el PDF y el correo presentan documentos, anticipos y saldo neto por cada moneda, sin convertir ni sumar monedas distintas.'):'Actualice el estado de cuenta para consultar los importes por moneda original.';
  $('transport').textContent=data.transport.enabled?'Correo disponible. Los envíos manuales utilizan la plantilla «Envío de Estado de Cuenta» de esta filial o, si aún no está personalizada, el formato estándar de Configuración.':'Envío desactivado: pendiente de configurar el SMTP y el remitente. Puede descargar el PDF y consultar el historial.';
  if(tracked){const current=history.find(item=>item.id===tracked.id);if(current){tracked={...tracked,...current};}deliveryFeedback(tracked);}
  $('pdf').disabled=data.access?.canDownload!==true;$('compose').disabled=data.access?.canSend!==true||!data.transport.enabled||!(s.has_pending??(Number(s.saldo_total)>0))||!!(tracked?.id&&pending(tracked.estado));
