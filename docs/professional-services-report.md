@@ -31,13 +31,16 @@ una tasa actual ni se muestra un total parcial. Este informe no realiza
 eliminaciones intercompañía ni altera la contabilidad.
 
 Las columnas pueden ser Total, Departamento, Ubicación, Subsidiaria, Centro de
-costos o Mes. La matriz separa cada cuenta por origen y muestra sus totales.
+costos o Mes. La matriz muestra una sola fila por cuenta y columnas de Interno,
+Externo y Total. Cuando existen otros orígenes se agrega su columna para conservar
+la conciliación. Cada dimensión seleccionada repite este desglose y se muestra
+el total general de la cuenta al final.
 El detalle enlaza al diario. Su búsqueda y paginación no cambian los importes
 del resumen ni limitan las descargas.
 
-Excel contiene matriz, detalle completo y tasas; CSV contiene el detalle con
+Excel contiene matriz, detalle completo y tasas; CSV contiene matriz y detalle con
 metadatos de filtros y moneda. El PDF presenta el resumen, explicaciones y toda
-la matriz en paneles legibles de hasta cuatro dimensiones por tabla. Su columna
+la matriz en paneles legibles de hasta dos dimensiones por tabla. Su columna
 Total identifica el total general de la fila, repetido cuando hay varios paneles.
 
 Se permiten hasta 20 000 líneas por consulta. Si se supera ese límite se pide
