@@ -14,7 +14,7 @@ const header={
  rates:[{from_currency_id:2,to_currency_id:1,effective_date:'2026-01-01',spot_rate:500}],
 };
 const lineOptions={
- accounts:[{account_id:201,account_number:'101',account_name:'Synthetic debit',accepts_entries:true,is_inactive:false,subsidiary_ids:[1]},{account_id:202,account_number:'201',account_name:'Synthetic credit',accepts_entries:true,is_inactive:false,subsidiary_ids:[1]}],
+ accounts:[{account_id:13,account_number:'113003',account_name:'Facturacion pendiente',accepts_entries:true,is_inactive:false,subsidiary_ids:[1]},{account_id:155,account_number:'413001',account_name:'Servicios pendientes',accepts_entries:true,is_inactive:false,subsidiary_ids:[1]},{account_id:201,account_number:'101',account_name:'Synthetic debit',accepts_entries:true,is_inactive:false,subsidiary_ids:[1]},{account_id:202,account_number:'201',account_name:'Synthetic credit',accepts_entries:true,is_inactive:false,subsidiary_ids:[1]}],
  taxes:[],taxTypes:[],departments:[{department_id:21,name:'Synthetic department',type:'Interno',subsidiary_id:1}],
  classes:[],costs:[],creditors:[],related:[],customers:[],suppliers:[{supplier_id:31,company_name:'Synthetic supplier',subsidiary_ids:[1]}],employees:[],countries:[{country_id:1,name:'Costa Rica'}],
 };
@@ -69,6 +69,7 @@ test('asiento carga cabecera sin esperar líneas, limita consultas y recupera er
  assert.equal(await progressive.page.locator('#lines tr').count(),2);assert.equal(progressive.calls.length,2);assert.ok(progressive.calls.every(call=>call.path==='/api/accounting/journal-entry/options'));
  await progressive.page.screenshot({path:'.local-tools/journal-loading-ready.png',fullPage:true});
  await progressive.page.locator('#journalType').selectOption('Asientos Pendientes de Facturar');assert.equal(await progressive.page.locator('#lines tr').first().locator('[data-key=service_country_id]').inputValue(),'1');assert.equal(await progressive.page.locator('#lines tr').first().locator('[data-key=service_month]').isDisabled(),false);
+ assert.deepEqual(await progressive.page.locator('#lines [data-key=account_id]').evaluateAll(nodes=>nodes.map(n=>n.value)),['13','155']);assert.equal(await progressive.page.locator('#lines tr').first().locator('datalist option').count(),2);await progressive.page.locator('#lines tr').first().locator('.account-search').fill('101');assert.equal(await progressive.page.locator('#lines tr').first().locator('[data-key=account_id]').inputValue(),'');
  await progressive.page.locator('#journalType').selectOption('Costos Pendientes');assert.equal(await progressive.page.locator('#lines tr').first().locator('[data-key=service_month]').isDisabled(),true);
  await progressive.page.locator('#supportsTab').click();assert.equal(progressive.calls.length,2);assert.equal(progressive.attempts.supports,0);
  await progressive.close();
