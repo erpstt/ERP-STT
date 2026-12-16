@@ -6,7 +6,7 @@ import {resolve,extname,sep} from 'node:path';
 import {chromium} from '@playwright/test';
 
 const header={
- transactionTypes:[{abbreviation:'ASI_DIA',name:'Asiento de Diario General'},{abbreviation:'ASI_PEN',name:'Asientos Pendientes de Facturar'},{abbreviation:'ASI_NOM',name:'Asiento de Nómina'},{abbreviation:'ASI_LIQ',name:'Asiento de Liquidación'}],
+ transactionTypes:[{abbreviation:'ASI_DIA',name:'Asiento de Diario General'},{abbreviation:'ASI_PEN',name:'Asientos Pendientes de Facturar'},{abbreviation:'ASI_NOM',name:'Asiento de Nómina'},{abbreviation:'ASI_LIQ',name:'Asiento de Liquidación'},{abbreviation:'ASI_COS',name:'Costos Pendientes'}],
  subsidiaries:[{subsidiary_id:1,name:'Synthetic subsidiary',currency_id:1,country_id:1,allowed_currency_ids:[1,2]}],
  locations:[{location_id:5,subsidiary_id:1,name:'Synthetic location'}],
  currencies:[{currency_id:1,currency_code:'CRC',name:'Colón'},{currency_id:2,currency_code:'USD',name:'Dólar'}],
@@ -69,6 +69,7 @@ test('asiento carga cabecera sin esperar líneas, limita consultas y recupera er
  assert.equal(await progressive.page.locator('#lines tr').count(),2);assert.equal(progressive.calls.length,2);assert.ok(progressive.calls.every(call=>call.path==='/api/accounting/journal-entry/options'));
  await progressive.page.screenshot({path:'.local-tools/journal-loading-ready.png',fullPage:true});
  await progressive.page.locator('#journalType').selectOption('Asientos Pendientes de Facturar');assert.equal(await progressive.page.locator('#lines tr').first().locator('[data-key=service_country_id]').inputValue(),'1');assert.equal(await progressive.page.locator('#lines tr').first().locator('[data-key=service_month]').isDisabled(),false);
+ await progressive.page.locator('#journalType').selectOption('Costos Pendientes');assert.equal(await progressive.page.locator('#lines tr').first().locator('[data-key=service_month]').isDisabled(),true);
  await progressive.page.locator('#supportsTab').click();assert.equal(progressive.calls.length,2);assert.equal(progressive.attempts.supports,0);
  await progressive.close();
 
