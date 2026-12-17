@@ -2,6 +2,7 @@
 // New entries start without grants; access must be assigned explicitly.
 export interface ReportDefinition {key:string;title:string;group:string;description:string;url?:string;path?:string}
 export const reportCatalog:ReportDefinition[] = [
+ {key:'pending-cost-control',title:'Control de Costos Pendientes',group:'operational',description:'Saldo e historial de reversiones parciales y totales de los asientos ASI_COS.',url:'/pending-cost-control.html',path:'/api/reports/pending-cost-control'},
  {key:'professional-services',title:'Servicios y Honorarios Profesionales · Administrativos',group:'operational',description:'Grupo 613: gasto interno y externo, detalle contable, columnas por dimensión y presentación local o USD.',url:'/professional-services-report.html',path:'/api/reports/professional-services'},
  {key:'withholdings',title:'Reporte de retenciones',group:'fiscal',description:'Retenciones de proveedores y clientes por tipo y código de impuesto.',url:'/withholding-report.html',path:'/api/reports/withholdings'},
   {
