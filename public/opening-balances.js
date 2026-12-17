@@ -17,7 +17,7 @@ async function api(action,body={}){
  return data;
 }
 
-const uploadNames={gl:'Libro Mayor',ar:'Cuentas por Cobrar',ap:'Cuentas por Pagar',fa:'Auxiliar de Activos Fijos',pending:'Auxiliar de Pendientes de Facturar',banks:'Auxiliar de Bancos'};
+const uploadNames={gl:'Libro Mayor',ar:'Cuentas por Cobrar',ap:'Cuentas por Pagar',fa:'Auxiliar de Activos Fijos',pending:'Auxiliar de Pendientes de Facturar',banks:'Auxiliar de Bancos',costs:'Auxiliar de Costos Pendientes'};
 const uploadIds=Object.keys(uploadNames);
 const selectedFileName=id=>$(id)?.files?.[0]?.name||'';
 const uploadFailure=(id,message,code='FILE_READ_ERROR',suggestion='Seleccione nuevamente el archivo y vuelva a validar.')=>{
@@ -179,6 +179,7 @@ function renderArAp(data){
  return{hasArAp:true,balanced};
 }
 
+function renderCosts(data){const summary=data.costSummary||{balanced:true},items=data.costItems||[],reconciliation=data.costReconciliation||[];const balanced=summary.balanced!==false;$('costSummarySection').hidden=!items.length;$('costStatus').className='badge '+(balanced?'ok':'bad');$('costStatus').textContent=balanced?'Conciliado con el Mayor':'Requiere corrección';$('costSummary').innerHTML='<div><small>Referencias</small><b>'+Number(summary.count||0)+'</b></div><div><small>Saldo inicial local</small><b>'+fmt(summary.initialLocal)+'</b></div><div><small>Por cargar</small><b>'+Number(summary.pendingCount||0)+'</b></div>';$('costReconciliation').innerHTML=reconciliation.map(r=>'<tr><td>'+esc(r.account)+'</td><td>'+esc(r.currency)+'</td>'+['ledger','auxiliary','difference','ledgerOriginal','auxiliaryOriginal','originalDifference'].map(k=>'<td class="num">'+fmt(r[k])+'</td>').join('')+'</tr>').join('');$('costItems').innerHTML=items.map(r=>'<tr><td>'+esc(r.reference)+'</td><td>'+esc(r.originDate)+'</td><td>'+esc(r.periodType)+'</td><td>'+esc(r.party||'Sin tercero asignado')+'</td><td>'+esc(r.currency)+'<small>Tasa: '+esc(r.rate)+'</small></td><td class="num">'+fmt(r.initialLocal)+'</td><td class="num">'+fmt(r.initialOriginal)+'</td><td>'+ (r.created?'Cargado':'Por cargar')+'</td></tr>').join('');return{balanced,hasPending:Number(summary.pendingCount||0)>0};}
 function renderPending(data){
  const summary=data.pendingSummary||data.pending?.summary||{};
  const items=data.pendingItems||data.pendings||data.pending?.items||[];
@@ -320,11 +321,11 @@ function show(data){
  }).join('')||'<tr><td colspan="10" class="empty">El lote no contiene líneas contables para mostrar.</td></tr>';
  const arApState=renderArAp(data);
  renderAssets(data);
- const pendingState=renderPending(data);
+ const pendingState=renderPending(data);const costState=renderCosts(data);
  const bankState=renderBanks(data);
  const assetSummary=data.assetSummary||{},hasPendingAssets=Number(assetSummary.pending||0)>0,assetsBalanced=assetSummary.balanced!==false;
  $('post').textContent=posted?'Cargar auxiliares validados':'Contabilizar saldos iniciales';
- $('post').disabled=!canCreate||Math.abs(Number(summary.difference||0))>.005||!arApState.balanced||!assetsBalanced||!pendingState.balanced||!bankState.balanced||(posted&&!hasPendingAssets&&!pendingState.hasPendingToCreate&&!bankState.hasBankToCreate)||(!posted&&run.status!=='VALIDATED');
+ $('post').disabled=!canCreate||Math.abs(Number(summary.difference||0))>.005||!arApState.balanced||!assetsBalanced||!pendingState.balanced||!costState.balanced||!bankState.balanced||(posted&&!hasPendingAssets&&!pendingState.hasPendingToCreate&&!costState.hasPending&&!bankState.hasBankToCreate)||(!posted&&run.status!=='VALIDATED');
  $('reverse').hidden=!canReverse||!posted;
  for(const id of ['date','type','transition'])$(id).disabled=!canCreate||posted;
  for(const id of ['gl','ar','ap']){
@@ -337,7 +338,7 @@ async function init(){
  try{
   const data=await api('options');
   subsidiaryId=data.subsidiary.id;functionalCurrency=String(data.subsidiary.currency||'').toUpperCase();canCreate=data.canCreate===true;canReverse=data.canReverse===true;$('validate').disabled=!canCreate;
-  for(const id of ['date','type','transition','gl','ar','ap','fa','pending','banks'])$(id).disabled=!canCreate;
+  for(const id of ['date','type','transition','gl','ar','ap','fa','pending','banks','costs'])$(id).disabled=!canCreate;
   $('company').textContent=data.subsidiary.name;$('currency').textContent=`Moneda funcional: ${data.subsidiary.currency}`;
   const categories=data.assetCategories||[];
   $('faCatalogHint').textContent=categories.length?`Categorías válidas: ${categories.map(item=>item.code).join(', ')}`:'Configure primero una categoría activa de Activos Fijos.';
@@ -353,7 +354,7 @@ async function init(){
   $('transition').value=String(existingRun?.transition_account_id||transitionAccounts[0].id);
   if(existingRun){runId=existingRun.id;$('date').value=existingRun.opening_date;$('type').value=existingRun.load_type;show(await api('preview',{runId}));}
   if(!canCreate)setMessage(canReverse?'Su rol puede consultar y reversar una apertura contabilizada, pero no validar ni contabilizar cargas.':'Modo de consulta: su rol puede revisar la apertura, pero no validarla, contabilizarla ni reversarla.','working');
- }catch(error){canCreate=false;canReverse=false;for(const id of ['validate','post','reverse','date','type','transition','gl','ar','ap','fa','pending','banks'])$(id).disabled=true;setMessage(error.message);}
+ }catch(error){canCreate=false;canReverse=false;for(const id of ['validate','post','reverse','date','type','transition','gl','ar','ap','fa','pending','banks','costs'])$(id).disabled=true;setMessage(error.message);}
 }
 
 function invalidateValidation(){
@@ -382,7 +383,7 @@ $('validate').onclick=async()=>{
   assertActiveCompany();
   clearValidationErrors();
   setMessage('Validando archivos, catálogos y conciliación…','working');
-  const ids=posted?['fa','pending','banks']:uploadIds,uploads=await readSelectedUploads(ids);
+  const ids=posted?['fa','pending','banks','costs']:uploadIds,uploads=await readSelectedUploads(ids);
   const files=Object.fromEntries(uploadIds.map(id=>[id,uploads[id]??'']));
   const fileNames=Object.fromEntries(uploadIds.map(id=>[`${id}FileName`,selectedFileName(id)]));
   data=await api('validate',{expectedSubsidiaryId:subsidiaryId,openingDate:$('date').value,loadType:$('type').value,transitionAccountId:$('transition').value,...files,...fileNames});
@@ -393,7 +394,8 @@ $('validate').onclick=async()=>{
  finally{endWork(controls);}
   if(data){
    clearValidationErrors();show(data);
-   if(bankPreviewHasDifferences(data))setMessage('Validación completada con diferencias bancarias. Revise la conciliación del Auxiliar de Bancos por cuenta y moneda antes de contabilizar.','error');
+   if(data.costSummary?.balanced===false)setMessage('El auxiliar de costos pendientes presenta diferencias con el Mayor. Revise la conciliación antes de cargar.','error');
+   else if(bankPreviewHasDifferences(data))setMessage('Validación completada con diferencias bancarias. Revise la conciliación del Auxiliar de Bancos por cuenta y moneda antes de contabilizar.','error');
    else setMessage(data.run?.status==='POSTED'?'Auxiliares validados. Revise las conciliaciones antes de completar la carga.':'Validación correcta. Revise la balanza y las conciliaciones antes de contabilizar.','success');
   }else $('post').disabled=true;
 };
@@ -429,6 +431,7 @@ function postAuxiliaryCounts(data){
   {label:'Facturas por pagar',value:apCount},
   {label:'Activos fijos',value:countPreviewItems(assetSummary,assets,['count','records','items'],['pending','pendingCount'])},
   {label:'Pendientes de facturar',value:countPreviewItems(pendingSummary,pendingItems,['count','items','references'],['pending','pendingCount','recordsPending'])},
+  {label:'Costos pendientes',value:countPreviewItems(data.costSummary||{},data.costItems||[],['count'],['pendingCount'])},
   {label:'Registros bancarios',value:countPreviewItems(bankSummary,bankItems,['count','records','items'],['pending','pendingCount','recordsPending'])}
  ].filter(item=>item.value>0);
 }
@@ -520,9 +523,10 @@ async function submitValidatedOpening(){
  }
  const pendingCreated=Number(result.pendingCreated||result.pendingItemsCreated||result.pendingActivated||0);
  const banksCreated=Number(result.banksCreated||result.bankItemsCreated||result.bankTransactionsCreated||0);
- const completion=result.auxiliariesOnly||result.assetsOnly||result.pendingOnly||result.bankOnly||result.banksOnly?`Auxiliares cargados: ${result.assetsCreated||0} activo(s), ${pendingCreated} pendiente(s) de facturar y ${banksCreated} registro(s) bancario(s).`:`Apertura contabilizada: ${result.journalNumber}. Activos creados: ${result.assetsCreated||0}. Pendientes creados: ${pendingCreated}. Registros bancarios: ${banksCreated}.`;
- setMessage(completion,'success');
- for(const id of ['fa','pending','banks']){$(id).value='';$(`${id}Name`).textContent='Ningún archivo';}
+ const completion=posted||result.auxiliariesOnly||result.assetsOnly||result.pendingOnly||result.bankOnly||result.banksOnly?`Auxiliares cargados: ${result.assetsCreated||0} activo(s), ${pendingCreated} pendiente(s) de facturar y ${banksCreated} registro(s) bancario(s).`:`Apertura contabilizada: ${result.journalNumber}. Activos creados: ${result.assetsCreated||0}. Pendientes creados: ${pendingCreated}. Registros bancarios: ${banksCreated}.`;
+ const costsCreated=Number(lastPreview?.costSummary?.pendingCount||0);
+ setMessage(completion+(costsCreated?` Costos pendientes cargados: ${costsCreated}.`:''),'success');
+ for(const id of ['fa','pending','banks','costs']){$(id).value='';$(`${id}Name`).textContent='Ningún archivo';}
  if(preview)show(preview);else $('post').disabled=true;
  finishPostConfirmation();
 }
@@ -557,8 +561,8 @@ $('reverse').onclick=async()=>{
  finally{endWork(controls);}
  if(result){posted=false;runId=null;lastPreview=null;
   for(const id of ['date','type','transition','gl','ar','ap'])$(id).disabled=!canCreate;
-  for(const id of ['gl','ar','ap','fa','pending','banks']){$(id).value='';$(`${id}Name`).textContent='Ningún archivo';}
-  $('summary').hidden=true;$('balanceDifference').hidden=true;$('balanceDifference').innerHTML='';$('arApSummarySection').hidden=true;$('assetSummarySection').hidden=true;$('pendingSummarySection').hidden=true;$('bankSummarySection').hidden=true;$('rows').innerHTML='';$('reverse').hidden=true;$('post').disabled=true;
+  for(const id of ['gl','ar','ap','fa','pending','banks','costs']){$(id).value='';$(`${id}Name`).textContent='Ningún archivo';}
+  $('summary').hidden=true;$('balanceDifference').hidden=true;$('balanceDifference').innerHTML='';$('arApSummarySection').hidden=true;$('assetSummarySection').hidden=true;$('pendingSummarySection').hidden=true;$('costSummarySection').hidden=true;$('bankSummarySection').hidden=true;$('rows').innerHTML='';$('reverse').hidden=true;$('post').disabled=true;
   setMessage(`Apertura reversada: ${result.number}. Ya puede preparar una nueva carga.`,'success');
  }
 };

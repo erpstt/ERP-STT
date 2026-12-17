@@ -6,7 +6,7 @@ export async function pendingCostControl(auth:string,action:'options'|'run'|'rev
  await requireReportAccess(auth,'pending-cost-control');
  const reversing=action==='reverse'||action==='reversal-options';
  if(reversing)await assertRoleAccess(auth,'accounting:journals','edit');
- if(reversing&&(!Number.isSafeInteger(input.journalId)||Number(input.journalId)<=0))throw Object.assign(Error('Seleccione un costo pendiente válido.'),{status:400});
+ if(reversing&&(!Number.isSafeInteger(input.journalId)||Number(input.journalId)===0))throw Object.assign(Error('Seleccione un costo pendiente válido.'),{status:400});
  const names={options:'pending_cost_control_options',run:'run_pending_cost_control_report','reversal-options':'pending_cost_reversal_options',reverse:'reverse_pending_cost_journal'};
  const params=action==='run'?{p_filters:input}:action==='options'?{}:action==='reversal-options'?{p_journal_id:input.journalId}:{p_journal_id:input.journalId,p_payload:input.payload};
  const config=getSupabaseConfig();if(!config)throw Error('Supabase no está configurado.');

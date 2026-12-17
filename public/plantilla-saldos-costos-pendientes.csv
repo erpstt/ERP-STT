@@ -1,0 +1,5 @@
+﻿"referencia_costo","tipo_periodo","fecha_origen","tercero","moneda","tipo_cambio_historico","cuenta","debito_moneda_local","credito_moneda_local","debito_moneda_original","credito_moneda_original","mes_servicio","departamento","centro_costos","clase","acreedor_financiero","compania_relacionada","sucursal","nota"
+"COS-INI-001","ACTUAL","2026-09-30","Ejemplo costo de unidad","USD","1","513011","100","0","100","0","2026-09","","","","","","","Ejemplo de saldo pendiente al corte"
+"COS-INI-001","ACTUAL","2026-09-30","Ejemplo costo de unidad","USD","1","224001","0","100","0","100","2026-09","","","","","","","Ejemplo de provisión pendiente"
+"COS-INI-002","ANTERIOR","2025-12-31","Ejemplo costo intercompany","USD","1","513012","50","0","50","0","2025-12","","","","","","","Ejemplo de saldo de períodos anteriores"
+"COS-INI-002","ANTERIOR","2025-12-31","Ejemplo costo intercompany","USD","1","224002","0","50","0","50","2025-12","","","","","","","Ejemplo de provisión de períodos anteriores"

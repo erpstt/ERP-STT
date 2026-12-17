@@ -439,7 +439,7 @@ const server = createServer((request, response) => {
     const pendingCostUrl=new URL(request.url??'/',`http://${request.headers.host??'localhost'}`);
     if(pendingCostUrl.pathname==='/api/reports/pending-cost-control/options'&&request.method==='GET')return json(response,200,await pendingCostControl(request.headers.authorization||'','options'));
     if(pendingCostUrl.pathname==='/api/reports/pending-cost-control/run'&&request.method==='POST')return json(response,200,await pendingCostControl(request.headers.authorization||'','run',await body(request) as Record<string,unknown>));
-    const pendingCostAction=pendingCostUrl.pathname.match(/^\/api\/reports\/pending-cost-control\/(\d+)\/(reversal-options|reverse)$/);
+    const pendingCostAction=pendingCostUrl.pathname.match(/^\/api\/reports\/pending-cost-control\/(-?\d+)\/(reversal-options|reverse)$/);
     if(pendingCostAction){const journalId=Number(pendingCostAction[1]);if(pendingCostAction[2]==='reversal-options'&&request.method==='GET')return json(response,200,await pendingCostControl(request.headers.authorization||'','reversal-options',{journalId}));if(pendingCostAction[2]==='reverse'&&request.method==='POST')return json(response,201,await pendingCostControl(request.headers.authorization||'','reverse',{journalId,payload:await body(request)}));return error(response,405,'Método no permitido.');}
     if(request.method==='GET'&&request.url==='/api/reports/professional-services/options')return json(response,200,await professionalServicesReport(request.headers.authorization||'','options'));
     if(request.method==='POST'&&request.url==='/api/reports/professional-services/run')return json(response,200,await professionalServicesReport(request.headers.authorization||'','run',await body(request)));

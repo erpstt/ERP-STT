@@ -490,6 +490,43 @@ export async function parseOpeningBankFile(input:unknown,openingDate:string,file
  return parseOpeningUpload(input,'Auxiliar de Bancos',fileNameHint,text=>parseOpeningBankCsv(text,openingDate),parsed=>parseOpeningBankRows(parsed,openingDate));
 }
 
+export type OpeningCostItem={reference:string;periodType:'ACTUAL'|'ANTERIOR';originDate:string;party:string;currency:string;exchangeRate:string;serviceMonth:string;note:string;lines:PendingLine[]};
+function parseOpeningCostRows(parsed:ParsedRow[],openingDate=''):OpeningCostItem[]{
+ const label='Auxiliar de Costos Pendientes';
+ requireColumns(parsed,label,['referencia_costo','tipo_periodo','fecha_origen','moneda','tipo_cambio_historico','cuenta','debito_moneda_local','credito_moneda_local','debito_moneda_original','credito_moneda_original']);
+ const grouped=new Map<string,ParsedRow[]>();
+ for(const row of parsed){const reference=row.data.referencia_costo.trim();if(!reference||reference.length>100)throw Error(`${label} fila ${row.row}: indique una referencia de hasta 100 caracteres.`);grouped.set(reference,[...(grouped.get(reference)||[]),row]);}
+ return [...grouped].map(([reference,rows])=>{
+  const first=rows[0].data;
+  for(const field of ['tipo_periodo','fecha_origen','tercero','moneda','tipo_cambio_historico','mes_servicio'])if(new Set(rows.map(r=>(r.data[field]||'').trim().toUpperCase())).size>1)throw Error(`${label} ${reference}: ${field} debe coincidir en todas las líneas.`);
+  const periodType=first.tipo_periodo.trim().toUpperCase() as OpeningCostItem['periodType'];
+  if(!['ACTUAL','ANTERIOR'].includes(periodType))throw Error(`${label} ${reference}: tipo_periodo debe ser ACTUAL o ANTERIOR.`);
+  const originDate=openingIsoDate(first,rows[0].row,'fecha_origen',[],'Fecha de origen',label);
+  if(openingDate&&originDate>openingDate)throw Error(`${label} ${reference}: la fecha de origen no puede ser posterior a la apertura.`);
+  const currency=first.moneda.trim().toUpperCase(),rate=amount(first.tipo_cambio_historico);
+  if(!/^[A-Z]{3}$/.test(currency)||!rate||Number(rate)<=0)throw Error(`${label} ${reference}: indique moneda ISO y tipo de cambio positivo.`);
+  const serviceMonth=(first.mes_servicio||originDate.slice(0,7)).trim();
+  if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(serviceMonth)||(openingDate&&serviceMonth>openingDate.slice(0,7)))throw Error(`${label} ${reference}: mes_servicio debe ser AAAA-MM y no posterior a la apertura.`);
+  if(rows.length<2)throw Error(`${label} ${reference}: incluya al menos una línea de costo y una contrapartida 224.`);
+  const lines=rows.map(({row,data:x})=>{
+   const account=x.cuenta.trim(),control=/^224/.test(account),cost=/^(513011|513012|513013)/.test(account);
+   if(!control&&!cost)throw Error(`${label} fila ${row}: solo se permiten cuentas que comiencen por 513011, 513012, 513013 o 224.`);
+   const values=['debito_moneda_local','credito_moneda_local','debito_moneda_original','credito_moneda_original'].map(field=>amount(x[field])||'0');
+   if(values.some(v=>!Number.isFinite(Number(v))||Number(v)<0))throw Error(`${label} fila ${row}: los importes deben ser positivos.`);
+   const [debit,credit,debitFx,creditFx]=values;
+   if(cost?!(Number(debit)>0&&Number(credit)===0&&Number(debitFx)>0&&Number(creditFx)===0):!(Number(credit)>0&&Number(debit)===0&&Number(creditFx)>0&&Number(debitFx)===0))throw Error(`${label} fila ${row}: las cuentas de costo llevan débito y las cuentas 224 llevan crédito, en ambas monedas.`);
+   if(!close(Number(debit)+Number(credit),(Number(debitFx)+Number(creditFx))*Number(rate),.000001))throw Error(`${label} fila ${row}: el importe local no coincide con el original multiplicado por la tasa histórica.`);
+   return{sourceRow:row,account,debit,credit,debitFx,creditFx,isControlLine:control,department:x.departamento||'',costCenter:x.centro_costos||'',className:x.clase||'',financialCreditor:x.acreedor_financiero||'',relatedCompany:x.compania_relacionada||'',location:x.sucursal||'',note:x.nota||''};
+  });
+  for(const [d,c]of [['debit','credit'],['debitFx','creditFx']]as const)if(!close(lines.reduce((n,l)=>n+Number(l[d]),0),lines.reduce((n,l)=>n+Number(l[c]),0),.000001))throw Error(`${label} ${reference}: los débitos y créditos no cuadran en ambas monedas.`);
+  return{reference,periodType,originDate,party:(first.tercero||'').trim(),currency,exchangeRate:rate,serviceMonth,note:rows.map(r=>r.data.nota).find(Boolean)||'',lines};
+ });
+}
+export function parseOpeningCostCsv(text:string,openingDate=''){return parseOpeningCostRows(rows(text),openingDate);}
+export async function parseOpeningCostFile(input:unknown,openingDate:string,fileNameHint=''){
+ return parseOpeningUpload(input,'Auxiliar de Costos Pendientes',fileNameHint,text=>parseOpeningCostRows(rows(text),openingDate),rows=>parseOpeningCostRows(rows,openingDate));
+}
+
 function parseOpeningFixedAssetRows(parsed:ParsedRow[]){
  if(!parsed.length)return[];
  const required=['nombre_activo','codigo_categoria','fecha_compra','fecha_en_servicio','costo_historico','depreciacion_acumulada','meses_depreciados','ubicacion','estado','moneda'];
@@ -653,6 +690,7 @@ function openingPrefixedRpcError(message:string){
   {key:'banks',expression:/^Auxiliar de Bancos\s+fila\s+(\d+)\s*:\s*(.+)$/i}
  ];
  for(const rule of rules){const match=rule.expression.exec(message);if(match)return{key:rule.key,row:Number(match[1]),detail:match[2].trim()};}
+ if(/^Auxiliar de Costos Pendientes\b/i.test(message))return{key:'costs',detail:message};
  if(/^Pendiente\b/i.test(message))return{key:'pending',detail:message};
  return null;
 }
@@ -672,7 +710,7 @@ function openingRpcFileErrors(cause:unknown,sources:OpeningValidationSource[]):O
   return[{key:source.key,label:source.label,fileName:source.fileName,errors:[issue]}];
  }
  const dimension=openingDimensionFailure(message);if(!dimension)return[];
- return openingDimensionFileErrors(dimension,sources.filter(source=>['gl','ar','ap','pending'].includes(source.key)));
+ return openingDimensionFileErrors(dimension,sources.filter(source=>['gl','ar','ap','pending','costs'].includes(source.key)));
 }
 
 export async function assertOpeningBalanceAccess(auth:string,action:string){
@@ -694,6 +732,7 @@ export async function openingBalances(auth:string,action:string,p:Record<string,
    {key:'ap',label:'Cuentas por Pagar',fileName:openingUploadFileName(p.ap,p.apFileName),load:()=>parseOpeningAccountingFile(p.ap,'AP',String(p.apFileName||''))},
    {key:'fa',label:'Auxiliar de Activos Fijos',fileName:openingUploadFileName(p.fa,p.faFileName),load:()=>parseOpeningFixedAssetFile(p.fa,String(p.faFileName||''))},
    {key:'pending',label:'Auxiliar de Pendientes de Facturar',fileName:openingUploadFileName(p.pending,p.pendingFileName),load:()=>parseOpeningPendingFile(p.pending,openingDate,String(p.pendingFileName||''))},
+   {key:'costs',label:'Auxiliar de Costos Pendientes',fileName:openingUploadFileName(p.costs,p.costsFileName),load:()=>parseOpeningCostFile(p.costs,openingDate,String(p.costsFileName||''))},
    {key:'banks',label:'Auxiliar de Bancos',fileName:openingUploadFileName(p.banks,p.banksFileName),load:()=>parseOpeningBankFile(p.banks,openingDate,String(p.banksFileName||''))}
   ];
   const parsed=await Promise.allSettled(uploads.map(upload=>upload.load()));
@@ -705,18 +744,20 @@ export async function openingBalances(auth:string,action:string,p:Record<string,
   const apRows=values[2]as Awaited<ReturnType<typeof parseOpeningAccountingFile>>;
   const assets=values[3]as Awaited<ReturnType<typeof parseOpeningFixedAssetFile>>;
   const pending=values[4]as Awaited<ReturnType<typeof parseOpeningPendingFile>>;
-  const banks=values[5]as Awaited<ReturnType<typeof parseOpeningBankFile>>;
+  const costs=values[5]as Awaited<ReturnType<typeof parseOpeningCostFile>>;
+  const banks=values[6]as Awaited<ReturnType<typeof parseOpeningBankFile>>;
   const financialRows=[...glRows,...arRows,...apRows];
-  if(!financialRows.length&&!assets.length&&!pending.length&&!banks.length)throw Error('Cargue al menos una plantilla con datos.');
+  if(!financialRows.length&&!assets.length&&!pending.length&&!costs.length&&!banks.length)throw Error('Cargue al menos una plantilla con datos.');
   const validationSources:OpeningValidationSource[]=[
    {key:uploads[0].key,label:uploads[0].label,fileName:uploads[0].fileName,rows:glRows as unknown as Record<string,unknown>[]},
    {key:uploads[1].key,label:uploads[1].label,fileName:uploads[1].fileName,rows:arRows as unknown as Record<string,unknown>[]},
    {key:uploads[2].key,label:uploads[2].label,fileName:uploads[2].fileName,rows:apRows as unknown as Record<string,unknown>[]},
    {key:uploads[3].key,label:uploads[3].label,fileName:uploads[3].fileName,rows:assets as unknown as Record<string,unknown>[]},
    {key:uploads[4].key,label:uploads[4].label,fileName:uploads[4].fileName,rows:pending.flatMap(item=>item.lines)as unknown as Record<string,unknown>[]},
-   {key:uploads[5].key,label:uploads[5].label,fileName:uploads[5].fileName,rows:banks as unknown as Record<string,unknown>[]}
+   {key:uploads[5].key,label:uploads[5].label,fileName:uploads[5].fileName,rows:costs.flatMap(item=>item.lines)as unknown as Record<string,unknown>[]},
+   {key:uploads[6].key,label:uploads[6].label,fileName:uploads[6].fileName,rows:banks as unknown as Record<string,unknown>[]}
   ];
-  try{return normalizeOpeningPreview(await rpc(auth,map.validate,{p:{expectedSubsidiaryId:p.expectedSubsidiaryId,openingDate:p.openingDate,loadType:p.loadType,transitionAccountId:p.transitionAccountId,rows:financialRows,assets,pending,banks}}));}
+  try{return normalizeOpeningPreview(await rpc(auth,map.validate,{p:{expectedSubsidiaryId:p.expectedSubsidiaryId,openingDate:p.openingDate,loadType:p.loadType,transitionAccountId:p.transitionAccountId,rows:financialRows,assets,pending,costs,banks}}));}
   catch(cause){
    const rpcFiles=openingRpcFileErrors(cause,validationSources);
    if(rpcFiles.length)throw new OpeningBalanceFilesValidationError(rpcFiles);
