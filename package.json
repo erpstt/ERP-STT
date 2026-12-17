@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "test:cr-purchase-fiscal": "npm run build && node --test --test-concurrency=1 scripts/cr-purchase-fiscal-autofill.test.mjs scripts/cr-purchase-fiscal-sql.test.mjs scripts/cr-purchase-fiscal-ui.test.mjs scripts/facturaencr-sandbox.test.mjs scripts/facturaencr-sandbox-ui.test.mjs",
     "test:opening-pending-cost": "npm run build && node --test --test-concurrency=1 scripts/opening-pending-cost-parser.test.mjs scripts/opening-pending-cost-sql.test.mjs scripts/opening-pending-cost-ui.test.mjs scripts/opening-balance-ui-security.test.mjs",
     "test:pending-cost-control": "npm run build && node --test --test-concurrency=1 scripts/pending-cost-control-api.test.mjs scripts/pending-cost-control-sql.test.mjs scripts/pending-cost-control-ui.test.mjs",
     "test:page-headers": "npm run build && node --test --test-concurrency=1 scripts/page-header-ui.test.mjs scripts/managerial-dashboard-ui.test.mjs scripts/workspace-shell-layout-ui.test.mjs scripts/payment-request-administrative-route-ui.test.mjs scripts/supplier-invoice-view-ui.test.mjs scripts/supplier-invoice-bulk-ui.test.mjs scripts/support-requester-ui.test.mjs",

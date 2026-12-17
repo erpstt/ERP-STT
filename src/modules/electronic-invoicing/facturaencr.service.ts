@@ -4,6 +4,7 @@ import {isAbsolute, join, relative, resolve, sep} from 'node:path';
 import {SaxesParser} from 'saxes';
 import {contract} from './facturaencr-contract.js';
 import {lookupCrTaxpayer,normalizeCrIdentification} from './cr-taxpayer.service.js';
+import {enrichPurchaseSource,fillPurchaseDraft,purchaseReferenceCodes,purchaseReferenceDocuments,purchaseReferenceIssues} from './cr-purchase-fiscal.js';
 import {applyCustomerExemptions,exemptionFields,normalizeExemption,validateAppliedExemptions,vatRates} from './facturaencr-exemptions.js';
 import {fetchSupabase, getSupabaseConfig} from '../../core/database/supabase.client.js';
 import {fechaCostaRica, obtenerSerieBCCR} from '../configuration-catalogs/services/bccr-sdde.client.js';
@@ -292,7 +293,7 @@ function basePayload(type:string,source:ObjectData,referenceIssueDate?:string) {
   const result:ObjectData={...picked(company,Object.keys(props)),environment:'sandbox',currency:source.currency};
   const days=source.saleTerms?.days;
   const saleCondition=days===0?'01':'02';
-  if(documents[type]![2]==='sale'&&Number.isInteger(days)&&days>=0&&days<=99999&&props.condicionVenta?.enum?.includes(saleCondition)){
+  if((documents[type]![2]==='sale'||type==='08')&&Number.isInteger(days)&&days>=0&&days<=99999&&props.condicionVenta?.enum?.includes(saleCondition)){
     result.condicionVenta=saleCondition;
     if(days>0&&props.plazoCredito)result.plazoCredito=String(days);
   }
@@ -318,6 +319,12 @@ function basePayload(type:string,source:ObjectData,referenceIssueDate?:string) {
     }));
   }
   if(references.length)result.referencia=references;
+  if(type==='08'){
+    if(source.purchaseDefaults?.paymentMethod)result.medioPago=[source.purchaseDefaults.paymentMethod];
+    if(source.purchaseDefaults?.memo)result.observaciones=String(source.purchaseDefaults.memo).slice(0,500);
+    result.detalle.forEach((line:ObjectData)=>{line.unidadMedida??='Unid';});
+    if(!result.referencia)result.referencia=[{numero:source.number,fechaEmision:source.date+'T00:00:00-06:00',codigo:'04',razon:purchaseReferenceCodes['04']}];
+  }
   return result;
 }
 type PaymentReferences = {references:ObjectData[];condition?:string;issues:string[]};
@@ -401,6 +408,7 @@ function draftPayload(type:string,source:ObjectData,input:unknown,preview=false,
     if(!lockedFields.includes('receptor.codigoActividad'))payload.receptor.codigoActividad=payload.codigoActividadReceptor;
     delete payload.codigoActividadReceptor;
   }
+  if(type==='08')fillPurchaseDraft(payload,base,preview);
   if(type==='08'&&['05','06'].includes(payload.receptor?.tipoIdentificacion))delete payload.receptor.codigoActividad;
   if(preview&&Array.isArray(edits.detalle)&&Array.isArray(base.detalle)&&edits.detalle.length===base.detalle.length){
     // Older drafts may predate the fiscal mapping. Reuse it only for the matching ledger line.
@@ -508,6 +516,7 @@ function prefixErrors(type:string,source:ObjectData,payload:ObjectData,fiscalExc
     }
   }
   if(type==='08'){
+    issues.push(...purchaseReferenceIssues(payload));
     const supplier=payload.receptor;
     const sourceIdentification=normalizeCrIdentification(source.party?.numeroIdentificacion);
     if(sourceIdentification&&sourceIdentification!==normalizeCrIdentification(supplier?.numeroIdentificacion))
@@ -643,7 +652,8 @@ export async function electronicInvoicing(auth:string,action:string,input:Object
   const source=await context(auth,action==='preview'&&!replaceId?'source':'emit',kind,id(input.id),{type});
   const previewData={number:source.number,date:source.date,total:source.total,currency:source.currency,
     saleTerms:source.saleTerms,fields:properties(contract[doc[1]]),
-    ...(type==='03'?{referenceCodeNames:creditReferenceCodeNames}:{})};
+    ...(type==='03'?{referenceCodeNames:creditReferenceCodeNames}:type==='08'?{referenceCodeNames:purchaseReferenceCodes,referenceDocumentNames:purchaseReferenceDocuments}:{}),
+    purchaseDefaults:source.purchaseDefaults};
   const issued=source.issuedDocument??source.issuedCredit;
   const issuedType=issued?.type??type;
   const replaceable=documents[issuedType]?.[2]===kind&&issued?.state==='rejected'&&fiscalIdPattern.test(issued.id)&&
@@ -657,6 +667,7 @@ export async function electronicInvoicing(auth:string,action:string,input:Object
     return {...previewData,fields:properties(contract[issuedSchema]),payload,
       issuedDocument:{...info,type:issuedType,...(replaceable?{canReplace:true}:{})}};
   }
+  const autofillNotices=type==='08'?await enrichPurchaseSource(source):[];
   if(['credit','debit'].includes(kind))source.originalFiscal=await transactionDocuments(auth,kind,source.id,true);
   const debitReplacement=Boolean(replaceId)&&type==='02';
   const usesOriginalReference=type==='03'||debitReplacement;
@@ -692,7 +703,7 @@ export async function electronicInvoicing(auth:string,action:string,input:Object
   const creditBalanceIssue=replaceId&&type==='03'&&originalDetails?.currency===source.currency&&
     originalDetails?.balance!==undefined&&Number(source.total)>originalDetails.balance+.005?
     'El importe de la nota supera el saldo fiscal disponible del comprobante original. Revise las notas aceptadas antes de sustituirla.':undefined;
-  if(action==='preview')return {...previewData,fiscalExchange,referenceIssue:referenceIssue??creditBalanceIssue,...prepared,exemptionIssues:externalIssues,
+  if(action==='preview')return {...previewData,autofillNotices,fiscalExchange,referenceIssue:referenceIssue??creditBalanceIssue,...prepared,exemptionIssues:externalIssues,
     ...(replaceId?{replacement:{id:replaceId,consecutivo:issued.consecutivo}}:{})};
   const payload=canonical(prepared.payload);
   if(action==='draft-save')return context(auth,'draft-save',kind,id(input.id),

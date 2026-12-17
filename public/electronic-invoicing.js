@@ -257,6 +257,10 @@ function draftFields(value){
       const current=value.medioPago?.[0];
       const select=documentField(commercial,'paymentMethod','Medio de pago',typeof current==='string'?current:current?.tipo,next=>fieldChange(p=>next?p.medioPago=[next]:delete p.medioPago),{enum:Object.keys(paymentMethodNames),labels:codeLabels(paymentMethodNames)});
       select.title='Para pagos mixtos o código 99, complete el detalle en campos adicionales.';
+      if(type==='08'&&draft.purchaseDefaults?.paymentMethodSource){
+        const help=node('small',draft.purchaseDefaults.paymentMethodSource);help.className='issue-rate-help';
+        select.parentElement.append(help);
+      }
     }
   }
   const partyName=draft.fields.emisor?'emisor':draft.fields.receptor?'receptor':null;
@@ -277,11 +281,15 @@ function draftFields(value){
       const more=node('details'),moreFields=node('div');
       more.className='issue-contact';moreFields.className='issue-field-grid';
       more.append(node('summary','Dirección y teléfono fiscales'),moreFields);partyBlock.append(more);
+      if(type==='08'&&party.ubicacion&&['provincia','canton','distrito'].some(key=>!party.ubicacion[key]))more.open=true;
+      if(type==='08'&&!draft.issuedDocument)renderTerritory(moreFields,
+        (container,name,label,initial,change,rule)=>documentField(container,partyName+'.'+name,label,initial,change,rule),
+        territorialCatalog,{...party.ubicacion},(key,next)=>fieldChange(p=>nested(p.receptor,'ubicacion',key,next)));
       for(const [group,key,label] of [
         ['ubicacion','provincia','Provincia'],['ubicacion','canton','Cantón'],['ubicacion','distrito','Distrito'],
         ['ubicacion','barrio','Barrio o localidad'],['ubicacion','otrasSenas','Otras señas'],
         ['telefono','codigoPais','Código telefónico de país'],['telefono','numTelefono','Teléfono fiscal']
-      ])documentField(moreFields,`${partyName}.${group}.${key}`,label,party[group]?.[key],next=>fieldChange(p=>{
+      ].filter(([group,key])=>type!=='08'||draft.issuedDocument||group!=='ubicacion'||key==='otrasSenas'))documentField(moreFields,`${partyName}.${group}.${key}`,label,party[group]?.[key],next=>fieldChange(p=>{
         p[partyName]??={};nested(p[partyName],group,key,next);
       }));
       documentField(moreFields,'receptor.otrasSenasExtranjero','Dirección en el exterior',party.otrasSenasExtranjero,next=>fieldChange(p=>nested(p,partyName,'otrasSenasExtranjero',next)));
@@ -297,17 +305,18 @@ function draftFields(value){
       const other=ref.codigo==='99'&&typeof ref.codigoReferenciaOTRO==='string'?ref.codigoReferenciaOTRO.trim():'';
       return other||description;
     };
-    let otherReason,reasonControl;
+    let otherReason,otherDocument,reasonControl;
     const setReference=(key,next)=>{
       const updated=fieldChange(p=>{
         p.referencia??=[{}];p.referencia[0]??={};
         const ref=p.referencia[0];
-        const changingCode=type==='03'&&key==='codigo';
-        const changingDefault=changingCode||(type==='03'&&key==='codigoReferenciaOTRO');
+        const changingCode=['03','08'].includes(type)&&key==='codigo';
+        const changingDefault=changingCode||(['03','08'].includes(type)&&key==='codigoReferenciaOTRO');
         const autoFill=changingDefault&&(ref.razon==null||
           (typeof ref.razon==='string'&&(!ref.razon.trim()||ref.razon===defaultReason(ref))));
         if(next===undefined)delete ref[key];else ref[key]=next;
         if(changingCode&&next!=='99')delete ref.codigoReferenciaOTRO;
+        if(type==='08'&&key==='tipoDocumento'&&next!=='99')delete ref.tipoDocRefOTRO;
         if(autoFill){
           const suggested=defaultReason(ref);
           if(suggested)ref.razon=suggested;else delete ref.razon;
@@ -316,9 +325,11 @@ function draftFields(value){
       if(updated&&reasonControl&&key!=='razon')reasonControl.value=updated.referencia[0].razon??'';
     };
     for(const [key,label] of Object.entries(labels)){
-      const isReasonCode=type==='03'&&key==='codigo';
+      const isReasonCode=['03','08'].includes(type)&&key==='codigo';
       const docTypes=Object.fromEntries(Object.entries(types).map(([code,[name]])=>[code,name]));
       const rule=isReasonCode?{enum:Object.keys(referenceCodeNames),labels:codeLabels(referenceCodeNames),required:true}
+        :type==='08'&&key==='tipoDocumento'
+          ?{enum:Object.keys(draft.referenceDocumentNames??{}),labels:codeLabels(draft.referenceDocumentNames??{}),required:true}
         :key==='tipoDocumento'&&firstReference?.tipoDocumento&&(draft.issuedDocument||locked.has('referencia.0.tipoDocumento'))
           ?{enum:[firstReference.tipoDocumento],labels:codeLabels({...docTypes,'19':'Factura de exportación','20':'Recibo de pago'})}
           :{};
@@ -326,20 +337,36 @@ function draftFields(value){
         setReference(key,next);
         if(isReasonCode&&otherReason){
           otherReason.parentElement.hidden=next!=='99';
+          otherReason.required=next==='99'&&!draft.issuedDocument;
           if(next!=='99')otherReason.value='';
+        }
+        if(type==='08'&&key==='tipoDocumento'&&otherDocument){
+          otherDocument.parentElement.hidden=next!=='99';otherDocument.required=next==='99'&&!draft.issuedDocument;
+          if(next!=='99')otherDocument.value='';
         }
       },rule);
       if(key==='razon')reasonControl=control;
       if(isReasonCode){
-        const help=node('small','Motivo fiscal de la nota. 01 corresponde a anulación y 02 a corrección de monto.');
+        const help=node('small',type==='08'?'Seleccione el motivo de la referencia. La razón se completa con su descripción y puede ajustarla.':'Motivo fiscal de la nota. 01 corresponde a anulación y 02 a corrección de monto.');
         help.id='creditReferenceCodeHelp';help.className='issue-rate-help';
         control.setAttribute('aria-describedby',help.id);control.parentElement.append(help);
       }
     }
-    if(type==='03'){
+    if(['03','08'].includes(type)){
       otherReason=documentField(reference,'referencia.0.codigoReferenciaOTRO','Descripción del otro motivo',
         firstReference?.codigoReferenciaOTRO,next=>setReference('codigoReferenciaOTRO',next));
       otherReason.parentElement.hidden=firstReference?.codigo!=='99';
+      otherReason.required=firstReference?.codigo==='99'&&!draft.issuedDocument;
+      otherReason.minLength=5;otherReason.maxLength=100;
+    }
+    if(type==='08'){
+      otherDocument=documentField(reference,'referencia.0.tipoDocRefOTRO','Descripción del otro documento',
+        firstReference?.tipoDocRefOTRO,next=>setReference('tipoDocRefOTRO',next));
+      otherDocument.parentElement.hidden=firstReference?.tipoDocumento!=='99';
+      otherDocument.required=firstReference?.tipoDocumento==='99'&&!draft.issuedDocument;
+      otherDocument.minLength=5;otherDocument.maxLength=100;
+      const hint=node('small','Número y fecha tomados de la compra. Seleccione el tipo de soporte real; no se presupone el régimen fiscal del proveedor.');
+      hint.className='issue-rate-help';reference.append(hint);
     }
   }
   if(type!=='10'&&Array.isArray(value.detalle))value.detalle.forEach((line,index)=>{
@@ -347,7 +374,12 @@ function draftFields(value){
     lineBlock.classList.add('issue-line-fields');
     const lineLabels={codigoCabys:'CABYS',unidadMedida:'Unidad de medida',...(type==='09'?{partidaArancelaria:'Partida arancelaria'}:{})};
     for(const [key,label] of Object.entries(lineLabels))
-      documentField(lineBlock,`detalle.${index}.${key}`,label,line[key],next=>fieldChange(p=>next===undefined?delete p.detalle[index][key]:p.detalle[index][key]=next));
+      documentField(lineBlock,`detalle.${index}.${key}`,label,line[key],next=>fieldChange(p=>next===undefined?delete p.detalle[index][key]:p.detalle[index][key]=next),
+        type==='08'&&key==='unidadMedida'?{enum:fiscalUnits.map(([code])=>code),labels:Object.fromEntries(fiscalUnits.map(([code,name])=>[code,name+' · '+code]))}:{});
+    if(type==='08'){
+      const hint=node('small','Se propone Unidad (Unid) cuando la compra no tiene medida fiscal. Seleccione otra si corresponde al bien o servicio.');
+      hint.className='issue-rate-help';lineBlock.append(hint);
+    }
     for(const [key,label] of Object.entries({codigo:'Código de impuesto',codigoTarifa:'Código de tarifa IVA',tarifa:'Tarifa',monto:'Importe del impuesto'}))
       documentField(lineBlock,`detalle.${index}.impuesto.0.${key}`,label,line.impuesto?.[0]?.[key],next=>fieldChange(p=>{
         const target=p.detalle[index];target.impuesto??=[{}];
@@ -380,6 +412,7 @@ async function loadDraft(additionalPayload,replaceId){
   invalidate();
   if(additionalPayload===undefined)$('draft').hidden=true;
   const result=await api('preview',{kind,type,id,replaceId:replacementId,...(additionalPayload===undefined?{}:{payload:additionalPayload})});
+  if(type==='08')territorialCatalog=await getTerritorialCatalog();
   if(kind!==sourceKind()||type!==typeOf()||id!==$('sourceId').value)return;
   const documentType=result.issuedDocument?.type??type;
   draft={...result,kind,type:documentType,id};
@@ -405,7 +438,7 @@ async function loadDraft(additionalPayload,replaceId){
     :'';
   $('emit').textContent=result.replacement?(receiverMessage?'Enviar nuevo mensaje en SANDBOX':'Emitir sustitución en SANDBOX'):'Emitir en SANDBOX';
   if(result.issuedDocument)removeSourceOption(id);
-  const issues=[...(result.exemptionIssues??[])];
+  const issues=[...(result.exemptionIssues??[]),...(result.autofillNotices??[])];
   if(result.fiscalExchange?.issue)issues.push(result.fiscalExchange.issue);
   if(result.referenceIssue)issues.push(result.referenceIssue);
   $('issues').replaceChildren(...issues.map(issue=>node('li',issue)));
