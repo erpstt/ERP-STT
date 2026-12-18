@@ -40,7 +40,7 @@
           </div>
         </details>
       </label>
-      <label class="switch-field"><span>Incluir ajustes fiscales</span><span class="gentia-switch"><input id="includeAdjustments" type="checkbox" role="switch" checked><span aria-hidden="true"></span></span><small>Incluye notas y ajustes contabilizados en el periodo.</small></label>
+      <label class="switch-field"><span>Incluir notas de crédito y débito</span><span class="gentia-switch"><input id="includeAdjustments" type="checkbox" role="switch" checked><span aria-hidden="true"></span></span><small>Incluye las notas contabilizadas en el periodo; sus importes ya forman parte de las bases y del impuesto neto.</small></label>
       <button id="generate" class="button primary" type="submit">Generar declaración</button>
     </div>
     <p class="filter-note">Los importes se presentan en la moneda local de la empresa. Seleccione una fila de tarifa para revisar los documentos que forman su base e impuesto.</p>
@@ -55,6 +55,7 @@
       <div><span class="step">2</span><div><b>Determinación del impuesto</b><small id="periodCaption">Seleccione el periodo a consultar.</small></div></div>
       <span id="documentCount" class="record-count">0 documentos</span>
     </div>
+    <p class="filter-note">El impuesto calculado y el impuesto neto ya incluyen las notas seleccionadas. <b>IVA de notas</b> muestra su efecto informativo: notas de débito (+) menos notas de crédito (−). No se suma ni se resta de nuevo. La exoneración se presenta por separado.</p>
     <div class="declaration-grid">
       <section class="tax-section sales-section" aria-labelledby="salesTitle">
         <header><div><span class="section-icon">V</span><div><h2 id="salesTitle">Ventas · Débito fiscal</h2><p>Impuesto trasladado a clientes por tarifa.</p></div></div><strong id="salesTaxTotal">—</strong></header>
@@ -65,7 +66,7 @@
         <div id="purchasesTable" class="tax-table-wrap"></div>
       </section>
       <section class="tax-section settlement-section" aria-labelledby="settlementTitle">
-        <header><div><span class="section-icon">=</span><div><h2 id="settlementTitle">Liquidación del periodo</h2><p>Conciliación del débito, crédito, retenciones, saldos anteriores y ajustes.</p></div></div><span id="settlementStatus" class="settlement-status">Sin calcular</span></header>
+        <header><div><span class="section-icon">=</span><div><h2 id="settlementTitle">Liquidación del periodo</h2><p>Conciliación del débito, crédito, retenciones y saldos anteriores.</p></div></div><span id="settlementStatus" class="settlement-status">Sin calcular</span></header>
         <div id="settlementContent" class="settlement-content"></div>
       </section>
     </div>
