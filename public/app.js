@@ -6,7 +6,7 @@ import {emptyInvoiceFilters,invoiceFilterError,filterInvoiceRows,invoiceEntityOp
 import {salesFiscalCatalogRows} from './electronic-invoicing-status.js?v=20261208-sales-fiscal-catalog';
 import {paginationWindow} from './pagination-window.js?v=20261110-list-pagination';
 import {bankContext} from './bank-ui.js?v=20261105-banking-functional';
-import {render} from '/generated/index-render.js?v=20261210-journal-preview-1';
+import {render} from '/generated/index-render.js?v=20261217-supplier-fiscal-access';
 import {safeNavigationUrl,safeImageUrl,configureImage} from './html-safety.js?v=20261102-a03-media';
 import {csvCell as protectedCsvCell} from '/spreadsheet-safety.js?v=20261102-a03-spreadsheet';
 import { createApp } from "/assets/vue.js?v=20261102-a03-csp";
@@ -356,6 +356,12 @@ const app = createApp({render,
       const fiscalCatalog=salesFiscalCatalogs[this.activeCatalog?.slug];
       if(!fiscalCatalog||!this.electronicCompany||this.electronicCompany!==this.activeCompany?.subsidiaryId)return '';
       return '/electronic-invoicing.html?type='+fiscalCatalog.type;
+    },
+    catalogElectronicInvoicingUrl() {
+      if(this.activeCatalog?.apiRoot==='purchasing'&&this.activeCatalog.slug==='supplier-invoices'&&
+        this.electronicCompany&&this.electronicCompany===this.activeCompany?.subsidiaryId)
+        return '/electronic-invoicing.html?type=08';
+      return this.salesElectronicInvoicingUrl;
     },
     tableFields() {
       const catalog=this.activeCatalog;

@@ -1898,11 +1898,11 @@ export function render(_ctx, _cache) {
                                     onClick: _cache[33] || (_cache[33] = $event => (_ctx.openWorkspace('/journal-import.html')))
                                   }, "Importar CSV"))
                                 : _createCommentVNode("v-if", true),
-                              (_ctx.salesElectronicInvoicingUrl)
+                              (_ctx.catalogElectronicInvoicingUrl)
                                 ? (_openBlock(), _createElementBlock("a", {
                                     key: 5,
                                     class: "new-record",
-                                    href: _ctx.salesElectronicInvoicingUrl
+                                    href: _ctx.catalogElectronicInvoicingUrl
                                   }, "Facturación electrónica", 8 /* PROPS */, _hoisted_136))
                                 : _createCommentVNode("v-if", true),
                               (_ctx.canCurrentAction('create')&&_ctx.activeCatalog.slug==='supplier-credit-notes')
