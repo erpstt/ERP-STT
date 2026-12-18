@@ -79,7 +79,6 @@ export function applyCustomerExemptions(type:string, source:Data, payload:Data) 
     for(const tax of line.impuesto){
       if(!tax||tax.codigo!=='01')continue;
       const rate=vatRates[tax.codigoTarifa];
-      if(!rate)continue;
       const stored=source.lines?.[index]?.crTaxSnapshot;
       if(!note&&stored?.version===1){
         if(Number(stored.rate)!==rate||(stored.cabys&&line.codigoCabys!==stored.cabys)){
@@ -91,6 +90,7 @@ export function applyCustomerExemptions(type:string, source:Data, payload:Data) 
         else delete tax.exoneracion;
         continue;
       }
+      if(!rate)continue;
       const matches=inherit?(inherited.get(taxKey(line,tax))??[]):authorizations.filter(item=>item.aplicaTodos===true||item.cabys?.includes(line.codigoCabys));
       if(!matches.length){
         if(tax.exoneracion&&(inherit||Array.isArray(source.party?.exoneraciones)))

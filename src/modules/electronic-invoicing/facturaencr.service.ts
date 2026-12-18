@@ -490,6 +490,8 @@ function prefixErrors(type:string,source:ObjectData,payload:ObjectData,fiscalExc
         if(Number(line.cantidad)!==Number(original.cantidad)||Number(line.precioUnitario)!==Number(original.precioUnitario))
           issues.push('Línea '+(index+1)+': la cantidad y precio deben coincidir con Gentia.');
         const taxes=Array.isArray(line.impuesto)?line.impuesto:[];
+        if(original.crTaxSnapshot?.authorization&&!taxes.some((tax:ObjectData)=>tax?.codigo==='01'&&tax.exoneracion))
+          issues.push('Línea '+(index+1)+': conserve la exoneración de IVA registrada en la factura.');
         if(!taxes.some((tax:ObjectData)=>['01','07','08'].includes(tax?.codigo)))issues.push('Línea '+(index+1)+': indique un impuesto de la familia IVA, incluso si está exenta.');
         for(const tax of taxes){
           if(tax?.codigo!=='01')continue;
