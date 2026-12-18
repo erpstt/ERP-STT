@@ -23,6 +23,10 @@ type TaxRow = {
   exchangeRate: number;
   taxableBase: number;
   exemptAmount: number;
+  exoneratedAmount: number;
+  taxBeforeExemption: number;
+  taxExonerated: number;
+  exemptionNumber: string;
   nonSubjectAmount: number;
   zeroRateAmount: number;
   unclassifiedAmount: number;
@@ -72,6 +76,14 @@ type NormalizedReport = {
     purchaseDocumentCount: number;
     salesTaxableBase: number;
     salesExemptBase: number;
+    salesExoneratedBase: number;
+    salesPartiallyExoneratedBase: number;
+    salesTaxBeforeExemption: number;
+    salesExoneratedTax: number;
+    salesTaxReconciliationDifference: number;
+    salesLedgerTax: number;
+    salesLedgerTaxDifference: number;
+    salesLedgerTaxAvailable: boolean;
     salesNonSubjectBase: number;
     salesZeroRateBase: number;
     salesUnclassifiedBase: number;
@@ -216,8 +228,8 @@ function normalizeRow(source: Json, side: 'SALES' | 'PURCHASES', header: Normali
   const exempt = classification === 'EXEMPT' ? rawBase : 0;
   const nonSubject = classification === 'NON_SUBJECT' ? rawBase : 0;
   const zeroRate = classification === 'ZERO_RATE' ? rawBase : 0;
-  const unclassified = !['EXEMPT','NON_SUBJECT','ZERO_RATE'].includes(classification) && (rate === 0 || first(source, 'taxReportable', 'tax_reportable') === false) ? rawBase : 0;
-  const base = ['EXEMPT','NON_SUBJECT','ZERO_RATE'].includes(classification) || rate === 0 || first(source, 'taxReportable', 'tax_reportable') === false ? 0 : rawBase;
+  const unclassified = !['EXEMPT','NON_SUBJECT','ZERO_RATE','EXONERATED'].includes(classification) && (rate === 0 || first(source, 'taxReportable', 'tax_reportable') === false) ? rawBase : 0;
+  const base = ['EXEMPT','NON_SUBJECT','ZERO_RATE','EXONERATED'].includes(classification) || rate === 0 || first(source, 'taxReportable', 'tax_reportable') === false ? 0 : rawBase;
   const total = number(source, 'grossAmountLocal', 'gross_amount_local', 'localGrossAmount', 'local_gross_amount', 'grossAmount', 'gross_amount', 'totalAmount', 'total_amount', 'total') || rawBase + tax;
   const hasLocalBase = has(source, 'taxableBaseLocal', 'taxable_base_local', 'baseAmountLocal', 'base_amount_local', 'localTaxableBase', 'local_taxable_base');
   const hasLocalTax = has(source, 'taxAmountLocal', 'tax_amount_local', 'localTaxAmount', 'local_tax_amount');
@@ -237,6 +249,10 @@ function normalizeRow(source: Json, side: 'SALES' | 'PURCHASES', header: Normali
     exchangeRate: number(source, 'exchangeRate', 'exchange_rate', 'rateOfExchange', 'rate_of_exchange', 'tipoCambio', 'tipo_cambio') || 1,
     taxableBase: base,
     exemptAmount: exempt,
+    exoneratedAmount: classification==='EXONERATED'?rawBase:0,
+    taxBeforeExemption: has(source,'taxBeforeExemption')?number(source,'taxBeforeExemption'):tax,
+    taxExonerated: number(source,'taxExonerated'),
+    exemptionNumber: string(source,'exemptionNumber'),
     nonSubjectAmount: nonSubject,
     zeroRateAmount: zeroRate,
     unclassifiedAmount: unclassified,
@@ -257,10 +273,10 @@ function normalizeRow(source: Json, side: 'SALES' | 'PURCHASES', header: Normali
 }
 
 function treatmentLabel(classification: string) {
-  return ({EXEMPT:'Exento',NON_SUBJECT:'No sujeto',ZERO_RATE:'Tasa cero',UNCLASSIFIED:'Sin clasificar',NO_CODE:'Sin código fiscal',INVALID_COUNTRY:'País no válido',NON_INDIRECT:'Fuera de IVA/GCT',NOT_APPLICABLE:'No aplicable',NON_CREDITABLE:'No acreditable',IMPORT:'Importación',DOMESTIC:'Gravado'} as Record<string,string>)[classification] || 'Sin clasificar';
+  return ({EXONERATED:'Exoneración total',PARTIAL_EXONERATION:'Exoneración parcial',EXEMPT:'Exento',NON_SUBJECT:'No sujeto',ZERO_RATE:'Tasa cero',UNCLASSIFIED:'Sin clasificar',NO_CODE:'Sin código fiscal',INVALID_COUNTRY:'País no válido',NON_INDIRECT:'Fuera de IVA/GCT',NOT_APPLICABLE:'No aplicable',NON_CREDITABLE:'No acreditable',IMPORT:'Importación',DOMESTIC:'Gravado'} as Record<string,string>)[classification] || 'Sin clasificar';
 }
 
-function operationBase(row: TaxRow) { return row.taxableBase + row.exemptAmount + row.nonSubjectAmount + row.zeroRateAmount + row.unclassifiedAmount; }
+function operationBase(row: TaxRow) { return row.taxableBase + row.exoneratedAmount + row.exemptAmount + row.nonSubjectAmount + row.zeroRateAmount + row.unclassifiedAmount; }
 
 function uniqueDocuments(rows: TaxRow[]) {
   return new Set(rows.map(row => `${row.documentType}\u0000${row.documentNumber}`).filter(value => value !== '\u0000')).size;
@@ -283,8 +299,8 @@ function rateSummaries(summary: Json, sales: TaxRow[], purchases: TaxRow[], payl
   if (salesRates.length || purchaseRates.length) {
     const grouped = new Map<string, RateSummary>();
     const add = (sourceRow: Json, side: 'SALES' | 'PURCHASES') => {
-      const label = string(sourceRow, 'taxCode', 'tax_code', 'code', 'label', 'description'), rate = number(sourceRow, 'rate', 'taxRate', 'tax_rate'), key = `${label}\u0000${rate}`;
-      const current = grouped.get(key) ?? { label, rate, salesBase: 0, outputTax: 0, purchaseBase: 0, inputTax: 0, balance: 0 };
+      const label = string(sourceRow, 'taxCode', 'tax_code', 'code', 'label', 'description'), rate = number(sourceRow, 'rate', 'taxRate', 'tax_rate'), key = `${label}\u0000${rate}\u0000${string(sourceRow,'classification')}`;
+      const current = grouped.get(key) ?? { label: [label,treatmentLabel(string(sourceRow,'classification'))].filter(Boolean).join(' ? '), rate, salesBase: 0, outputTax: 0, purchaseBase: 0, inputTax: 0, balance: 0 };
       if (side === 'SALES') { current.salesBase += number(sourceRow, 'baseAmount', 'base_amount', 'salesBase', 'sales_base'); current.outputTax += number(sourceRow, 'taxAmount', 'tax_amount', 'salesTax', 'sales_tax'); }
       else { current.purchaseBase += number(sourceRow, 'baseAmount', 'base_amount', 'purchaseBase', 'purchase_base'); current.inputTax += number(sourceRow, 'taxAmount', 'tax_amount', 'purchaseTax', 'purchase_tax'); }
       current.balance = current.outputTax - current.inputTax; grouped.set(key, current);
@@ -294,7 +310,7 @@ function rateSummaries(summary: Json, sales: TaxRow[], purchases: TaxRow[], payl
   }
   const grouped = new Map<string, RateSummary>();
   for (const row of [...sales, ...purchases]) {
-    const key = `${row.taxCode}\u0000${row.taxRate}`, current = grouped.get(key) ?? { label: row.taxCode, rate: row.taxRate, salesBase: 0, outputTax: 0, purchaseBase: 0, inputTax: 0, balance: 0 };
+    const key = `${row.taxCode}\u0000${row.taxRate}\u0000${row.classification}`, current = grouped.get(key) ?? { label: row.taxCode+' ? '+treatmentLabel(row.classification), rate: row.taxRate, salesBase: 0, outputTax: 0, purchaseBase: 0, inputTax: 0, balance: 0 };
     if (row.side === 'SALES') { current.salesBase += operationBase(row); current.outputTax += row.taxAmount; }
     else { current.purchaseBase += operationBase(row); current.inputTax += row.taxAmount; }
     current.balance = current.outputTax - current.inputTax; grouped.set(key, current);
@@ -354,6 +370,14 @@ function normalizeReport(payload: Json): NormalizedReport {
     salesDocumentCount: number(sourceSummary, 'salesDocumentCount', 'sales_document_count', 'salesCount', 'sales_count') || uniqueDocuments(sales),
     purchaseDocumentCount: number(sourceSummary, 'purchaseDocumentCount', 'purchase_document_count', 'purchaseCount', 'purchase_count') || uniqueDocuments(purchases),
 salesTaxableBase, salesExemptBase,
+    salesExoneratedBase:number(sourceSummary,'salesExoneratedBase'),
+    salesPartiallyExoneratedBase:number(sourceSummary,'salesPartiallyExoneratedBase'),
+    salesTaxBeforeExemption:has(sourceSummary,'salesTaxBeforeExemption')?number(sourceSummary,'salesTaxBeforeExemption'):outputTax,
+    salesExoneratedTax:number(sourceSummary,'salesExoneratedTax'),
+    salesTaxReconciliationDifference:number(sourceSummary,'salesTaxReconciliationDifference'),
+    salesLedgerTax: number(sourceSummary,'salesLedgerTax'),
+    salesLedgerTaxDifference:number(sourceSummary,'salesLedgerTaxDifference'),
+    salesLedgerTaxAvailable:has(sourceSummary,'salesLedgerTax'),
     salesNonSubjectBase: sales.length ? sales.reduce((sum,row)=>sum+row.nonSubjectAmount,0) : number(sourceSummary,'salesNonSubjectBase'),
     salesZeroRateBase: sales.length ? sales.reduce((sum,row)=>sum+row.zeroRateAmount,0) : number(sourceSummary,'salesZeroRateBase'),
     salesUnclassifiedBase: sales.length ? sales.reduce((sum,row)=>sum+row.unclassifiedAmount,0) : number(sourceSummary,'salesUnclassifiedBase'),
@@ -399,7 +423,7 @@ function safeDatePart(value: string) {
 }
 
 function pdfRows(rows: TaxRow[], header: NormalizedReport['header']) {
-  return rows.map(row => `<tr><td>${esc(date(row.date))}</td><td><b>${esc(row.documentNumber || '—')}</b><small>${esc(row.documentType)}</small></td><td><b>${esc(row.partyName || '—')}</b><small>${esc(row.partyTaxId)}</small></td><td>${esc(row.taxCode)}<small>${row.taxRate.toLocaleString('es-CR',{maximumFractionDigits:4})}%</small></td><td class="num">${esc(money(operationBase(row),header))}</td><td class="num">${esc(treatmentLabel(row.classification))}</td><td class="num tax">${esc(money(row.taxAmount,header))}</td><td class="num">${esc(money(row.grossAmount,header))}</td></tr>`).join('');
+  return rows.map(row => `<tr><td>${esc(date(row.date))}</td><td><b>${esc(row.documentNumber || '—')}</b><small>${esc(row.documentType)}</small></td><td><b>${esc(row.partyName || '—')}</b><small>${esc(row.partyTaxId)}</small></td><td>${esc(row.taxCode)}<small>${row.taxRate.toLocaleString('es-CR',{maximumFractionDigits:4})}%</small></td><td class="num">${esc(money(operationBase(row),header))}</td><td class="num">${esc(treatmentLabel(row.classification))}${row.taxExonerated?`<small>IVA calculado: ${esc(money(row.taxBeforeExemption,header))}<br>IVA exonerado: ${esc(money(row.taxExonerated,header))}<br>${esc(row.exemptionNumber)}</small>`:''}</td><td class="num tax">${esc(money(row.taxAmount,header))}</td><td class="num">${esc(money(row.grossAmount,header))}</td></tr>`).join('');
 }
 
 function pdfHtml(report: NormalizedReport) {
@@ -410,13 +434,15 @@ function pdfHtml(report: NormalizedReport) {
   </style></head><body><header><div><div class="brand">GENTIA</div><div class="company"><b>${esc(h.legalName || h.subsidiary)}</b><br>Identificación fiscal: ${esc(h.taxId || 'No registrada')}</div></div><div class="title"><h1>DECLARACIÓN ${esc(h.taxName)}</h1><p><b>${esc(h.periodLabel || `${date(h.dateFrom)} al ${date(h.dateTo)}`)}</b></p><p>Valores en ${esc(h.currency)}</p></div></header>
   <section class="meta"><div><small>Sociedad</small><b>${esc(h.subsidiary)}</b></div><div><small>Jurisdicción</small><b>${esc(h.country || 'No especificada')}</b></div><div><small>Período</small><b>${esc(date(h.dateFrom))} al ${esc(date(h.dateTo))}</b></div><div><small>Documentos</small><b>${esc(h.documentStatuses || 'Aprobados')} · ${h.includeAdjustments?'con':'sin'} ajustes</b></div></section>
   <section class="summary"><div class="metric"><small>Documentos de venta</small><b>${s.salesDocumentCount}</b></div><div class="metric output"><small>Base gravada ventas</small><b>${esc(money(s.salesTaxableBase,h))}</b></div><div class="metric output"><small>Débito fiscal</small><b>${esc(money(s.outputTax,h))}</b></div><div class="metric"><small>Documentos de compra</small><b>${s.purchaseDocumentCount}</b></div><div class="metric input"><small>Base gravada compras</small><b>${esc(money(s.purchaseTaxableBase,h))}</b></div><div class="metric input"><small>Crédito fiscal</small><b>${esc(money(s.inputTax,h))}</b></div></section>
-  <section class="reconciliation"><div><h3>IVA/GCT generado en ventas</h3><p><span>Base gravada</span><b>${esc(money(s.salesTaxableBase,h))}</b></p><p><span>Operaciones exentas</span><b>${esc(money(s.salesExemptBase,h))}</b></p><p><span>Operaciones no sujetas</span><b>${esc(money(s.salesNonSubjectBase,h))}</b></p><p><span>Operaciones a tasa cero</span><b>${esc(money(s.salesZeroRateBase,h))}</b></p><p><span>Operaciones sin clasificar / excluidas</span><b>${esc(money(s.salesUnclassifiedBase,h))}</b></p><p class="total"><span>Débito fiscal</span><b>${esc(money(s.outputTax,h))}</b></p></div><div><h3>IVA/GCT acreditable en compras</h3><p><span>Base gravada</span><b>${esc(money(s.purchaseTaxableBase,h))}</b></p><p><span>Compras exentas</span><b>${esc(money(s.purchaseExemptBase,h))}</b></p><p><span>Compras no sujetas</span><b>${esc(money(s.purchaseNonSubjectBase,h))}</b></p><p><span>Compras a tasa cero</span><b>${esc(money(s.purchaseZeroRateBase,h))}</b></p><p><span>Compras sin clasificar / excluidas</span><b>${esc(money(s.purchaseUnclassifiedBase,h))}</b></p><p class="total"><span>Crédito fiscal</span><b>${esc(money(s.inputTax,h))}</b></p></div><div><h3>Liquidación del período</h3><p><span>Impuesto bruto</span><b>${esc(money(s.grossTax,h))}</b></p><p><span>Retenido sufrido (−)</span><b>${esc(money(s.vatWithheldSuffered,h))}</b></p><p><span>Retenido practicado (−)</span><b>${esc(money(s.vatWithheldPracticed,h))}</b></p><p><span>Crédito período anterior (−)</span><b>${esc(money(s.priorPeriodCredit,h))}</b></p><p class="total net"><span>${net>0?'Impuesto por pagar':net<0?'Saldo a favor':'Posición neta'}</span><b>${esc(money(Math.abs(net),h))}</b></p></div></section>
+  <section class="reconciliation"><div><h3>IVA/GCT generado en ventas</h3><p><span>Base gravada</span><b>${esc(money(s.salesTaxableBase,h))}</b></p><p><span>Ventas con exoneración total</span><b>${esc(money(s.salesExoneratedBase,h))}</b></p><p><span>Ventas con exoneración parcial (incluidas en gravadas)</span><b>${esc(money(s.salesPartiallyExoneratedBase,h))}</b></p><p><span>IVA calculado</span><b>${esc(money(s.salesTaxBeforeExemption,h))}</b></p><p><span>IVA exonerado</span><b>${esc(money(s.salesExoneratedTax,h))}</b></p><p><span>Diferencia de IVA</span><b>${esc(money(s.salesTaxReconciliationDifference,h))}</b></p><p><span>IVA ventas en Mayor</span><b>${s.salesLedgerTaxAvailable?esc(money(s.salesLedgerTax,h)):'No disponible'}</b></p><p><span>Diferencia con Mayor</span><b>${s.salesLedgerTaxAvailable?esc(money(s.salesLedgerTaxDifference,h)):'No disponible'}</b></p><p><span>Operaciones exentas</span><b>${esc(money(s.salesExemptBase,h))}</b></p><p><span>Operaciones no sujetas</span><b>${esc(money(s.salesNonSubjectBase,h))}</b></p><p><span>Operaciones a tasa cero</span><b>${esc(money(s.salesZeroRateBase,h))}</b></p><p><span>Operaciones sin clasificar / excluidas</span><b>${esc(money(s.salesUnclassifiedBase,h))}</b></p><p class="total"><span>Débito fiscal</span><b>${esc(money(s.outputTax,h))}</b></p></div><div><h3>IVA/GCT acreditable en compras</h3><p><span>Base gravada</span><b>${esc(money(s.purchaseTaxableBase,h))}</b></p><p><span>Compras exentas</span><b>${esc(money(s.purchaseExemptBase,h))}</b></p><p><span>Compras no sujetas</span><b>${esc(money(s.purchaseNonSubjectBase,h))}</b></p><p><span>Compras a tasa cero</span><b>${esc(money(s.purchaseZeroRateBase,h))}</b></p><p><span>Compras sin clasificar / excluidas</span><b>${esc(money(s.purchaseUnclassifiedBase,h))}</b></p><p class="total"><span>Crédito fiscal</span><b>${esc(money(s.inputTax,h))}</b></p></div><div><h3>Liquidación del período</h3><p><span>Impuesto bruto</span><b>${esc(money(s.grossTax,h))}</b></p><p><span>Retenido sufrido (−)</span><b>${esc(money(s.vatWithheldSuffered,h))}</b></p><p><span>Retenido practicado (−)</span><b>${esc(money(s.vatWithheldPracticed,h))}</b></p><p><span>Crédito período anterior (−)</span><b>${esc(money(s.priorPeriodCredit,h))}</b></p><p class="total net"><span>${net>0?'Impuesto por pagar':net<0?'Saldo a favor':'Posición neta'}</span><b>${esc(money(Math.abs(net),h))}</b></p></div></section>
   ${s.warnings.length?`<div class="warnings"><b>Advertencias de control</b>${s.warnings.map(item=>`<div>• ${esc(item)}</div>`).join('')}</div>`:''}
   <h2>Resumen por código y tarifa</h2><table><thead><tr><th>Código / tarifa</th><th class="num">Base ventas</th><th class="num">Débito fiscal</th><th class="num">Base compras</th><th class="num">Crédito fiscal</th><th class="num">Saldo</th></tr></thead><tbody>${rateRows || '<tr><td colspan="6" class="empty">No hay movimientos tributarios en el período.</td></tr>'}</tbody></table>
   <h2>Detalle de ventas</h2><table><colgroup><col style="width:8%"><col style="width:12%"><col style="width:16%"><col style="width:11%"><col style="width:13%"><col style="width:13%"><col style="width:13%"><col style="width:14%"></colgroup><thead><tr><th>Fecha</th><th>Documento</th><th>Cliente</th><th>Código / tarifa</th><th class="num">Base operación</th><th>Tratamiento</th><th class="num">Impuesto</th><th class="num">Total</th></tr></thead><tbody>${pdfRows(report.sales,h) || '<tr><td colspan="8" class="empty">No hay ventas con incidencia tributaria.</td></tr>'}</tbody></table>
   <h2>Detalle de compras</h2><table><colgroup><col style="width:8%"><col style="width:12%"><col style="width:16%"><col style="width:11%"><col style="width:13%"><col style="width:13%"><col style="width:13%"><col style="width:14%"></colgroup><thead><tr><th>Fecha</th><th>Documento</th><th>Proveedor</th><th>Código / tarifa</th><th class="num">Base operación</th><th>Tratamiento</th><th class="num">Impuesto</th><th class="num">Total</th></tr></thead><tbody>${pdfRows(report.purchases,h) || '<tr><td colspan="8" class="empty">No hay compras con incidencia tributaria.</td></tr>'}</tbody></table>
   <p class="note">Este reporte se genera a partir de los documentos y códigos tributarios registrados en GENTIA. Revise los movimientos sin código, exentos y los ajustes antes de presentar la declaración ante la autoridad fiscal.</p><div class="footer"><span>GENTIA · Fiscal y cumplimiento</span><span>Soporte de declaración ${esc(h.taxName)}</span></div></body></html>`;
 }
+
+export function vatDeclarationReportHtml(payload:Json){return pdfHtml(normalizeReport(payload));}
 
 export async function exportVatDeclarationReportPdf(authorization: string, filters: Json): Promise<ExportFile> {
   const report = await fullReport(authorization, filters), period = safeDatePart(report.header.periodLabel || `${report.header.dateFrom}-${report.header.dateTo}`);
@@ -449,18 +475,18 @@ function detailSheet(workbook: ExcelJS.Workbook, name: string, rows: TaxRow[], h
   sheet.columns = [{width:14},{width:19},{width:18},{width:27},{width:20},{width:18},{width:12},{width:12},{width:14},{width:18},{width:18},{width:18},{width:18},{width:18},{width:18},{width:24},{width:22},{width:22},{width:18},{width:30},{width:22},{width:18},{width:18},{width:18},{width:18}];
   title(sheet, `GENTIA · ${name.toUpperCase()} · ${header.taxName}`, 'Y');
   sheet.mergeCells('A2:L2'); sheet.getCell('A2').value = header.legalName || header.subsidiary; sheet.getCell('A2').font = { bold: true, size: 12, color: { argb: 'FF14233B' } };
-  sheet.mergeCells('M2:Y2'); sheet.getCell('M2').value = `${date(header.dateFrom)} al ${date(header.dateTo)} · Presentación ${header.currency}`; sheet.getCell('M2').alignment = { horizontal: 'right' }; sheet.getCell('M2').font = { bold: true, color: { argb: 'FF063B79' } };
-  const columns = ['Fecha','Tipo documento','N.º documento',partyLabel,'Identificación fiscal','Código impuesto','Descripción fiscal','Tarifa %','Moneda origen','Tipo de cambio','Base origen','Impuesto origen','Total origen','Base local','Impuesto local','Total local','ID línea origen','ID asiento','Estado','Nota / concepto','Tratamiento fiscal','Base exenta','Base no sujeta','Base tasa cero','Base sin clasificar / excluida'];
+  sheet.mergeCells('M2:AC2'); sheet.getCell('M2').value = `${date(header.dateFrom)} al ${date(header.dateTo)} · Presentación ${header.currency}`; sheet.getCell('M2').alignment = { horizontal: 'right' }; sheet.getCell('M2').font = { bold: true, color: { argb: 'FF063B79' } };
+  const columns = ['Fecha','Tipo documento','N.º documento',partyLabel,'Identificación fiscal','Código impuesto','Descripción fiscal','Tarifa %','Moneda origen','Tipo de cambio','Base origen','Impuesto origen','Total origen','Base local','Impuesto local','Total local','ID línea origen','ID asiento','Estado','Nota / concepto','Tratamiento fiscal','Base exenta','Base no sujeta','Base tasa cero','Base sin clasificar / excluida','Base con exoneración total','IVA calculado local','IVA exonerado local','Documento de exoneración'];
   headerRow(sheet.addRow(columns));
   for (const item of rows) {
-    const record = sheet.addRow([excelDate(item.date),item.documentType,item.documentNumber,item.partyName,item.partyTaxId,item.taxCode,item.taxDescription,item.taxRate,item.currency,item.exchangeRate,item.originalBase,item.originalTax,item.originalGross,operationBase(item),item.taxAmount,item.grossAmount,item.sourceLineId,item.journalId,item.status,item.note,treatmentLabel(item.classification),item.exemptAmount,item.nonSubjectAmount,item.zeroRateAmount,item.unclassifiedAmount]);
+    const record = sheet.addRow([excelDate(item.date),item.documentType,item.documentNumber,item.partyName,item.partyTaxId,item.taxCode,item.taxDescription,item.taxRate,item.currency,item.exchangeRate,item.originalBase,item.originalTax,item.originalGross,operationBase(item),item.taxAmount,item.grossAmount,item.sourceLineId,item.journalId,item.status,item.note,treatmentLabel(item.classification),item.exemptAmount,item.nonSubjectAmount,item.zeroRateAmount,item.unclassifiedAmount,item.exoneratedAmount,item.taxBeforeExemption,item.taxExonerated,item.exemptionNumber]);
     record.eachCell(cell => { cell.border = border(); cell.alignment = { vertical: 'top', wrapText: true }; }); record.getCell(1).numFmt = 'dd/mm/yyyy'; record.getCell(8).numFmt = '0.0000'; record.getCell(10).numFmt = '#,##0.000000';
     for (let column = 11; column <= 13; column++) record.getCell(column).numFmt = '#,##0.00;[Red](#,##0.00)';
-    for (const column of [14,15,16,22,23,24,25]) record.getCell(column).numFmt = `"${header.symbol || header.currency}" #,##0.00;[Red]("${header.symbol || header.currency}" #,##0.00)`;
+    for (const column of [14,15,16,22,23,24,25,26,27,28]) record.getCell(column).numFmt = `"${header.symbol || header.currency}" #,##0.00;[Red]("${header.symbol || header.currency}" #,##0.00)`;
     if (Math.abs(item.taxAmount) > .005) { record.getCell(15).font = { bold: true, color: { argb: 'FF8A4A0D' } }; record.getCell(15).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFF4E8' } }; }
   }
-  if (!rows.length) { sheet.mergeCells('A5:Y6'); const empty = sheet.getCell('A5'); empty.value = `No hay movimientos en ${name.toLowerCase()} para el período seleccionado.`; empty.alignment = { horizontal: 'center', vertical: 'middle' }; empty.font = { italic: true, color: { argb: 'FF64748B' } }; }
-  sheet.autoFilter = 'A3:Y3'; sheet.headerFooter.oddFooter = `GENTIA · ${name}                                      Página &P de &N`;
+  if (!rows.length) { sheet.mergeCells('A5:AC6'); const empty = sheet.getCell('A5'); empty.value = `No hay movimientos en ${name.toLowerCase()} para el período seleccionado.`; empty.alignment = { horizontal: 'center', vertical: 'middle' }; empty.font = { italic: true, color: { argb: 'FF64748B' } }; }
+  for(const column of [26,27,28])sheet.getColumn(column).width=22;sheet.getColumn(29).width=28;sheet.autoFilter = 'A3:AC3'; sheet.headerFooter.oddFooter = `GENTIA · ${name}                                      Página &P de &N`;
   return sheet;
 }
 
@@ -479,6 +505,13 @@ export async function exportVatDeclarationReportExcel(authorization: string, fil
   const positionRows=[
     summary.addRow(['Ventas / débito fiscal',s.salesTaxableBase,s.outputTax,s.outputTax]),
     summary.addRow(['Compras / crédito fiscal',s.purchaseTaxableBase,s.inputTax,-s.inputTax]),
+    summary.addRow(['Ventas con exoneración total',s.salesExoneratedBase,0,0]),
+    summary.addRow(['Ventas con exoneración parcial (incluidas en gravadas)',s.salesPartiallyExoneratedBase,0,0]),
+    summary.addRow(['IVA calculado antes de exonerar',null,s.salesTaxBeforeExemption,0]),
+    summary.addRow(['IVA exonerado',null,s.salesExoneratedTax,0]),
+    summary.addRow(['Diferencia IVA calculado - exonerado - neto',null,s.salesTaxReconciliationDifference,0]),
+    summary.addRow(['IVA ventas en Mayor',null,s.salesLedgerTaxAvailable?s.salesLedgerTax:null,0]),
+    summary.addRow(['Diferencia débito fiscal vs. Mayor',null,s.salesLedgerTaxAvailable?s.salesLedgerTaxDifference:null,0]),
     summary.addRow(['Ventas exentas',s.salesExemptBase,0,0]),
     summary.addRow(['Ventas no sujetas',s.salesNonSubjectBase,0,0]),
     summary.addRow(['Ventas tasa cero',s.salesZeroRateBase,0,0]),

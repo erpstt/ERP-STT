@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "test:vat-exemptions": "npm run build && node --test --test-concurrency=1 scripts/vat-exemption-report-sql.test.mjs scripts/vat-exemption-report-ui.test.mjs scripts/vat-exemption-report-exports.test.mjs",
     "test:sales-exemption": "npm run build && node --test --test-concurrency=1 scripts/sales-exemption-sql.test.mjs scripts/sales-exemption-service.test.mjs scripts/sales-exemption-ui.test.mjs scripts/sales-invoice-native-pdf.test.mjs scripts/facturaencr-sandbox.test.mjs",
     "test:cr-purchase-fiscal": "npm run build && node --test --test-concurrency=1 scripts/cr-purchase-fiscal-autofill.test.mjs scripts/cr-purchase-fiscal-sql.test.mjs scripts/cr-purchase-fiscal-ui.test.mjs scripts/facturaencr-sandbox.test.mjs scripts/facturaencr-sandbox-ui.test.mjs",
     "test:opening-pending-cost": "npm run build && node --test --test-concurrency=1 scripts/opening-pending-cost-parser.test.mjs scripts/opening-pending-cost-sql.test.mjs scripts/opening-pending-cost-ui.test.mjs scripts/opening-balance-ui-security.test.mjs",
