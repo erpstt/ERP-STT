@@ -80,6 +80,17 @@ export function applyCustomerExemptions(type:string, source:Data, payload:Data) 
       if(!tax||tax.codigo!=='01')continue;
       const rate=vatRates[tax.codigoTarifa];
       if(!rate)continue;
+      const stored=source.lines?.[index]?.crTaxSnapshot;
+      if(!note&&stored?.version===1){
+        if(Number(stored.rate)!==rate||(stored.cabys&&line.codigoCabys!==stored.cabys)){
+          issues.push('Línea '+(index+1)+': el CABYS y la tarifa deben coincidir con la exoneración guardada en la factura.');
+          continue;
+        }
+        tax.tarifa=rate;tax.monto=Number(stored.grossTax);
+        if(stored.authorization)tax.exoneracion=structuredClone(stored.authorization);
+        else delete tax.exoneracion;
+        continue;
+      }
       const matches=inherit?(inherited.get(taxKey(line,tax))??[]):authorizations.filter(item=>item.aplicaTodos===true||item.cabys?.includes(line.codigoCabys));
       if(!matches.length){
         if(tax.exoneracion&&(inherit||Array.isArray(source.party?.exoneraciones)))

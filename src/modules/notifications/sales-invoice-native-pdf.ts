@@ -48,7 +48,8 @@ export async function salesInvoiceNativePdf(invoice:SalesInvoiceDocument,model:S
     }
    }
    y+=24;
-   const totals=[['Subtotal',money(model.subtotal)],['Impuestos',money(model.tax)],['Retenciones',money(invoice.withholdingTotal)],['TOTAL FACTURA',money(model.total)],['Saldo por cobrar',money(invoice.receivable)]];
+   const exonerated=invoice.voidedAt?0:invoice.lines.reduce((sum,line)=>sum+Number(line.taxExemptAmount||0),0);
+   const totals=[['Subtotal',money(model.subtotal)],...(exonerated?[['IVA exonerado',money(exonerated)]]:[]),['Impuestos',money(model.tax)],['Retenciones',money(invoice.withholdingTotal)],['TOTAL FACTURA',money(model.total)],['Saldo por cobrar',money(invoice.receivable)]];
    if(y+140>bottom)newPage();for(const [label,value]of totals){if(label==='TOTAL FACTURA')doc.rect(left+width-260,y-5,260,27).fill('#edf8f2');write(label,left+width-255,y,110,9,label==='TOTAL FACTURA');write(value,left+width-145,y,140,10,true,'right');y+=26;}
    if(invoice.memo){y+=16;if(y+35>bottom)newPage();write('NOTA',left,y,width,8,true);y+=18;for(const line of wrap(invoice.memo,width,9)){if(y+14>bottom)newPage();write(line,left,y,width,9);y+=13;}}
    const pages=doc.bufferedPageRange();for(let page=pages.start;page<pages.start+pages.count;page++){doc.switchToPage(page);doc.moveTo(left,bottom+3).lineTo(left+width,bottom+3).strokeColor('#dbe3ec').stroke();doc.fillColor(muted);write('Documento generado desde GENTIA ERP',left,bottom+12,width-85,7);write(`${page+1} / ${pages.count}`,left+width-75,bottom+12,75,7,false,'right');}
