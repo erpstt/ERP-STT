@@ -67,7 +67,7 @@ for(const width of [1536,390])test(`Otros Pagos ${width}: explica UP seguido de 
  await frame.locator('#type').selectOption('OTROS');
  assert.equal(await help.isVisible(),true);
  const text=await help.innerText();
- assert.match(text,/con aprobación UP/i);
+ assert.match(text,/con aprobación UP/i);assert.match(text,/Interno requieren Finanzas y después el Aprobador Administrativo/);assert.match(text,/Supervisor Tributario, Finanzas y Aprobador Administrativo/);assert.match(text,/envío queda bloqueado/);
  assert.match(text,/primero.*UP.*después.*Aprobador Administrativo de la subsidiaria/s);
  assert.match(text,/permanece pendiente de aprobación hasta completar ambos pasos/i);
  assert.equal(await help.locator('input,select,button,a').count(),0);
@@ -84,7 +84,7 @@ for(const width of [1536,390])test(`Otros Pagos ${width}: explica UP seguido de 
  const route=await row.innerText();
  assert.match(route,/primero.*UP.*después, obligatoriamente, el Aprobador Administrativo de la subsidiaria/s);
  assert.match(route,/pendiente hasta completar ambos pasos/i);
- assert.match(route,/Supervisor tributario/);
+ assert.match(route,/Supervisor tributario, Finanzas y Aprobador Administrativo/);assert.match(route,/Interno requieren Finanzas/);
  assert.match(route,/respaldo autorizado/);
  assert.equal(await row.locator('[data-inventory-create],[data-inventory-edit]').count(),0);
  assert.equal(await frame.locator('[data-inventory-id="PAYMENT_REQUEST_CXP"]').getAttribute('data-state'),'automatic');

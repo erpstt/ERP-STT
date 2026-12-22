@@ -29,7 +29,7 @@ export function approvalInventory(options = {}, workflows = []) {
     },
     {
       id: 'PAYMENT_REQUEST_OTROS', name: 'Otros pagos', module: 'Solicitudes de pago', mode: 'Ruta automática', state: 'automatic', label: 'Ruta según solicitud',
-      detail: 'Cuando requiere aprobación UP, primero aprueban los responsables UP del centro de costos o de la subsidiaria y después, obligatoriamente, el Aprobador Administrativo de la subsidiaria. Las solicitudes tributarias siguen la ruta del Supervisor tributario; las demás utilizan la ruta administrativa o su respaldo autorizado, según sus líneas.',
+      detail: 'Cuando requiere aprobación UP, primero aprueban los responsables UP del centro de costos o de la subsidiaria y después, obligatoriamente, el Aprobador Administrativo de la subsidiaria. Las administrativas con departamento Interno requieren Finanzas y después el Aprobador Administrativo. Las tributarias requieren Supervisor tributario, Finanzas y Aprobador Administrativo, en ese orden. Los responsables se toman de la subsidiaria; si falta Finanzas, el envío queda bloqueado. Las demás rutas mantienen su respaldo autorizado.',
       statusDetail: 'Con aprobación UP, permanece pendiente hasta completar ambos pasos.', location: 'Subsidiarias y centros de costos → Aprobadores'
     },
     ...configured,

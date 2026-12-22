@@ -2,7 +2,7 @@ import {downloadPaymentRequestPdf} from './payment-request-pdf.js?v=20261127-req
 import {viewPaymentRequestAttachment} from './payment-request-attachment-viewer.js?v=20261112-attachment-viewer';
 import {configureAttachmentLink,safeHttpUrl} from './html-safety.js?v=20261102-a03-media';
 import {readRouteId} from './route-id.js?v=20261103-route-id-guard';
-import {renderPaymentRequestApprovalTrace} from './payment-request-approval-trace.js?v=20261110-approval-trace';
+import {renderPaymentRequestApprovalTrace} from './payment-request-approval-trace.js?v=20261222-finance-flow';
 const routeParams=new URLSearchParams(location.search),routeId=readRouteId(location.search),routeSubsidiary=readRouteId(location.search,'subsidiaryId'),routeCompany=readRouteId(location.search,'company');
 let validRoute=(!routeParams.has('id')||routeId!==null)&&(!routeParams.has('subsidiaryId')||routeSubsidiary!==null)&&(!routeParams.has('company')||routeCompany!==null)&&!(routeParams.has('subsidiaryId')&&routeParams.has('company')&&routeSubsidiary!==routeCompany);
 const requestedCompany=routeSubsidiary??routeCompany;

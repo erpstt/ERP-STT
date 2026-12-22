@@ -1,4 +1,4 @@
-import { approvalInventory } from './approval-inventory.js?v=20261110-up-administrative-sequence';
+import { approvalInventory } from './approval-inventory.js?v=20261222-finance-flow';
 const $=id=>document.getElementById(id),token=localStorage.getItem('nexo_token')||sessionStorage.getItem('nexo_token'),device=localStorage.getItem('nexo_device_token')||sessionStorage.getItem('nexo_device_token')||'',esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let options={},items=[],editing=null,rules=[],busy=false,locked=false;
 const opts=(rows=[],value='')=>'<option value="">Seleccione</option>'+rows.map(x=>`<option value="${esc(x.id)}" ${String(x.id)===String(value)?'selected':''}>${esc(x.name)}</option>`).join('');

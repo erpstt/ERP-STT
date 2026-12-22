@@ -8,7 +8,7 @@ const statuses={
   cancelled:{label:'Anulada',icon:'—'},stopped:{label:'Detenida',icon:'—'},
   skipped:{label:'Omitida',icon:'—'},unknown:{label:'Sin decisión registrada',icon:'?'}
 };
-const sources={COST_CENTER:'Proyectos (UP) · Centro de costo',SUBSIDIARY:'Proyectos (UP) · Subsidiaria',ADMINISTRATIVE:'Aprobador Administrativo',TAX_SUPERVISOR:'Supervisor tributario',ADMIN_FALLBACK:'Administrador autorizado'};
+const sources={FINANCE:'Aprobador de Finanzas',COST_CENTER:'Proyectos (UP) · Centro de costo',SUBSIDIARY:'Proyectos (UP) · Subsidiaria',ADMINISTRATIVE:'Aprobador Administrativo',TAX_SUPERVISOR:'Supervisor tributario',ADMIN_FALLBACK:'Administrador autorizado'};
 
 function stepState(step,instance,header){
   if(step.status==='APROBADO')return 'approved';
