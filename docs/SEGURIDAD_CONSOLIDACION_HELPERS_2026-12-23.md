@@ -1,0 +1,15 @@
+# Consolidación: acceso directo a dos auxiliares internos
+
+La revisión de metadatos encontró dos funciones `SECURITY DEFINER` con ejecución efectiva para `anon` y `authenticated`: `consolidation_holding_subsidiary_id()` y `consolidation_translation_adjustment(...)`. Sus cuerpos consultan tablas protegidas sin comprobar identidad, filial o permiso. No se ejecutaron esas funciones ni se consultaron filas de negocio o Auth en producción. El aviso del asesor se contrastó con las definiciones y las ACL; no se interpretaron todos los avisos como vulnerabilidades.
+
+La migración `20261223073338_secure_consolidation_internal_helpers.sql` retira únicamente `EXECUTE` de `PUBLIC`, `anon` y `authenticated` para esas dos firmas. Conserva los permisos existentes de `postgres` y `service_role`, los cuerpos, OIDs, propietarios, firmas, configuración y dependencias. No cambia tablas, políticas RLS, datos financieros ni los RPC protegidos de consolidación.
+
+Las precondiciones verifican los cuerpos y metadatos revisados y la ACL inicial exacta. Los dos `REVOKE` y las comprobaciones posteriores forman un único bloque atómico con límites locales de tiempo. Si una precondición o postcondición falla, las ACL se conservan. Una repetición sobre un estado ya cambiado se detiene para evitar sobrescribir decisiones nuevas.
+
+Las pruebas usan PostgreSQL en memoria y definiciones reales capturadas exclusivamente desde catálogos. Incluyen rechazo directo anónimo/autenticado, conservación del propietario y servicio, invariantes de metadatos y privilegios, dependencias, sesión/dispositivo registrados, permisos y filiales, el flujo real de cálculo/publicación y fallos antes y después de los cambios. Un disparador de eventos sintético provoca el fallo posterior para comprobar el rollback de ambos `REVOKE`.
+
+Los consumidores identificados de la holding son funciones propias del servidor; no se encontraron llamadas directas en TypeScript o la UI ni políticas que necesiten el permiso del navegador. La búsqueda literal no certifica integraciones externas o llamadas construidas dinámicamente. PostgreSQL en memoria tampoco acredita la concurrencia ni el estado de despliegue.
+
+Este ajuste no altera el propietario estándar `pg_database_owner` del esquema `public`, las seis funciones con `search_path` mutable, los otros auxiliares de disparadores ni todos los avisos de funciones autenticadas. La migración se aplicó una sola vez el 23 de diciembre de 2026; el registro real es 20261223073338. Las 14 comprobaciones posteriores confirmaron las ACL previstas y la conservación de los demás metadatos revisados. Las pruebas en memoria no ejecutan operaciones reales.
+
+Referencias: [privilegios de funciones en Supabase](https://supabase.com/docs/guides/database/functions), [aviso de ejecución anónima](https://supabase.com/docs/guides/observability/advisors?lint=0028_anon_security_definer_function_executable), [funciones de disparador de PostgreSQL 17](https://www.postgresql.org/docs/17/plpgsql-trigger.html).
