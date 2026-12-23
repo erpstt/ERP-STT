@@ -398,7 +398,11 @@ jobs:
             scripts/entity-catalog-export-db.test.mjs \
             scripts/a08-report-operator-entrypoint-safety.test.mjs \
             scripts/consolidation-internal-helper-acl-sql.test.mjs \
-            scripts/withholding-report-public-errors.test.mjs
+            scripts/withholding-report-public-errors.test.mjs \
+            scripts/pending-cost-public-errors.test.mjs \
+            scripts/pending-cost-public-errors-sql.test.mjs \
+            scripts/searchpath-security-sql.test.mjs \
+            scripts/searchpath-entrypoint-safety.test.mjs
 
       - name: Reject high and critical dependency advisories
         run: npm audit --audit-level=high

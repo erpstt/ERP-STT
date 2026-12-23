@@ -1,0 +1,53 @@
+{
+  "capturedAtUtc": "2026-12-23T07:56:28.955Z",
+  "provenance": "pg_catalog.pg_get_functiondef; no application/Auth/audit rows and no routine execution. JSON escapes preserve exact CRLF/LF inside current routine bodies across Git EOL handling.",
+  "functions": [
+    {
+      "signature": "app_session_id()",
+      "sourceMd5": "51166d30ef44e1a494b352a377d73def",
+      "definition": "CREATE OR REPLACE FUNCTION public.app_session_id()\n RETURNS text\n LANGUAGE sql\n STABLE\nAS $function$select coalesce(auth.jwt()->>'session_id',auth.jwt()->>'sub')$function$\n"
+    },
+    {
+      "signature": "audit_request_ip()",
+      "sourceMd5": "be4625f8d4af2f94a4dcbda3edee181c",
+      "definition": "CREATE OR REPLACE FUNCTION public.audit_request_ip()\n RETURNS inet\n LANGUAGE plpgsql\n STABLE\nAS $function$\ndeclare h jsonb; value text;\nbegin\n  begin h:=current_setting('request.headers',true)::jsonb; exception when others then return null; end;\n  value:=split_part(coalesce(h->>'x-forwarded-for',h->>'x-real-ip',''),',',1);\n  begin return nullif(trim(value),'')::inet; exception when others then return null; end;\nend$function$\n"
+    },
+    {
+      "signature": "audit_primary_key(regclass,jsonb)",
+      "sourceMd5": "071cc7e20b559582309340948fd0de77",
+      "definition": "CREATE OR REPLACE FUNCTION public.audit_primary_key(target regclass, row_data jsonb)\n RETURNS text\n LANGUAGE sql\n STABLE\nAS $function$\n select string_agg(format('%s=%s',a.attname,row_data->>a.attname),',' order by k.ordinality)\n from pg_index i cross join lateral unnest(i.indkey) with ordinality k(attnum,ordinality)\n join pg_attribute a on a.attrelid=i.indrelid and a.attnum=k.attnum\n where i.indrelid=target and i.indisprimary\n$function$\n"
+    },
+    {
+      "signature": "reject_audit_mutation()",
+      "sourceMd5": "30fdf2f474971e35a7f426477ae5153e",
+      "definition": "CREATE OR REPLACE FUNCTION public.reject_audit_mutation()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$begin raise exception 'La bitácora de auditoría es inmutable.'; end$function$\n"
+    },
+    {
+      "signature": "reject_audit_truncate()",
+      "sourceMd5": "29ad1752960289d024bb59add2388df4",
+      "definition": "CREATE OR REPLACE FUNCTION public.reject_audit_truncate()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$begin raise exception 'TRUNCATE no permite auditoría por registro. Utilice DELETE.'; end$function$\n"
+    },
+    {
+      "signature": "scheduled_report_cutoff(text,timestamp with time zone)",
+      "sourceMd5": "243a267dd758d3e7b49a7459a757b160",
+      "definition": "CREATE OR REPLACE FUNCTION public.scheduled_report_cutoff(p_rule text, p_occurrence timestamp with time zone)\n RETURNS date\n LANGUAGE sql\n STABLE\nAS $function$\r\n select case p_rule when 'PREVIOUS_MONTH_END'then date_trunc('month',p_occurrence at time zone 'America/Costa_Rica')::date-1 when 'PREVIOUS_DAY'then(p_occurrence at time zone 'America/Costa_Rica')::date-1 else(p_occurrence at time zone 'America/Costa_Rica')::date end\r\n$function$\n"
+    }
+  ],
+  "auditCallers": [
+    {
+      "signature": "capture_row_audit()",
+      "sourceMd5": "8773839fa0f03e93c4cbd39fb38f1d24",
+      "definition": "CREATE OR REPLACE FUNCTION public.capture_row_audit()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'pg_temp'\nAS $function$\ndeclare\n  before_row jsonb:=case when tg_op in('UPDATE','DELETE') then to_jsonb(old) end;\n  after_row jsonb:=case when tg_op in('INSERT','UPDATE') then to_jsonb(new) end;\n  row_data jsonb:=coalesce(after_row,before_row);\n  actor bigint:=public.app_user_id();\n  audit_id bigint;\n  entity_key text;\n  numeric_id bigint;\n  field record;\n  action_name text:=case tg_op when 'INSERT' then 'CREACION' when 'UPDATE' then 'MODIFICACION' else 'ELIMINACION' end;\nbegin\n  entity_key:=public.audit_primary_key(tg_relid,row_data);\n  begin\n    numeric_id:=split_part(split_part(entity_key,'=',2),',',1)::bigint;\n  exception when others then\n    numeric_id:=null;\n  end;\n\n  insert into public.audit_log(\n    user_id,action,module,entity_type,entity_id,entity_key,description,\n    result,ip_address,session_id\n  ) values(\n    actor,action_name,tg_table_schema,tg_table_name,numeric_id,entity_key,\n    format('%s sobre %I.%I (%s)',action_name,tg_table_schema,tg_table_name,coalesce(entity_key,'sin clave primaria')),\n    'EXITOSA',public.audit_request_ip(),public.app_session_id()\n  ) returning log_id into audit_id;\n\n  if tg_op='UPDATE' then\n    for field in\n      select old_item.key,old_item.value old_value,new_item.value new_value\n      from jsonb_each(before_row) old_item\n      join jsonb_each(after_row) new_item using(key)\n      where old_item.value is distinct from new_item.value\n    loop\n      insert into public.change_log(\n        audit_log_id,field_name,old_value,new_value,change_type\n      ) values(\n        audit_id,\n        field.key,\n        case\n          when public.audit_field_is_sensitive(field.key) then '[REDACTADO]'\n          else public.audit_redact_jsonb(field.old_value)#>>'{}'\n        end,\n        case\n          when public.audit_field_is_sensitive(field.key) then '[REDACTADO]'\n          else public.audit_redact_jsonb(field.new_value)#>>'{}'\n        end,\n        'MODIFICACION'\n      );\n    end loop;\n  elsif tg_op='DELETE' then\n    insert into public.deleted_records(\n      original_table_name,original_record_id,deleted_by_user_id,\n      record_data_json,module,audit_log_id\n    ) values(\n      tg_table_name,coalesce(numeric_id,0),actor,\n      public.audit_redact_jsonb(before_row)::text,tg_table_schema,audit_id\n    );\n  end if;\n\n  if actor is not null then\n    insert into public.activity_log(user_id,activity_type,path_accessed)\n    values(\n      actor,action_name,\n      format('%I.%I/%s',tg_table_schema,tg_table_name,coalesce(entity_key,''))\n    );\n  end if;\n\n  if tg_op='DELETE' then return old; else return new; end if;\nend;\n$function$\n"
+    },
+    {
+      "signature": "audit_field_is_sensitive(text)",
+      "sourceMd5": "c2d5a450d1d7018875278cd1338b74c8",
+      "definition": "CREATE OR REPLACE FUNCTION public.audit_field_is_sensitive(p_field text)\n RETURNS boolean\n LANGUAGE sql\n IMMUTABLE\n SET search_path TO 'pg_catalog'\nAS $function$\n select regexp_replace(lower(coalesce(p_field,'')),'[^a-z0-9]+','_','g')~'(password|passwd|passphrase|token|secret|credential|authorization|cookie|api_?key|private_?key|auth_user_id|hash|smtp|service_?role|connection_?string|database_?url|(^|_)dsn($|_)|(^|_)pwd($|_))'\n or regexp_replace(lower(coalesce(p_field,'')),'[^a-z0-9]+','_','g')in('parameter_value','setting_value')\n$function$\n"
+    },
+    {
+      "signature": "audit_redact_jsonb(jsonb)",
+      "sourceMd5": "fbcc1ba26caf745e1d74cd7a18631b4e",
+      "definition": "CREATE OR REPLACE FUNCTION public.audit_redact_jsonb(p_value jsonb)\n RETURNS jsonb\n LANGUAGE plpgsql\n IMMUTABLE\n SET search_path TO 'pg_catalog', 'public'\nAS $function$\ndeclare\n  redacted jsonb;\nbegin\n  if p_value is null then\n    return null;\n  end if;\n\n  if jsonb_typeof(p_value)='object' then\n    select coalesce(\n      jsonb_object_agg(\n        item.key,\n        case\n          when public.audit_field_is_sensitive(item.key)\n            then to_jsonb('[REDACTADO]'::text)\n          else public.audit_redact_jsonb(item.value)\n        end\n      ),\n      '{}'::jsonb\n    )\n    into redacted\n    from jsonb_each(p_value) item;\n    return redacted;\n  end if;\n\n  if jsonb_typeof(p_value)='array' then\n    select coalesce(\n      jsonb_agg(public.audit_redact_jsonb(item.value) order by item.ordinality),\n      '[]'::jsonb\n    )\n    into redacted\n    from jsonb_array_elements(p_value) with ordinality item(value,ordinality);\n    return redacted;\n  end if;\n\n  return p_value;\nend;\n$function$\n"
+    }
+  ]
+}
