@@ -77,6 +77,12 @@ jobs:
           NODE_ENV: test
         run: |
           node --test --test-concurrency=1 \
+            scripts/p176-retired-live-tests.test.mjs \
+            scripts/test-exchange-rate-failure-alert.mjs \
+            scripts/test-peru-exchange-rate-update.mjs \
+            scripts/fx-operator-entrypoint-safety.test.mjs \
+            scripts/test-tax-calendar-storage.mjs \
+            scripts/tax-calendar-storage-isolation.test.mjs \
             scripts/pdf-worker-build.test.mjs \
             scripts/pdf-worker-smoke.test.mjs \
             scripts/pdf-security.test.mjs \

@@ -1,0 +1,19 @@
+# P176: primera ola de scripts de producción
+
+Se protegen seis entradas heredadas que conservaban acceso directo a PostgreSQL o cargaban configuración real. Ejecutarlas como pruebas podía modificar cuentas y comisiones, seleccionar depósitos reales, borrar incidentes, enviar correo, consultar un proveedor oficial o escribir/borrar archivos tributarios. El rollback SQL no contenía todos esos efectos.
+
+Tres entradas se retiran de forma incondicional: `test-all-account-subsidiary-links.mjs`, `test-bank-fee-actions.mjs` y `test-bank-deposit-management.mjs`. Todos los modos devuelven `OPERATOR_RETIRED` antes de credenciales, entorno o I/O. Las operaciones del ERP y sus pruebas aisladas vigentes se conservan. No se encontraron consumidores internos por nombre; no se certifican automatizaciones externas. La guardia prueba 60 variantes CLI y el descubrimiento Node, sin interpretar el bloqueo intencional como una prueba de negocio aprobada.
+
+`test-exchange-rate-failure-alert.mjs` y `test-peru-exchange-rate-update.mjs` ahora ejercitan el código actual con colaboradores en memoria: incidentes/deduplicación, destinatarios, plantillas, errores y cierre de alertas; proveedor Perú, transporte oficial y relay autenticado, validación e ingesta. El proveedor público no recibe las credenciales del relay. No se consultan proveedores, PostgreSQL o SMTP reales.
+
+`test-tax-calendar-storage.mjs` prueba el servicio actual con bucket y RPC estrictos en memoria. Cubre carga, descarga privada, eliminación, reemplazo, compensación, autorización previa a decodificar/Storage, empresas asignadas y preservación de objetos ajenos. El colaborador de servicio no acredita las ACL/RLS del bucket productivo; P154 se conserva y su regresión SQL usa PGlite aislado.
+
+Las tres suites aisladas rechazan argumentos antes de importar sus fixtures. Los arneses eliminan credenciales heredadas, usan CWD vacío y bloquean PG, red, DNS, correo, navegador y procesos secundarios. Los intentos de I/O capturados o tardíos también hacen fallar las comprobaciones. Los valores ficticios no corresponden a documentos, empresas o usuarios reales.
+
+Validaciones individuales: retiro 4/4, tasas 46/46 y Storage más regresiones 75/75; las fuentes fueron revisadas entre agentes. La batería conjunta final aprueba 125/125 casos, sin omisiones ni fallos, y la compilación Vue/TypeScript termina correctamente con entorno saneado. Escaneo exacto, publicación y CI se consolidan en `CODEX.MD` y evidencias locales. CI conserva sus 293 archivos previos, en el mismo orden, y añade seis: 299 rutas explícitas sin cambiar los controles existentes.
+
+El inventario previo actualizado de los 225 candidatos originales sigue identificando 154 entradas con PG directo, 101 descubribles por Node. Es un inventario de capacidades, no 154 vulnerabilidades demostradas. El residual publicado solo se reduce tras comprobar el commit final; el número no incluye una certificación de todos los efectos transitivos. Los seis candidatos pendientes del piloto y los demás scripts se revisan por separado. El descubrimiento global `node --test` sigue siendo inadecuado mientras existan entradas sin aislar. [Referencia de Node 24.18.1](https://nodejs.org/download/release/v24.18.1/docs/api/test.html#running-tests-from-the-command-line).
+
+También se retira del seguimiento un archivo de bloqueo de Office que ya coincidía con la regla de exclusión existente. Se conservan el archivo local y una copia de bytes idénticos; no se elimina ningún documento ni se reescribe historia. El inventario completo de commits/árboles de main confirma que los cuatro grupos históricos propuestos siguen requiriendo revisión/coordinación; no se descargaron blobs históricos para ese inventario.
+
+No cambia código productivo, servicios, jobs, migraciones, permisos ni dependencias. Este paquete no cierra A-08/M-07, C-01/A-07, C-02, Turnstile o la aceptación funcional del paso 12.
