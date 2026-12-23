@@ -25,3 +25,19 @@ export async function bankBrowserFixture(t,{viewport={width:1500,height:950},tim
  await page.route('**/*',async route=>{const url=new URL(route.request().url());if(url.origin!==baseURL){await route.abort();return;}await route.continue();});
  return{browser,page,baseURL,cleanup};
 }
+
+// Explicit synthetic report grants for callers that use the real report shell.
+// Register after the caller's API mocks so their unknown-route denial survives.
+export async function mockReportCatalog(page,baseURL,...keys){
+ if(!keys.length||keys.some(key=>typeof key!=='string')||new Set(keys).size!==keys.length)throw Error('Select unique explicit fixture report keys.');
+ const origin=new URL(baseURL);
+ if(origin.protocol!=='http:'||origin.hostname!=='127.0.0.1'||!origin.port||origin.pathname!=='/'||origin.search||origin.hash||origin.username||origin.password)throw Error('Report fixture must use its private loopback origin.');
+ const {reportCatalog}=await import('../../dist/modules/reports/report-catalog.js');
+ const reports=keys.map(key=>{const matches=reportCatalog.filter(report=>report.key===key);if(matches.length!==1)throw Error('Unknown fixture report key: '+key);return structuredClone(matches[0]);});
+ const endpoint=new URL('/api/reports/catalog',origin).href;
+ await page.route('**/api/reports/catalog',route=>{
+  if(route.request().method()!=='GET'||route.request().url()!==endpoint)return route.fallback();
+  return route.fulfill({json:reports});
+ });
+ return structuredClone(reports);
+}

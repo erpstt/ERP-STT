@@ -61,8 +61,13 @@ test('permission, validation and malformed-provider failures disclose only safe 
 test('the real accounting HTTP route enforces read rights and forwards the exact compact report contract',{timeout:30000},async t=>{
  globalThis.fetch=original.fetch;const queries=[];
  const stub=createServer(async(req,res)=>{
-  res.setHeader('Content-Type','application/json');const allowed=req.headers.authorization==='Bearer accrued-http-reader';
-  if(req.url==='/rest/v1/rpc/assert_request_access'){res.end(JSON.stringify({allowed:true,roleAccess:{isAdmin:false,grants:[{resourceKey:'reports:accounting-reports',canView:allowed,canCreate:!allowed,canEdit:false,canDelete:false}]}}));return;}
+  res.setHeader('Content-Type','application/json');const credential=req.headers.authorization;
+  const genericView=['Bearer accrued-http-reader','Bearer accrued-http-generic-only'].includes(credential);
+  const reportView=['Bearer accrued-http-reader','Bearer accrued-http-report-only'].includes(credential);
+  if(req.url==='/rest/v1/rpc/assert_request_access'){res.end(JSON.stringify({allowed:true,roleAccess:{isAdmin:false,grants:[
+   {resourceKey:'reports:accounting-reports',canView:genericView,canCreate:!genericView,canEdit:false,canDelete:false},
+   {resourceKey:'reports:accrued-payroll-payables',canView:reportView,canCreate:!reportView,canEdit:false,canDelete:false}
+  ]}}));return;}
   const chunks=[];for await(const chunk of req)chunks.push(chunk);const body=JSON.parse(Buffer.concat(chunks).toString()||'{}');queries.push({path:req.url,auth:req.headers.authorization,key:req.headers.apikey,body});res.end(JSON.stringify(report));
  });
  await new Promise(resolve=>stub.listen(0,'127.0.0.1',resolve));t.after(()=>new Promise(resolve=>{stub.closeAllConnections();stub.close(resolve);}));
@@ -70,7 +75,7 @@ test('the real accounting HTTP route enforces read rights and forwards the exact
  const child=spawn(process.execPath,['dist/server.js'],{env:{...process.env,PORT:String(port),DISABLE_BACKGROUND_JOBS:'true',SUPABASE_URL:`http://127.0.0.1:${stub.address().port}`,SUPABASE_ANON_KEY:key,SUPABASE_SERVICE_ROLE_KEY:'synthetic-server',AUTH_REQUEST_ACCESS_CACHE_TTL_MS:'0'},stdio:'ignore'});t.after(()=>child.kill());
  const server=`http://127.0.0.1:${port}`;let ready=false;for(let n=0;n<100;n++){try{if((await original.fetch(server+'/api/health')).ok){ready=true;break;}}catch{}await new Promise(resolve=>setTimeout(resolve,100));}assert.ok(ready);
  const post=(token,body)=>original.fetch(server+'/api/reports/accounting/accrued-payroll-payables',{method:'POST',headers:{...(token?{Authorization:token}:{}),'X-Device-Token':'synthetic-accrued-device','Content-Type':'application/json'},body:JSON.stringify(body)});
- for(const[token,status]of[['',401],['Bearer accrued-http-writer',403]]){const response=await post(token,base);assert.equal(response.status,status);assert.equal(queries.length,0);}
+ for(const[token,status]of[['',401],['Bearer accrued-http-writer',403],['Bearer accrued-http-generic-only',403],['Bearer accrued-http-report-only',403]]){const response=await post(token,base);assert.equal(response.status,status);assert.equal(queries.length,0);}
  const invalid=await post('Bearer accrued-http-reader',{...base,dateFrom:'2026-11-01'});assert.equal(invalid.status,400);assert.equal(queries.length,0);
  const valid=await post('Bearer accrued-http-reader',base);assert.equal(valid.status,200);assert.deepEqual(await valid.json(),report);assert.deepEqual(queries,[{path:'/rest/v1/rpc/run_accrued_payroll_payables_report',auth:'Bearer accrued-http-reader',key,body:{p_filters:defaults}}]);
 });

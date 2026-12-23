@@ -6,6 +6,7 @@ import {extname,resolve,sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {test} from 'node:test';
 import {chromium,expect} from '@playwright/test';
+import {mockReportCatalog} from './lib/bank-browser-fixture.mjs';
 
 const publicRoot=resolve(fileURLToPath(new URL('../public/',import.meta.url)));
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json'};
@@ -60,6 +61,7 @@ async function fixture(){
     imports.push(route.request().postDataJSON());
     await route.fulfill({json:{result:1,statementBalances:{openingBalance:100,closingBalance:874.5}}});
   });
+  await mockReportCatalog(page,base,'bank-reconciliation');
   await page.goto(base+'/accounting-reports.html');
   await page.getByText('Bancos y Conciliación',{exact:true}).click();
   await page.locator('#bankCutoff').fill('2026-10-31');

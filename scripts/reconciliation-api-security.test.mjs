@@ -43,9 +43,9 @@ test('guardas internas cubren reportes, exportaciones, acciones, catalogo y cuad
 });
 test('variantes HTTP separan permisos y conservan JWT, apikey y parametros; acceso anonimo denegado', {timeout:40000},async t=>{
  const calls=[],roles={denied:null,reader:'view',creator:'create',editor:'edit',deleter:'delete',admin:'admin'};
- const resources=['reports:accounting-reports','banking:bank-statements','banking:bank-reconciliations','banking:cash-proof'];
+ const resources=['reports:accounting-reports','reports:bank-reconciliation','banking:bank-statements','banking:bank-reconciliations','banking:cash-proof'];
  const stub=createServer(async(req,res)=>{res.setHeader('Content-Type','application/json');const role=req.headers.authorization?.replace('Bearer rec-http-','');
-  if(req.url==='/rest/v1/rpc/assert_request_access'){res.end(JSON.stringify({allowed:true,roleAccess:{isAdmin:role==='admin',grants:resources.map(resourceKey=>({resourceKey,canView:Boolean(roles[role]),canCreate:roles[role]==='create',canEdit:roles[role]==='edit',canDelete:roles[role]==='delete'}))}}));return;}
+  if(req.url==='/rest/v1/rpc/assert_request_access'){const action=roles[role]??(['missing-report','missing-generic'].includes(role)?'edit':null);res.end(JSON.stringify({allowed:true,roleAccess:{isAdmin:role==='admin',grants:resources.map(resourceKey=>({resourceKey,canView:Boolean(action)&&!(role==='missing-report'&&resourceKey==='reports:bank-reconciliation')&&!(role==='missing-generic'&&resourceKey==='reports:accounting-reports'),canCreate:action==='create',canEdit:action==='edit',canDelete:action==='delete'}))}}));return;}
   const chunks=[];for await(const c of req)chunks.push(c);calls.push({path:req.url,auth:req.headers.authorization,key:req.headers.apikey,payload:JSON.parse(Buffer.concat(chunks).toString()||'{}')});
   if(role==='admin'&&req.url.endsWith('/quadratic_reconciliation_transition')){res.writeHead(403);res.end(JSON.stringify({code:'42501',message:'private SQL detail'}));return;}
   res.end(JSON.stringify({fixture:true,statement_id:17,header:{},matrix:{}}));
@@ -54,6 +54,9 @@ test('variantes HTTP separan permisos y conservan JWT, apikey y parametros; acce
  const probe=createServer();await new Promise(r=>probe.listen(0,'127.0.0.1',r));const port=probe.address().port;await new Promise(r=>probe.close(r));
  const child=spawn(process.execPath,['dist/server.js'],{env:{...process.env,PORT:String(port),DISABLE_BACKGROUND_JOBS:'true',SUPABASE_URL:`http://127.0.0.1:${stub.address().port}`,SUPABASE_ANON_KEY:'public-fixture',SUPABASE_SERVICE_ROLE_KEY:'server-fixture',AUTH_REQUEST_ACCESS_CACHE_TTL_MS:'0'},stdio:'ignore'});t.after(()=>child.kill());
  let ready=false;for(let n=0;n<100;n++){try{if((await fetch(`http://127.0.0.1:${port}/api/health`)).ok){ready=true;break;}}catch{}await new Promise(r=>setTimeout(r,100));}assert.ok(ready);
+ for(const [method,path,,,body]of cases.filter(entry=>entry[1].startsWith('/api/reports/')))for(const role of['missing-report','missing-generic']){
+  const before=calls.length,response=await fetch(`http://127.0.0.1:${port}`+path,{method,headers:{Authorization:`Bearer rec-http-${role}`,'X-Device-Token':'reconciliation-http-device-fixture','Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});assert.equal(response.status,403);assert.equal(calls.length,before);
+ }
  for(const [method,path,action,rpc,body,expected,status]of cases){for(const [role,grant]of Object.entries(roles)){
   const auth=`Bearer rec-http-${role}`,before=calls.length;const response=await fetch(`http://127.0.0.1:${port}`+path,{method,headers:{Authorization:auth,'X-Device-Token':'reconciliation-http-device-fixture','Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});
   const allowed=role==='admin'||grant===action||action==='view'&&grant!==null,sqlDenied=role==='admin'&&rpc==='quadratic_reconciliation_transition';assert.equal(response.status,!allowed||sqlDenied?403:status,`${role} ${path}`);assert.equal(calls.length,before+(allowed?1:0));

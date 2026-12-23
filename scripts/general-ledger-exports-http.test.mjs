@@ -17,7 +17,10 @@ test('complete ledger downloads enforce the report boundary and return trusted b
  };
  const upstream=createServer(async(req,res)=>{
   res.setHeader('Content-Type','application/json');const auth=req.headers.authorization||'',role=auth.replace('Bearer synthetic-ledger-export-','');
-  const access={isAdmin:false,grants:role==='reader'||role==='sql-denied'?[{resourceKey:'reports:accounting-reports',canView:true,canCreate:false,canEdit:false,canDelete:false}]:[]};
+  const access={isAdmin:false,grants:[
+   {resourceKey:'reports:accounting-reports',canView:['reader','sql-denied','generic-only'].includes(role),canCreate:false,canEdit:false,canDelete:false},
+   {resourceKey:'reports:general-ledger',canView:['reader','sql-denied','report-only'].includes(role),canCreate:false,canEdit:false,canDelete:false}
+  ]};
   if(req.url==='/rest/v1/rpc/assert_request_access')return res.end(JSON.stringify({allowed:true,roleAccess:access}));
   if(req.url==='/rest/v1/rpc/security_my_role_access')return res.end(JSON.stringify(access));
   const chunks=[];for await(const chunk of req)chunks.push(chunk);const body=JSON.parse(Buffer.concat(chunks).toString()||'{}');
@@ -35,7 +38,7 @@ test('complete ledger downloads enforce the report boundary and return trusted b
  const base=`http://127.0.0.1:${port}`;let ready=false;for(let n=0;n<100;n++){try{if((await fetch(base+'/api/health')).ok){ready=true;break;}}catch{}await new Promise(resolve=>setTimeout(resolve,100));}assert.ok(ready);
  const filters={subsidiaryIds:[1],bookId:null,dateFrom:'2026-11-01',dateTo:'2026-11-09',accountId:null,accountIds:[],accountFrom:null,accountTo:null,entityType:null,entityId:null,costCenterId:null};
  const send=(input,role='reader',method='POST')=>fetch(base+'/api/reports/accounting/general-ledger/export',{method,headers:{...(role?{Authorization:'Bearer synthetic-ledger-export-'+role}:{}),'X-Device-Token':'synthetic-ledger-device','Content-Type':'application/json'},...(method==='GET'?{}:{body:JSON.stringify(input)})});
- for(const role of ['', 'denied']){const before=calls.length,response=await send({format:'csv',view:'ACCOUNT',filters},role);assert.ok([401,403].includes(response.status));assert.equal(response.headers.get('content-disposition'),null);await response.arrayBuffer();assert.equal(calls.length,before);}
+ for(const role of ['', 'denied','generic-only','report-only']){const before=calls.length,response=await send({format:'csv',view:'ACCOUNT',filters},role);assert.equal(response.status,role?403:401);assert.equal(response.headers.get('content-disposition'),null);await response.arrayBuffer();assert.equal(calls.length,before);}
  const get=await send({},'reader','GET');assert.equal(get.status,405);await get.arrayBuffer();
  for(const input of [{format:'html',view:'ACCOUNT',filters},{format:'csv',view:'ACCOUNT',filters,html:'<script>bad</script>'},{format:'csv',view:'ACCOUNT',filters,rows:[]},{format:'csv',view:'UNSUPPORTED',filters},{format:'csv',view:'ACCOUNT',filters:{...filters,page:99}},{format:'csv',view:'ACCOUNT',filters:{...filters,subsidiaryIds:[1,2]}}]){
   const before=calls.length,response=await send(input);assert.equal(response.status,400);assert.equal(response.headers.get('content-disposition'),null);await response.arrayBuffer();assert.equal(calls.length,before);

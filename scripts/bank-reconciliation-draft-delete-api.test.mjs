@@ -80,8 +80,8 @@ test('successful and ambiguous authorized deletes invalidate every cached histor
 
 test('the real HTTP routes preserve the compact envelope and cannot be reached by readers or edit-only roles',{timeout:30000},async t=>{
  globalThis.fetch=original.fetch;const queries=[];
- const stub=createServer(async(req,res)=>{res.setHeader('Content-Type','application/json');const token=req.headers.authorization||'',allowed=token==='Bearer draft-http-deleter',view=token!=='Bearer draft-http-blind';
-  if(req.url==='/rest/v1/rpc/assert_request_access'){res.end(JSON.stringify({allowed:true,roleAccess:grant(view,allowed||token==='Bearer draft-http-blind')}));return;}
+ const stub=createServer(async(req,res)=>{res.setHeader('Content-Type','application/json');const token=req.headers.authorization||'',allowed=['Bearer draft-http-deleter','Bearer draft-http-no-report','Bearer draft-http-no-generic'].includes(token),view=!['Bearer draft-http-blind','Bearer draft-http-no-generic'].includes(token);
+  if(req.url==='/rest/v1/rpc/assert_request_access'){const access=grant(view,allowed||token==='Bearer draft-http-blind');access.grants.push({resourceKey:'reports:bank-reconciliation',canView:token!=='Bearer draft-http-no-report',canCreate:false,canEdit:false,canDelete:false});res.end(JSON.stringify({allowed:true,roleAccess:access}));return;}
   const chunks=[];for await(const chunk of req)chunks.push(chunk);const body=JSON.parse(Buffer.concat(chunks).toString()||'{}');queries.push({path:req.url,auth:token,key:req.headers.apikey,body});res.end(JSON.stringify(req.url.endsWith('/preview_bank_reconciliation_draft_delete')?snapshot:deleted));
  });await new Promise(resolve=>stub.listen(0,'127.0.0.1',resolve));t.after(()=>new Promise(resolve=>{stub.closeAllConnections();stub.close(resolve);}));
  const probe=createServer();await new Promise(resolve=>probe.listen(0,'127.0.0.1',resolve));const port=probe.address().port;await new Promise(resolve=>probe.close(resolve));
@@ -89,7 +89,7 @@ test('the real HTTP routes preserve the compact envelope and cannot be reached b
  const server=`http://127.0.0.1:${port}`;let ready=false;for(let n=0;n<100;n++){try{if((await original.fetch(server+'/api/health')).ok){ready=true;break;}}catch{}await new Promise(resolve=>setTimeout(resolve,100));}assert.ok(ready);
  for(const[action,body,rpc,expected]of[['draft-delete-preview',preview,'preview_bank_reconciliation_draft_delete',snapshot],['draft-delete',confirm,'delete_bank_reconciliation_draft',deleted]]){
   const post=(token,input)=>original.fetch(server+'/api/reports/accounting/bank-reconciliation/'+action,{method:'POST',headers:{...(token?{Authorization:token}:{}),'X-Device-Token':'synthetic-draft-device','Content-Type':'application/json'},body:JSON.stringify(input)});
-  const initial=queries.length;for(const[token,status]of[['',401],['Bearer draft-http-reader',403],['Bearer draft-http-editor',403],['Bearer draft-http-blind',403]])assert.equal((await post(token,body)).status,status);assert.equal(queries.length,initial);
+  const initial=queries.length;for(const[token,status]of[['',401],['Bearer draft-http-reader',403],['Bearer draft-http-editor',403],['Bearer draft-http-blind',403],['Bearer draft-http-no-report',403],['Bearer draft-http-no-generic',403]])assert.equal((await post(token,body)).status,status);assert.equal(queries.length,initial);
   assert.equal((await post('Bearer draft-http-deleter',{...body,cascade:true})).status,400);assert.equal(queries.length,initial);
   const response=await post('Bearer draft-http-deleter',body);assert.equal(response.status,200);assert.deepEqual(await response.json(),{result:expected});assert.deepEqual(queries.at(-1),{path:'/rest/v1/rpc/'+rpc,auth:'Bearer draft-http-deleter',key,body});
  }

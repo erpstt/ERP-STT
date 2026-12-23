@@ -6,6 +6,7 @@ import {extname,resolve,sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {test} from 'node:test';
 import {chromium,expect} from '@playwright/test';
+import {mockReportCatalog} from './lib/bank-browser-fixture.mjs';
 
 const publicRoot=resolve(fileURLToPath(new URL('../public/',import.meta.url)));
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8'};
@@ -69,9 +70,10 @@ async function fixture(query=''){
     reportCalls.push({report,filters:route.request().postDataJSON()});
     await route.fulfill({json:report==='bank-reconciliation'?bankReport:{rows:[],total:0,summary:{}}});
   });
+  const permitted=await mockReportCatalog(page,base,'bank-reconciliation','trial-balance');
   await page.goto(`${base}/accounting-reports.html${query}`,{waitUntil:'commit'});
   await optionsRequested;
-  const card=key=>page.locator('.card').filter({has:page.locator(`[data-i18n="reports.catalog.${key}.title"]`)});
+  const card=key=>page.locator('.card').filter({has:page.getByText(permitted.find(report=>report.key===key).title,{exact:true})});
   await card('bank-reconciliation').waitFor();
   return{
     page,card,errors,reportCalls,

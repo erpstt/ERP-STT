@@ -1,12 +1,12 @@
 # Imagen oficial verificada por digest; actualizar de forma controlada junto a las pruebas.
-FROM node:22.23.3-bookworm-slim@sha256:3ed98443660ff48413b5af19ecefce3b9d50845a901a43420d47cc63a9fddbe9 AS build
+FROM node:24.18.1-bookworm-slim@sha256:235600a8101ab264e117b1768e925532262668dc9b581ef1dd7d96ced463b8e7 AS build
 WORKDIR /build
 COPY package.json package-lock.json tsconfig.json ./
 RUN npm ci --ignore-scripts --no-audit --no-fund
 COPY src ./src
 RUN node node_modules/typescript/bin/tsc --project tsconfig.json
 
-FROM node:22.23.3-bookworm-slim@sha256:3ed98443660ff48413b5af19ecefce3b9d50845a901a43420d47cc63a9fddbe9
+FROM node:24.18.1-bookworm-slim@sha256:235600a8101ab264e117b1768e925532262668dc9b581ef1dd7d96ced463b8e7
 RUN apt-get update \
     && apt-get install -y --no-install-recommends chromium chromium-sandbox fonts-liberation ca-certificates \
     && rm -rf /var/lib/apt/lists/*

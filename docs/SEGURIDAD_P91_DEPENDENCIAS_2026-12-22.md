@@ -1,0 +1,26 @@
+# P91 y dependencias de seguridad — 22 de diciembre de 2026
+
+Estado: candidato en validación. Publicación y aplicación de la migración pendientes.
+
+P91 protege los cuatro maestros globales `account_group`, `banks`, `payment_methods` y `payment_terms` con 16 políticas por acción, permisos de columna y guardas API/UI. Requiere contexto Auth/sesión/dispositivo, rol asignado y empresa activa asignada. Las modificaciones de grupos también exigen los permisos correspondientes a los efectos contables existentes. No asigna roles ni modifica datos de negocio, restricciones, triggers o permisos del servicio.
+
+Se conserva la paginación actual y se comprueba la representación de las mutaciones para evitar confirmar una eliminación que no afectó ningún registro. El despliegue de API/UI compatible precede a la aplicación SQL. La migración completa se aplica una sola vez mediante el canal oficial y su archivo se alinea con la versión registrada por el servidor.
+
+Las dependencias se validan en dos lockfiles independientes:
+
+| Proyecto | Auditoría inicial | Candidato |
+|---|---|---|
+| ERP | 7 altas y 1 moderada | 0 avisos |
+| Worker PDF | 1 alta y 1 moderada | 0 avisos |
+
+`sanitize-html` se actualiza a 2.18.2 y `domutils` a 4.1.0 mediante un override limitado a `htmlparser2`. El ERP también actualiza los tipos y fija `unzipper` 0.12.5 para ExcelJS. Se validaron la interoperabilidad CJS/ESM y las rutas HTML/correo/XLSX utilizadas por el ERP.
+
+ERP y worker declaran Node `>=24.18.1 <25`. Las dos etapas Docker del worker usan la imagen oficial `node:24.18.1-bookworm-slim` fijada al digest `sha256:235600a8101ab264e117b1768e925532262668dc9b581ef1dd7d96ced463b8e7`, verificado contra los bytes del manifiesto del registro. Se mantienen el usuario sin privilegios, el sandbox y el healthcheck. CI audita ambos lockfiles por separado y conserva la lista previa de pruebas, agregando las cuatro suites P91.
+
+Las pruebas sintéticas de reportes se adaptan al catálogo y los permisos por reporte vigentes desde noviembre. Los catálogos del fixture contienen únicamente claves explícitas; los permisos incompletos deben producir 403 antes de consultar al proveedor. Las fechas de conciliación y las descargas PDF simuladas reflejan los contratos actuales. No se modifican permisos productivos para acomodar pruebas.
+
+Validado hasta este corte: P91 63/63, aislamiento negativo 4/4, compatibilidad principal 11/11, PDF local real con sandbox y protocolo del worker 6/6. La batería completa y los controles del commit final siguen pendientes. La verificación productiva se limita a metadatos de esquema/ACL, historial de migración, estado de despliegue, salud y recursos públicos; no utiliza usuarios, documentos, correo o filas financieras reales.
+
+La API streaming `ExcelJS.WorkbookReader` conserva una carrera preexistente reproducida con ambas versiones de unzipper. No se encontraron consumidores de esa API en el ERP. Las rutas normales de libros XLSX sí se validan; esta actualización no certifica el streaming. Véanse el [issue 3064](https://github.com/exceljs/exceljs/issues/3064) y la [propuesta 3127](https://github.com/exceljs/exceljs/pull/3127).
+
+La disponibilidad y estabilidad del worker en el sandbox privado de Railway corresponden al pendiente C02. La validación local del PDF no acredita el cierre de ese punto. P154, Turnstile y los demás pendientes del plan permanecen fuera de este cambio.

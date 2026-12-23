@@ -368,6 +368,10 @@ jobs:
       - name: Reject high and critical dependency advisories
         run: npm audit --audit-level=high
 
+      - name: Reject high and critical PDF worker dependency advisories
+        working-directory: services/pdf-renderer
+        run: npm audit --audit-level=high --ignore-scripts --registry=https://registry.npmjs.org/
+
   source-secrets:
     runs-on: ubuntu-24.04
     timeout-minutes: 5

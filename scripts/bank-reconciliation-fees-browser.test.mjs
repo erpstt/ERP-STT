@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {bankBrowserFixture} from './lib/bank-browser-fixture.mjs';
+import {bankBrowserFixture,mockReportCatalog} from './lib/bank-browser-fixture.mjs';
 test('comisiones del extracto mantienen selección confirmación y registro aislados',{timeout:60000},async t=>{
 const {page,baseURL:BASE_URL,cleanup}=await bankBrowserFixture(t);
 await page.addInitScript(()=>localStorage.setItem('nexo_token','bank-fee-browser-test'));
@@ -31,7 +31,7 @@ await page.route('**/api/reports/accounting/bank-reconciliation/bank-fees',async
 });
 
 try{
-  await page.goto(`${BASE_URL}/`);
+  await mockReportCatalog(page,BASE_URL,'bank-reconciliation');await page.goto(`${BASE_URL}/`);
   await page.setContent(`<iframe id="app" src="${BASE_URL}/accounting-reports.html" style="width:1500px;height:950px"></iframe>`);
   const app=page.frameLocator('#app');
   await app.getByText('Bancos y Conciliación',{exact:true}).click();

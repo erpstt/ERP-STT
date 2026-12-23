@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {readFile} from 'node:fs/promises';
 import {expect} from '@playwright/test';
-import {bankBrowserFixture} from './lib/bank-browser-fixture.mjs';
+import {bankBrowserFixture,mockReportCatalog} from './lib/bank-browser-fixture.mjs';
 import {generateReconciliationOptionsBundleFixtures} from './fixtures/setup-bank-reconciliation-options-bundle.mjs';
 
 // Bank metadata is returned unchanged from real PGlite RPCs. No browser fixture
@@ -29,7 +29,7 @@ async function fixture(t,{width=1536,phase='before'}={}){
   if(url.pathname===previewPath)return route.fulfill({json:{result:fixtures.preview}});
   unexpected.push(request.method()+' '+url.pathname);return route.fulfill({status:501,json:{error:{message:'Unmocked API blocked'}}});
  });
- await page.goto(baseURL);await page.setContent('<!doctype html><html><head><style>html,body{margin:0;width:100%;height:100%}iframe{display:block;width:100%;height:100vh;border:0}</style></head><body><iframe src="'+baseURL+'/accounting-reports.html?reporte=bank-reconciliation"></iframe></body></html>');
+ await mockReportCatalog(page,baseURL,'bank-reconciliation');await page.goto(baseURL);await page.setContent('<!doctype html><html><head><style>html,body{margin:0;width:100%;height:100%}iframe{display:block;width:100%;height:100vh;border:0}</style></head><body><iframe src="'+baseURL+'/accounting-reports.html?reporte=bank-reconciliation"></iframe></body></html>');
  const frame=await(await page.locator('iframe').elementHandle()).contentFrame();await expect(frame.locator('#bankView')).toBeVisible();await frame.locator('#bankAccount').selectOption(String(selected.bankAccountId));await frame.locator('#bankCutoff').fill(selected.cutoff);await frame.locator('#bankCutoff').dispatchEvent('change');await settled(frame);await frame.locator('#bankView').selectOption('HISTORY');await settled(frame);await expect(frame.locator('#tbody')).toContainText(selected.cutoff);
  assert.equal(await frame.locator('html').evaluate(node=>node.classList.contains('inside-erp-workspace')),true);assert.equal(await frame.evaluate(()=>[...document.styleSheets].some(sheet=>sheet.href?.includes('/gentia-theme.css')&&sheet.cssRules.length)),true);
  t.after(()=>{assert.deepEqual(errors,[]);assert.deepEqual(unexpected,[]);assert.equal(calls.filter(call=>call.path===writePath).length,0);});return{frame,calls,state};

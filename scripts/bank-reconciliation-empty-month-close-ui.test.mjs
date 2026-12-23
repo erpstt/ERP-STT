@@ -3,7 +3,7 @@ import {test} from 'node:test';
 import {readFile,mkdir} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {expect} from '@playwright/test';
-import {bankBrowserFixture} from './lib/bank-browser-fixture.mjs';
+import {bankBrowserFixture,mockReportCatalog} from './lib/bank-browser-fixture.mjs';
 
 // Real production modules/theme in the workspace iframe; synthetic APIs only.
 const server=await readFile('src/server.ts','utf8'),branding=server.match(/const guard=`([\s\S]*?)`;\s+const gentiaAssets='([^']*)';/),renewal=server.match(/const html=content\.toString\('utf8'\),renewal='([^']+)';/);assert.ok(branding&&renewal);
@@ -30,7 +30,7 @@ async function fixture(t,{width=1536,marker=1,legacy=false,noContext=false,conte
   if(url.pathname==='/api/reports/accounting/bank-reconciliation/close'){if(state.postError)return route.fulfill({status:422,json:{error:{message:'El período requiere una fuente anterior válida para su saldo.'}}});state.closed.add(call.body.p_cutoff);return route.fulfill({json:{result:41}});}
   unexpected.push(call.method+' '+call.path);return route.fulfill({status:501,json:{error:{message:'Unmocked API blocked'}}});
  });
- await page.goto(baseURL);await page.setContent('<!doctype html><html><head><style>html,body{margin:0;width:100%;height:100%}iframe{display:block;width:100%;height:100vh;border:0}</style></head><body><iframe src="'+baseURL+'/accounting-reports.html?reporte=bank-reconciliation"></iframe></body></html>');
+ await mockReportCatalog(page,baseURL,'bank-reconciliation','general-ledger');await page.goto(baseURL);await page.setContent('<!doctype html><html><head><style>html,body{margin:0;width:100%;height:100%}iframe{display:block;width:100%;height:100vh;border:0}</style></head><body><iframe src="'+baseURL+'/accounting-reports.html?reporte=bank-reconciliation"></iframe></body></html>');
  const frame=await(await page.locator('iframe').elementHandle()).contentFrame();await expect(frame.locator('#bankView')).toBeVisible();await frame.locator('#bankView').selectOption('WORKSPACE');await frame.locator('#bankCutoff').fill(cutoff);await frame.locator('#bankCutoff').dispatchEvent('change');await settled(frame);
  assert.equal(await frame.locator('html').evaluate(node=>node.classList.contains('inside-erp-workspace')),true);assert.equal(await frame.evaluate(()=>[...document.styleSheets].some(sheet=>sheet.href?.includes('/gentia-theme.css')&&sheet.cssRules.length)),true);
  t.after(()=>{assert.deepEqual(errors,[]);assert.deepEqual(unexpected,[]);assert.deepEqual(alerts,[]);});return{page,frame,calls,state,cleanup};

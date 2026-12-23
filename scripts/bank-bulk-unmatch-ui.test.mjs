@@ -3,7 +3,7 @@ import {test} from 'node:test';
 import {readFile,mkdir} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {expect} from '@playwright/test';
-import {bankBrowserFixture} from './lib/bank-browser-fixture.mjs';
+import {bankBrowserFixture,mockReportCatalog} from './lib/bank-browser-fixture.mjs';
 
 const server=await readFile('src/server.ts','utf8'),branding=server.match(/const guard=`([\s\S]*?)`;\s+const gentiaAssets='([^']*)';/),renewal=server.match(/const html=content\.toString\('utf8'\),renewal='([^']+)';/);
 assert.ok(branding&&renewal);const served=html=>html.replace('</head>',branding[2]+'</head>').replace('<head>','<head>'+renewal[1]+branding[1]);
@@ -39,7 +39,7 @@ async function fixture(t,{width=1536,count=5,capability=true,closed=false,blocke
   }
   unexpected.push(request.method()+' '+url.pathname);await route.fulfill({status:501,json:{error:{message:'Unexpected API blocked'}}});
  });
- await page.goto(baseURL);await page.setContent('<!doctype html><html><head><style>html,body{margin:0;width:100%;height:100%}iframe{display:block;width:100%;height:100vh;border:0}</style></head><body><iframe src="'+baseURL+'/accounting-reports.html"></iframe></body></html>');const frame=await(await page.locator('iframe').elementHandle()).contentFrame();await frame.getByText('Bancos y Conciliación',{exact:true}).click();await frame.locator('#bankCutoff').fill(cutoff);await frame.locator('#bankCutoff').dispatchEvent('change');await frame.locator('#bankView').selectOption('RECONCILED');await frame.waitForFunction(()=>!document.getElementById('workspace').classList.contains('loading'));await expect(frame.locator('#bankReconciledTab')).toHaveAttribute('aria-selected','true');
+ await mockReportCatalog(page,baseURL,'bank-reconciliation');await page.goto(baseURL);await page.setContent('<!doctype html><html><head><style>html,body{margin:0;width:100%;height:100%}iframe{display:block;width:100%;height:100vh;border:0}</style></head><body><iframe src="'+baseURL+'/accounting-reports.html"></iframe></body></html>');const frame=await(await page.locator('iframe').elementHandle()).contentFrame();await frame.getByText('Bancos y Conciliación',{exact:true}).click();await frame.locator('#bankCutoff').fill(cutoff);await frame.locator('#bankCutoff').dispatchEvent('change');await frame.locator('#bankView').selectOption('RECONCILED');await frame.waitForFunction(()=>!document.getElementById('workspace').classList.contains('loading'));await expect(frame.locator('#bankReconciledTab')).toHaveAttribute('aria-selected','true');
  assert.equal(await frame.locator('html').evaluate(element=>element.classList.contains('inside-erp-workspace')),true);assert.equal(await frame.evaluate(()=>[...document.styleSheets].some(sheet=>sheet.href?.includes('/gentia-theme.css')&&sheet.cssRules.length)),true);
  t.after(()=>{previewGate?.resolve();optionsGate?.resolve();postGate?.resolve();assert.deepEqual(errors,[]);assert.deepEqual(unexpected,[]);assert.ok(calls.every(call=>call.path.endsWith('/options')&&call.method==='GET'||call.method==='POST'&&['bank-reconciliation','unmatch-all-preview','unmatch-all'].some(action=>call.path.endsWith('/'+action))));});return{page,frame,calls,state,cleanup};
 }

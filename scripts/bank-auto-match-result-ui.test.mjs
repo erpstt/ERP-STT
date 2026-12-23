@@ -3,7 +3,7 @@ import {test} from 'node:test';
 import {readFile,mkdir} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {expect} from '@playwright/test';
-import {bankBrowserFixture} from './lib/bank-browser-fixture.mjs';
+import {bankBrowserFixture,mockReportCatalog} from './lib/bank-browser-fixture.mjs';
 
 // Real UI/theme in a same-origin workspace iframe. All APIs are synthetic.
 const source=await readFile('src/server.ts','utf8'),branding=source.match(/const guard=`([\s\S]*?)`;\s+const gentiaAssets='([^']*)';/),renewal=source.match(/const html=content\.toString\('utf8'\),renewal='([^']+)';/);
@@ -34,6 +34,7 @@ async function fixture(t,{width=1536,result=1,gate=null,error=null,emptyAfter=fa
   }
   unexpected.push(url.pathname);await route.fulfill({status:501,json:{error:{message:'Unmocked API blocked'}}});
  });
+ await mockReportCatalog(page,baseURL,'bank-reconciliation');
  await page.goto(baseURL);await page.setContent('<!doctype html><html><head><style>html,body{margin:0;width:100%;height:100%}iframe{display:block;width:100%;height:100vh;border:0}</style></head><body><iframe src="'+baseURL+'/accounting-reports.html"></iframe></body></html>');
  const frame=await(await page.locator('iframe').elementHandle()).contentFrame();await frame.getByText('Bancos y Conciliación',{exact:true}).click();await frame.locator('#bankView').selectOption('WORKSPACE');await frame.locator('#bankCutoff').fill('2026-11-07');await frame.locator('#bankCutoff').dispatchEvent('change');await expect(frame.locator('#autoMatch')).toBeEnabled();await frame.waitForFunction(()=>!document.getElementById('workspace').classList.contains('loading'));
  assert.equal(await frame.locator('html').evaluate(element=>element.classList.contains('inside-erp-workspace')),true);assert.equal(await frame.evaluate(()=>[...document.styleSheets].some(sheet=>sheet.href?.includes('/gentia-theme.css')&&sheet.cssRules.length)),true);

@@ -3,12 +3,12 @@ import {test} from 'node:test';
 import {readFile,mkdir} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {expect} from '@playwright/test';
-import {bankBrowserFixture} from './lib/bank-browser-fixture.mjs';
+import {bankBrowserFixture,mockReportCatalog} from './lib/bank-browser-fixture.mjs';
 
 const server=await readFile('src/server.ts','utf8'),branding=server.match(/const guard=`([\s\S]*?)`;\s+const gentiaAssets='([^']*)';/),renewal=server.match(/const html=content\.toString\('utf8'\),renewal='([^']+)';/);
 assert.ok(branding&&renewal);
 const served=html=>html.replace('</head>',branding[2]+'</head>').replace('<head>','<head>'+renewal[1]+branding[1]);
-const cutoff='2026-10-31',ownerCutoff='2026-11-03';
+const cutoff='2026-11-03',ownerCutoff='2026-11-03';
 const options={subsidiaries:[{id:1,name:'Empresa sintética',currencyId:1}],currencies:[{id:1,code:'USD',symbol:'US$'}],books:[],periods:[],departments:[],locations:[],classes:[],costCenters:[],accounts:[],thirdParties:[],accountGroups:[],journalOptions:{canReverse:false,modules:[]},pendingInvoiceOptions:{customers:[]},bankOptions:{accounts:[7,8].map(id=>({id,number:`000-SYN-${id}`,name:`Banco sintético - 000-SYN-${id}`,bankId:2,bankName:'Banco sintético',subsidiaryId:1,currencyId:1,currencyCode:'USD',currencySymbol:'US$'})),reconciliations:[]}};
 const metadata=(id,date=ownerCutoff)=>({match_id:id,reconciliation_id:31+id,reconciliation_cutoff:date,can_unmatch:true});
 const erp=(id,match,amount)=>({id,date:'2026-10-20',value_date:'2026-10-20',reference:`ERP-SYN-${id}`,note:'Movimiento ERP sintético',deposits:amount,withdrawals:0,reconciliation_status:'CONCILIADO',...metadata(match)});
@@ -36,7 +36,7 @@ async function fixture(t,{width=1536,postError=null,refreshError=false,staleRepo
   }
   unexpected.push(request.method()+' '+url.pathname);await route.fulfill({status:501,json:{error:{message:'Unexpected API blocked'}}});
  });
- await page.goto(baseURL);await page.setContent('<!doctype html><html><head><style>html,body{margin:0;width:100%;height:100%}iframe{display:block;width:100%;height:100vh;border:0}</style></head><body><iframe src="'+baseURL+'/accounting-reports.html"></iframe></body></html>');
+ await mockReportCatalog(page,baseURL,'bank-reconciliation');await page.goto(baseURL);await page.setContent('<!doctype html><html><head><style>html,body{margin:0;width:100%;height:100%}iframe{display:block;width:100%;height:100vh;border:0}</style></head><body><iframe src="'+baseURL+'/accounting-reports.html"></iframe></body></html>');
  const frame=await(await page.locator('iframe').elementHandle()).contentFrame();await frame.getByText('Bancos y Conciliación',{exact:true}).click();await frame.locator('#bankCutoff').fill(cutoff);await frame.locator('#bankCutoff').dispatchEvent('change');await frame.locator('#bankView').selectOption('RECONCILED');await frame.waitForFunction(()=>!document.getElementById('workspace').classList.contains('loading'));await expect(frame.locator('#bankReconciledTab')).toHaveAttribute('aria-selected','true');
  assert.equal(await frame.locator('html').evaluate(element=>element.classList.contains('inside-erp-workspace')),true);assert.equal(await frame.evaluate(()=>[...document.styleSheets].some(sheet=>sheet.href?.includes('/gentia-theme.css')&&sheet.cssRules.length)),true);
  t.after(()=>{postGate?.resolve();optionsGate?.resolve();assert.deepEqual(errors,[]);assert.deepEqual(unexpected,[]);assert.ok(calls.every(call=>call.path.endsWith('/options')&&call.method==='GET'||call.path.endsWith('/bank-reconciliation')&&call.method==='POST'||call.path.endsWith('/unmatch')&&call.method==='POST'));});
@@ -79,4 +79,12 @@ test('contexto cambiado antes de confirmar o durante refresco no envía otro POS
 
 test('lector, cierre y metadata incompleta no ofrecen deshacer; HISTORY/CLOSED quedan sin esa acción',{timeout:60000},async t=>{
  for(const config of[{permission:false},{closed:true},{badMetadata:{match_id:null}},{badMetadata:{reconciliation_cutoff:'2026-02-30'}}]){const{frame,calls,cleanup}=await fixture(t,config);await expect(frame.locator('[data-bank-unmatch]')).toHaveCount(0);await frame.locator('#bankView').selectOption('CLOSED');await frame.waitForFunction(()=>!document.getElementById('workspace').classList.contains('loading'));await expect(frame.locator('[data-bank-unmatch]')).toHaveCount(0);await frame.locator('#bankView').selectOption('HISTORY');await frame.waitForFunction(()=>!document.getElementById('workspace').classList.contains('loading'));await expect(frame.locator('[data-bank-unmatch]')).toHaveCount(0);assert.equal(mutations(calls).length,0);await cleanup();}
+});
+
+test('la vista conciliada limita los punteos a su fecha propietaria sin escribir al cambiar el corte', {timeout:30000},async t=>{
+ const{frame,calls}=await fixture(t);await expect(frame.locator('[data-bank-unmatch]')).toHaveCount(4);
+ await frame.locator('#bankCutoff').fill('2026-10-31');await frame.locator('#bankCutoff').dispatchEvent('change');await frame.waitForFunction(()=>!document.getElementById('workspace').classList.contains('loading'));
+ await expect(frame.locator('[data-bank-unmatch]')).toHaveCount(0);assert.equal(mutations(calls).length,0);
+ await frame.locator('#bankCutoff').fill(ownerCutoff);await frame.locator('#bankCutoff').dispatchEvent('change');await frame.waitForFunction(()=>!document.getElementById('workspace').classList.contains('loading'));
+ await expect(frame.locator('[data-bank-unmatch]')).toHaveCount(4);assert.equal(mutations(calls).length,0);
 });

@@ -6,6 +6,7 @@ import {extname,resolve,sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {test} from 'node:test';
 import {chromium,expect} from '@playwright/test';
+import {mockReportCatalog} from './lib/bank-browser-fixture.mjs';
 
 const publicRoot=resolve(fileURLToPath(new URL('../public/',import.meta.url)));
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8'};
@@ -24,8 +25,8 @@ test.before(async()=>{
 });
 test.after(async()=>{await browser?.close();if(server){server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}});
 
-const erp=(id,status,note,amount=-25)=>({id,date:'2026-10-03',value_date:'2026-10-03',reconciliation_status:status,transaction_type:'PAG',reference:`ERP-${id}`,beneficiary:'Proveedor',description:note,note,deposits:Math.max(0,amount),withdrawals:Math.max(0,-amount),running_balance:1000});
-const bank=(id,status,description,amount=-25)=>({statement_line_id:id,bank_date:'2026-10-03',reconciliation_status:status,reference:`BANK-${id}`,description,amount});
+const erp=(id,status,note,amount=-25)=>({id,date:'2026-10-03',value_date:'2026-10-03',reconciliation_status:status,reconciliation_cutoff:status==='CONCILIADO'?'2026-10-31':null,transaction_type:'PAG',reference:`ERP-${id}`,beneficiary:'Proveedor',description:note,note,deposits:Math.max(0,amount),withdrawals:Math.max(0,-amount),running_balance:1000});
+const bank=(id,status,description,amount=-25)=>({statement_line_id:id,bank_date:'2026-10-03',reconciliation_status:status,reconciliation_cutoff:status==='CONCILIADO'?'2026-10-31':null,reference:`BANK-${id}`,description,amount});
 const defaultRows=()=>[erp(10,'CONCILIADO','ERP conciliado anterior'),erp(11,'PENDIENTE_EN_TRANSITO','ERP pendiente para conciliar'),erp(12,'CONCILIADO','ERP conciliado posterior')];
 const defaultStatement=()=>[bank(19,'CONCILIADO','Banco conciliado anterior'),bank(20,'PENDIENTE','Comisión pendiente correcta'),bank(21,'CONCILIADO','Banco conciliado posterior'),bank(22,'PENDIENTE','Depósito pendiente',100)];
 
@@ -43,21 +44,22 @@ async function fixture({rows=defaultRows(),statement=defaultStatement()}={}){
   const pageNumber=Number(filters.page)||1,pageSize=Number(filters.pageSize)||50,start=(pageNumber-1)*pageSize;
   return route.fulfill({json:{rows:state.rows.slice(start,start+pageSize),statementLines:state.statement,summary:{bookBalance:1000,statementBalance:1000,transitPayments:0,transitDeposits:0},reconciliation:{status:'ABIERTA'},total:state.rows.length,page:pageNumber,pageSize}});
  });
- const complete=(erpId=11,statementId=20)=>{
+ const complete=(erpId=11,statementId=20,cutoff='2026-10-31')=>{
   const erpRow=state.rows.find(row=>row.id===erpId),statementRow=state.statement.find(row=>row.statement_line_id===statementId);
-  if(erpRow)erpRow.reconciliation_status='CONCILIADO';if(statementRow)statementRow.reconciliation_status='CONCILIADO';
+  if(erpRow){erpRow.reconciliation_status='CONCILIADO';erpRow.reconciliation_cutoff=cutoff;}if(statementRow){statementRow.reconciliation_status='CONCILIADO';statementRow.reconciliation_cutoff=cutoff;}
  };
  await page.route('**/api/reports/accounting/bank-reconciliation/match',route=>{
-  const payload=route.request().postDataJSON();state.manual.push(payload);complete(payload.p_bank_tran_id,payload.p_statement_line_id);return route.fulfill({json:{result:1}});
+  const payload=route.request().postDataJSON();state.manual.push(payload);complete(payload.p_bank_tran_id,payload.p_statement_line_id,payload.p_cutoff);return route.fulfill({json:{result:1}});
  });
  await page.route('**/api/reports/accounting/bank-reconciliation/auto',route=>{
-  state.automatic.push(route.request().postDataJSON());complete();return route.fulfill({json:{result:1}});
+  const payload=route.request().postDataJSON();state.automatic.push(payload);complete(11,20,payload.p_cutoff);return route.fulfill({json:{result:1}});
  });
  await page.route('**/api/reports/accounting/bank-reconciliation/bank-fees',route=>{
   const payload=route.request().postDataJSON();state.fees.push(payload);
-  for(const id of payload.p_statement_line_ids){const line=state.statement.find(row=>row.statement_line_id===id);if(line){line.reconciliation_status='CONCILIADO';state.rows.push(erp(1000+id,'CONCILIADO',`ERP comisión registrada ${id}`,line.amount));}}
+  for(const id of payload.p_statement_line_ids){const line=state.statement.find(row=>row.statement_line_id===id);if(line){line.reconciliation_status='CONCILIADO';line.reconciliation_cutoff=payload.p_cutoff;state.rows.push({...erp(1000+id,'CONCILIADO',`ERP comisión registrada ${id}`,line.amount),reconciliation_cutoff:payload.p_cutoff});}}
   return route.fulfill({status:201,json:{result:{createdCount:payload.p_statement_line_ids.length,totalAmount:25,matchedStatementLineIds:payload.p_statement_line_ids}}});
  });
+ await mockReportCatalog(page,base,'bank-reconciliation');
  await page.goto(base+'/accounting-reports.html');await page.getByText('Bancos y Conciliación',{exact:true}).click();
  await page.locator('#bankCutoff').fill('2026-10-31');await page.locator('#bankCutoff').press('Tab');
  await page.locator('#bankView').selectOption('WORKSPACE');

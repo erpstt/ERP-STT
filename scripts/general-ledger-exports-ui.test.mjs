@@ -4,7 +4,7 @@ import {readFile,mkdir} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {expect} from '@playwright/test';
 import ExcelJS from 'exceljs';
-import {bankBrowserFixture} from './lib/bank-browser-fixture.mjs';
+import {bankBrowserFixture,mockReportCatalog} from './lib/bank-browser-fixture.mjs';
 import {renderGeneralLedgerExport} from '../dist/modules/reports/general-ledger-export-renderer.js';
 
 const server=await readFile('src/server.ts','utf8'),branding=server.match(/const guard=`([\s\S]*?)`;\s+const gentiaAssets='([^']*)';/),renewal=server.match(/const html=content\.toString\('utf8'\),renewal='([^']+)';/);
@@ -25,7 +25,7 @@ const prepared=new Map();
 async function output(format,view,total=521){const key=format+'/'+view+'/'+total;if(!prepared.has(key))prepared.set(key,format==='pdf'?{buffer:pdfFixture(),mimeType:'application/pdf'}:await renderGeneralLedgerExport(total===0?snapshot(0):fresh,format,view));return prepared.get(key);}
 
 async function fixture(t,{width=1536}={}){
- const{page,baseURL}=await bankBrowserFixture(t,{viewport:{width,height:1000},timeout:10000}),calls=[],errors=[],unexpected=[],downloads=[],controls={gate:null,failure:null,filename:null};
+ const{page,baseURL}=await bankBrowserFixture(t,{viewport:{width,height:1000},timeout:10000}),calls=[],errors=[],unexpected=[],downloads=[],controls={gate:null,failure:null,filename:null,pdfRequests:[],documentGate:null};
  page.on('pageerror',error=>errors.push(error.message));page.on('download',download=>downloads.push(download));
  await page.addInitScript(()=>{localStorage.setItem('nexo_token','synthetic-ledger-export-token');localStorage.setItem('nexo_device_token','synthetic-ledger-export-device');localStorage.setItem('nexo_company','1');localStorage.setItem('nexo_role','2');});
  await page.route('**/*',async route=>{
@@ -38,6 +38,13 @@ async function fixture(t,{width=1536}={}){
    const size=Number(body.pageSize),start=(Number(body.page)-1)*size;return route.fulfill({json:{rows:initial.rows.slice(start,start+size),total:520,summary:initial.summary,page:body.page,pageSize:body.pageSize}});
   }
   if(url.pathname==='/api/reports/accounting/trial-balance')return route.fulfill({json:{rows:[],total:0,summary:{}}});
+  if(url.pathname==='/api/documents/export-pdf'){
+   assert.equal(request.method(),'POST');assert.equal(url.search,'');assert.equal(body.scope,'accounting');assert.equal(body.reportKey,'trial-balance');
+   assert.equal(body.company,'Empresa sintética');assert.match(body.currency,/JMD/);assert.match(body.period,/01 de octubre de 2026/);assert.match(body.period,/31 de octubre de 2026/);
+   assert.ok(body.blocks.some(block=>block.kind==='table'));assert.ok(JSON.stringify(body.blocks).includes('Saldos y movimientos cuadrados al centavo'));assert.ok(JSON.stringify(body.blocks).includes('No hay cuentas para los filtros seleccionados.'));
+   assert.deepEqual(Object.keys(body).sort(),['scope','reportKey','title','company','period','currency','blocks'].sort());controls.pdfRequests.push(body);if(controls.documentGate)await controls.documentGate.promise;
+   return route.fulfill({json:{base64:pdfFixture().toString('base64'),fileName:'trial-balance-synthetic.pdf'}});
+  }
   if(url.pathname==='/api/reports/accounting/general-ledger/export'){
    const gate=controls.gate;if(gate)await gate.promise;
    if(controls.failure==='server')return route.fulfill({status:503,json:{error:{message:'No fue posible preparar la descarga sintética.'}}});
@@ -47,7 +54,7 @@ async function fixture(t,{width=1536}={}){
   }
   unexpected.push(url.pathname);return route.fulfill({status:501,json:{error:{message:'Unexpected synthetic API'}}});
  });
- await page.goto(baseURL);await page.setContent('<!doctype html><html><head><style>html,body{margin:0;width:100%;height:100%}iframe{display:block;border:0;width:100%;height:100vh}</style></head><body><iframe src="'+baseURL+'/accounting-reports.html?reporte=general-ledger&dateFrom=2026-10-01&dateTo=2026-10-31&bookId=5"></iframe></body></html>');
+ await mockReportCatalog(page,baseURL,'general-ledger','trial-balance');await page.goto(baseURL);await page.setContent('<!doctype html><html><head><style>html,body{margin:0;width:100%;height:100%}iframe{display:block;border:0;width:100%;height:100vh}</style></head><body><iframe src="'+baseURL+'/accounting-reports.html?reporte=general-ledger&dateFrom=2026-10-01&dateTo=2026-10-31&bookId=5"></iframe></body></html>');
  const frame=await(await page.locator('iframe').elementHandle()).contentFrame();await expect(frame.locator('#reportTitle')).toHaveText('Libro Mayor');await expect(frame.locator('#excel')).toBeEnabled();await frame.waitForFunction(()=>!document.getElementById('workspace').classList.contains('loading'));
  await frame.evaluate(()=>{window.syntheticPrints=0;window.syntheticOpens=0;window.print=()=>window.syntheticPrints++;window.open=()=>{window.syntheticOpens++;return null;};window.syntheticUrls={created:0,revoked:0};const create=URL.createObjectURL.bind(URL),revoke=URL.revokeObjectURL.bind(URL);URL.createObjectURL=value=>{window.syntheticUrls.created++;return create(value);};URL.revokeObjectURL=value=>{window.syntheticUrls.revoked++;return revoke(value);};});
  assert.equal(await frame.locator('html').evaluate(element=>element.classList.contains('inside-erp-workspace')),true);assert.equal(await frame.evaluate(()=>[...document.styleSheets].some(sheet=>sheet.href?.includes('/gentia-theme.css')&&sheet.cssRules.length)),true);
@@ -88,7 +95,13 @@ test('errores, MIME incorrecto, adjunto incompleto y cuerpo vacío no descargan;
  controls.zeroRows=true;controls.filename=null;const emptyReport=page.waitForEvent('download');await frame.locator('#csv').click();const emptyFile=await emptyReport;assert.ok((await readFile(await emptyFile.path())).length>0);await expect(frame.locator('#ledgerExportStatus')).toContainText('0 movimientos');assert.equal(downloads.length,2);
 });
 
-test('salir del Mayor cancela su descarga y conserva el PDF por impresión de otros informes',{timeout:30000},async t=>{
- const{frame,calls,controls,downloads}=await fixture(t),gate=deferred();controls.gate=gate;await frame.locator('#pdf').click();await expect.poll(()=>exportsOf(calls).length).toBe(1);await frame.locator('#catalog').click();await frame.locator('[data-i18n="reports.catalog.trial-balance.title"]').click();await expect(frame.locator('#reportTitle')).toHaveText(/Balance de comprobación/i);await frame.waitForFunction(()=>!document.getElementById('workspace').classList.contains('loading'));gate.resolve();await frame.locator('#pdf').click();await expect.poll(()=>frame.evaluate(()=>window.syntheticPrints)).toBe(1);assert.equal(downloads.length,0);assert.equal(exportsOf(calls).length,1);await expect(frame.locator('#ledgerExportStatus')).toBeHidden();
- await frame.locator('#catalog').click();await frame.locator('[data-i18n="reports.catalog.general-ledger.title"]').click();await expect(frame.locator('#csv')).toBeEnabled();const leaving=deferred();controls.gate=leaving;await frame.locator('#csv').click();await expect.poll(()=>exportsOf(calls).length).toBe(2);await frame.evaluate(()=>dispatchEvent(new PageTransitionEvent('pagehide')));leaving.resolve();await frame.evaluate(()=>dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));await expect(frame.locator('#csv')).toBeEnabled();assert.equal(downloads.length,0);
+test('salir del Mayor cancela su descarga y conserva la descarga PDF estructurada de otros informes',{timeout:30000},async t=>{
+ const{frame,calls,controls,downloads}=await fixture(t),gate=deferred();controls.gate=gate;await frame.locator('#pdf').click();await expect.poll(()=>exportsOf(calls).length).toBe(1);await frame.locator('#catalog').click();await frame.locator('#dashboard').getByText(/^Balance de comprobación$/i).click();await expect(frame.locator('#reportTitle')).toHaveText(/Balance de comprobación/i);await frame.waitForFunction(()=>!document.getElementById('workspace').classList.contains('loading'));gate.resolve();assert.equal(controls.pdfRequests.length,0);assert.equal(downloads.length,0);const pendingPdf=frame.page().waitForEvent('download');await frame.locator('#pdf').click();const pdf=await pendingPdf;assert.equal(pdf.suggestedFilename(),'trial-balance-synthetic.pdf');assert.deepEqual(await readFile(await pdf.path()),pdfFixture());await expect.poll(()=>downloads.length).toBe(1);assert.equal(await frame.evaluate(()=>window.syntheticPrints),0);assert.equal(controls.pdfRequests.length,1);assert.equal(exportsOf(calls).length,1);await expect(frame.locator('#ledgerExportStatus')).toBeHidden();
+ await frame.locator('#catalog').click();await frame.locator('#dashboard').getByText('Libro Mayor',{exact:true}).click();await expect(frame.locator('#csv')).toBeEnabled();const leaving=deferred();controls.gate=leaving;await frame.locator('#csv').click();await expect.poll(()=>exportsOf(calls).length).toBe(2);await frame.evaluate(()=>dispatchEvent(new PageTransitionEvent('pagehide')));leaving.resolve();await frame.evaluate(()=>dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));await expect(frame.locator('#csv')).toBeEnabled();assert.equal(downloads.length,1);assert.equal(controls.pdfRequests.length,1);
+});
+
+test('PDF estructurado de otro informe se descarta si cambian sus filtros antes de recibir el archivo',{timeout:30000},async t=>{
+ const{frame,controls,downloads}=await fixture(t),gate=deferred();await frame.locator('#catalog').click();await frame.locator('#dashboard').getByText(/^Balance de comprobación$/i).click();await frame.waitForFunction(()=>!document.getElementById('workspace').classList.contains('loading'));
+ assert.equal(controls.pdfRequests.length,0);controls.documentGate=gate;await frame.evaluate(()=>{window.pendingDocumentPdf=document.getElementById('pdf').onclick();});await expect.poll(()=>controls.pdfRequests.length).toBe(1);
+ await frame.locator('#to').fill('2026-10-30');gate.resolve();await frame.evaluate(()=>window.pendingDocumentPdf);assert.equal(downloads.length,0);assert.equal(await frame.evaluate(()=>window.syntheticPrints),0);
 });
