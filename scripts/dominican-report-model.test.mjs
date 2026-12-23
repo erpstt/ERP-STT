@@ -19,6 +19,14 @@ test('partial payments defer withholding until full settlement and preserve emis
  const partial=make({period:'202611'},{date:'2026-10-01',fiscal:{...fiscal,documentDate:'2026-10-01'},payments:payments.slice(0,1)});assert.equal(partial.lines.length,0);
 });
 test('old invoice without withholding is never reported again',()=>{const r=make({}, {date:'2026-10-01',fiscal:null,payments:[{id:1,date:'2026-12-01',amount:11800,nativeWithholding:0,fiscal:null,version:0}]});assert.equal(r.lines.length,0);assert.equal(r.errors.length,0);});
+test('full settlement uses original precision even when rounded payments fall a cent short',()=>{
+ const event=(id,date)=>({id,date,amount:50,nativeAmount:'0.503000',nativeWithholding:id===2?1:0,fiscal:{sourceId:'1',eventId:String(id),date,amount:50,itbisWithheld:id===2?1:0,isrWithheld:0,paymentMethod:2},version:1});
+ const r=make({}, {date:'2026-11-01',total:101,tax:14,due:101,nativeDue:'1.006000',fiscal:{...fiscal,documentDate:'2026-11-01',goods:87,itbis:14,itbisCost:0},payments:[event(1,'2026-12-01'),event(2,'2026-12-15')]});assert.equal(r.errors.length,0);assert.equal(r.lines.length,1);assert.equal(r.lines[0].retainedItbis,1);
+});
+test('rounded cents cannot make an incompletely paid original balance look settled',()=>{
+ const events=[{id:1,date:'2026-12-01',nativeAmount:'0.501000'},{id:2,date:'2026-12-15',nativeAmount:'0.502000'}].map(p=>({...p,amount:50,nativeWithholding:p.id===2?1:0,fiscal:null,version:0}));
+ const r=make({}, {date:'2026-11-01',total:100,tax:14,due:100,nativeDue:'1.004000',fiscal:{...fiscal,documentDate:'2026-11-01',goods:86,itbis:14,itbisCost:0},payments:events});assert.equal(r.lines.length,0);assert.equal(r.errors.length,0);
+});
 test('native withholding without fiscal capture blocks export at settlement',()=>{const r=make({}, {payments:[{id:1,date:'2026-12-15',amount:11800,nativeWithholding:540,fiscal:null,version:0}]});assert.ok(r.errors.some(e=>e.message.includes('pago/cobro #1')));});
 test('electronic 607 is review only and never serializes E NCF to remittance TXT',()=>{const r=make({format:'607'},{kind:'sale',fiscal:{...fiscal,format:'607',ncf:'E310000000001',saleMethods:{credit:11800}}});assert.equal(r.errors.length,0);assert.equal(r.noRemittance,true);assert.equal(r.lines.length,1);assert.throws(()=>dominicanTxt(r));});
 test('E32 consumption can retain an absent buyer identity below total threshold',()=>{const r=make({format:'607'},{kind:'sale',fiscal:{...fiscal,format:'607',identityType:0,identity:'',ncf:'E320000000001',saleMethods:{credit:11800}}});assert.equal(r.errors.length,0);assert.equal(r.lines.length,1);assert.equal(r.lines[0].fields[0],'');assert.equal(r.canExportTxt,false);});

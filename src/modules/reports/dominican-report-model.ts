@@ -1,7 +1,7 @@
 import {validateDominicanFiscal,validateDominicanSettlement,type DominicanFiscalRecord as Fiscal,type DominicanFiscalSettlement as Settlement} from './dominican-fiscal.js';
 export type Format='606'|'607';
-export type Payment={id:number;date:string;amount:number;nativeWithholding:number;fiscal:Settlement|null;version:number};
-export type Document={kind:string;id:number;invoiceId:number|null;number:string;date:string;total:number|null;tax:number|null;due:number|null;invoiceWithholding:number;posted:boolean;reversed:boolean;currency:string;rate:number;fiscal:Fiscal|null;version:number;payments:Payment[];originalNcf?:string;originalDate?:string;originalTotal?:number|null;originalBase?:number|null};
+export type Payment={id:number;date:string;amount:number;nativeAmount?:string;nativeWithholding:number;fiscal:Settlement|null;version:number};
+export type Document={kind:string;id:number;invoiceId:number|null;number:string;date:string;total:number|null;tax:number|null;due:number|null;nativeDue?:string;invoiceWithholding:number;posted:boolean;reversed:boolean;currency:string;rate:number;fiscal:Fiscal|null;version:number;payments:Payment[];originalNcf?:string;originalDate?:string;originalTotal?:number|null;originalBase?:number|null};
 export type ReportSource={schemaVersion:1;subsidiaryId:number;company:string;rnc:string;period:string;format:Format;regime:'electronic'|'traditional'|'mixed'|null;sameRncCount:number;localCurrency:string;documents:Document[];snapshotId?:number;generatedAt?:string};
 export type Issue={kind:string;id:number;number:string;message:string;url:string};
 export type ReportLine={kind:string;id:number;number:string;ncf:string;reason:'EMISION'|'RETENCION_POSTERIOR';sign:number;fields:string[];base:number;itbis:number;retainedItbis:number;retainedIsr:number;total:number};
@@ -10,6 +10,7 @@ export const headers607=['RNC/Cédula/Pasaporte','Tipo Identificación','NCF','N
 export const cents=(value:number)=>{if(!Number.isSafeInteger(value)||value<0)throw Error('Importe fiscal fuera de rango.');return `${Math.floor(value/100)}.${String(value%100).padStart(2,'0')}`;};
 const date=(value:string)=>value.replaceAll('-','');
 const periodOf=(value:string)=>value.slice(0,7).replace('-','');
+function originalUnits(value:string){if(!/^\d+(?:\.\d{1,6})?$/.test(value))throw Error('El importe original no permite determinar la liquidación del comprobante.');const [whole,fraction='']=value.split('.');return BigInt(whole)*1000000n+BigInt(fraction.padEnd(6,'0'));}
 const paymentKeys=['cash','bank','card','credit','voucher','barter','other'] as const;
 export function fiscalDocumentUrl(kind:string,id:number){const purchase=kind.startsWith('purchase'),note=kind.endsWith('credit')||kind.endsWith('debit');return note?`/${purchase?'supplier':'sales'}-note-view.html?kind=${kind.endsWith('credit')?'CREDIT':'DEBIT'}&id=${id}`:`/${purchase?'supplier':'sales'}-invoice-view.html?id=${id}`;}
 export function buildDominicanReport(source:ReportSource){
@@ -29,8 +30,11 @@ export function buildDominicanReport(source:ReportSource){
   if(current){if(doc.total===null||!Number.isSafeInteger(doc.total))accountingUnknown++;else accountingTotal+=(doc.kind.endsWith('credit')?-1:1)*doc.total;}
   const payments=[...doc.payments].sort((a,b)=>a.date.localeCompare(b.date)||a.id-b.id);
   const paidBefore=payments.filter(p=>periodOf(p.date)<source.period).reduce((sum,p)=>sum+p.amount,0),paid=payments.reduce((sum,p)=>sum+p.amount,0);
-  const fullyPaid=doc.due!==null&&paid>=doc.due&&doc.due>0;
-  const closing=fullyPaid&&paidBefore<(doc.due??0)&&payments.length?payments.at(-1):undefined;
+  let fullyPaid=doc.due!==null&&paid>=doc.due&&doc.due>0,wasPending=paidBefore<(doc.due??0);
+  // Six-decimal original amounts determine settlement; DOP cents are only
+  // the fiscal presentation. Older stored snapshots keep their prior basis.
+  if(doc.nativeDue!==undefined&&payments.every(p=>p.nativeAmount!==undefined)){const due=originalUnits(doc.nativeDue),paidOriginal=payments.reduce((sum,p)=>sum+originalUnits(p.nativeAmount!),0n),beforeOriginal=payments.filter(p=>periodOf(p.date)<source.period).reduce((sum,p)=>sum+originalUnits(p.nativeAmount!),0n);fullyPaid=due>0n&&paidOriginal>=due;wasPending=beforeOriginal<due;}
+  const closing=fullyPaid&&wasPending&&payments.length?payments.at(-1):undefined;
   const closingThisMonth=closing&&periodOf(closing.date)===source.period;
   if(!current&&!closingThisMonth)continue;
   if(!current&&!payments.some(p=>p.nativeWithholding>0||(p.fiscal?.itbisWithheld||0)+(p.fiscal?.isrWithheld||0)>0))continue;
