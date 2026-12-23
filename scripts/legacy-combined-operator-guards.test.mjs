@@ -7,7 +7,7 @@ import {fileURLToPath} from 'node:url';
 import {assertIsolatedTestArgs} from './lib/migration-preview.mjs';
 
 assertIsolatedTestArgs();
-const operators=[['fx-revaluation-db.mjs','20260909090000_fx_revaluation.sql'],['pending-invoice-reversal-tests.mjs','20260914090000_pending_invoice_reversals.sql'],['subsidiary-approvers.mjs','20260908140000_subsidiary_approvers.sql']];
+const operators=[['fx-revaluation-db.mjs','20260909090000_fx_revaluation.sql'],['pending-invoice-reversal-tests.mjs','20260914090000_pending_invoice_reversals.sql'],['subsidiary-approvers.mjs','20260908140000_subsidiary_approvers.sql'],['actor-audit-tests.mjs','20260913090000_actor_audit_engine.sql']];
 const canary='P176-SYNTHETIC-COMBINED-OPERATOR';
 function environment(){
   const os=Object.fromEntries(Object.entries(process.env).filter(([key])=>/^(PATH|SystemRoot|WINDIR|COMSPEC|PATHEXT|TEMP|TMP)$/i.test(key)));
@@ -21,7 +21,7 @@ function run(file,args=[]){
 }
 function noEffects(value){assert.equal(value.loadsEnvironment,false);assert.equal(value.opensConnections,false);assert.equal(value.appliesSql,false);assert.equal(value.executionSupported,false);}
 
-test('three combined installers return only fixed raw migration manifests from a foreign CWD',async()=>{
+test('four combined installers return only fixed raw migration manifests from a foreign CWD',async()=>{
   for(const[file,migration]of operators){
     const bytes=await readFile(new URL('../supabase/migrations/'+migration,import.meta.url));
     for(const args of [[],['--dry-run']]){
