@@ -364,7 +364,8 @@ jobs:
             scripts/global-financial-master-sql.test.mjs \
             scripts/global-financial-master-api.test.mjs \
             scripts/global-financial-master-ui.test.mjs \
-            scripts/audit-raw-ui-security.test.mjs
+            scripts/audit-raw-ui-security.test.mjs \
+            scripts/tax-schedule-rpc-sql-security.test.mjs
 
       - name: Reject high and critical dependency advisories
         run: npm audit --audit-level=high
