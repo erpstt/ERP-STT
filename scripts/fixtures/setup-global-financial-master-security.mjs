@@ -2,7 +2,7 @@ import {readFile} from 'node:fs/promises';
 import {setupSessionBoundarySecurity,hash,authId,authSession} from './setup-session-boundary-security.mjs';
 import {functionsIn} from './setup-audit-raw-security.mjs';
 
-export const migration='20261104050827_secure_global_financial_master_access.sql';
+export const migration='20261223032536_secure_global_financial_master_access.sql';
 export {hash,authId,authSession};
 export const financialMasterResources=[
  {table:'account_group',key:'accounting:account-groups',id:'group_id'},
