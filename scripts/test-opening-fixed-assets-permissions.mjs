@@ -1,54 +1,86 @@
-import assert from'node:assert/strict';
-import{readFile}from'node:fs/promises';
-import pg from'pg';
-
-process.loadEnvFile?.('.env');
-const ref=new URL(process.env.SUPABASE_URL).hostname.split('.')[0];
-const db=new pg.Client({host:process.env.SUPABASE_DB_HOST||'aws-0-us-east-1.pooler.supabase.com',port:Number(process.env.SUPABASE_DB_PORT||6543),database:process.env.SUPABASE_DB_NAME||'postgres',user:process.env.SUPABASE_DB_USER||`postgres.${ref}`,password:process.env.SUPABASE_DB_PASSWORD,ssl:{rejectUnauthorized:false},connectionTimeoutMillis:15000});
-const sql=await readFile(new URL('../supabase/migrations/20261012150000_opening_fixed_asset_auxiliary.sql',import.meta.url),'utf8');
-const expectDenied=async(statement,parameters=[])=>{
- await db.query('savepoint permission_denied');let denied=false;
- try{await db.query(statement,parameters)}catch(error){denied=error.code==='42501';await db.query('rollback to savepoint permission_denied')}
- assert.equal(denied,true,`La llamada debió ser rechazada: ${statement}`);
-};
-
-await db.connect();
-try{
- await db.query('begin');await db.query("set local lock_timeout='5s';set local statement_timeout='120s'");await db.query(sql);
- const context=(await db.query(`select u.user_id,u.email,au.id auth_id,ucs.session_id,ucs.subsidiary_id
-  from user_company_sessions ucs join user_role_sessions urs using(session_id,user_id)join users u using(user_id)
-  join user_subsidiaries us on us.user_id=u.user_id and us.subsidiary_id=ucs.subsidiary_id
-  join auth.users au on lower(au.email)=lower(u.email)order by ucs.selected_at desc limit 1`)).rows[0];
- assert.ok(context,'Se requiere una sesión activa para probar permisos.');
- await db.query("select set_config('request.jwt.claims',$1,true)",[JSON.stringify({sub:context.auth_id,email:context.email,session_id:context.session_id})]);
- const role=(await db.query("insert into roles(role_name,description)values($1,'Rol temporal de prueba')returning role_id",[`TEST-APERTURA-${Date.now()}`])).rows[0];
- await db.query('insert into user_roles(user_id,role_id)values($1,$2)on conflict do nothing',[context.user_id,role.role_id]);
- await db.query('update user_role_sessions set role_id=$1 where session_id=$2',[role.role_id,context.session_id]);
-
- await expectDenied('select opening_balance_options()');
- await expectDenied("select opening_balance_validate('{}'::jsonb)");
- await db.query("insert into role_access_matrix(role_id,resource_key,can_view)values($1,'accounting:opening-balances',true)",[role.role_id]);
- const viewOptions=(await db.query('select opening_balance_options() value')).rows[0].value;
- assert.ok(viewOptions?.subsidiary);assert.equal(viewOptions.canCreate,false);assert.equal(viewOptions.canReverse,false);
- await expectDenied("select opening_balance_validate('{}'::jsonb)");
- await expectDenied('select opening_balance_reverse(0)');
- await db.query("update role_access_matrix set can_create=true where role_id=$1 and resource_key='accounting:opening-balances'",[role.role_id]);
- const createOptions=(await db.query('select opening_balance_options() value')).rows[0].value;
- assert.equal(createOptions.canCreate,true);assert.equal(createOptions.canReverse,false);
- await expectDenied('select opening_balance_reverse(0)');
- await db.query('savepoint business_validation');let reachedValidation=false;
- try{await db.query("select opening_balance_validate('{}'::jsonb)")}catch(error){reachedValidation=error.code!=='42501';await db.query('rollback to savepoint business_validation')}
- assert.equal(reachedValidation,true,'El permiso create debe llegar a la validación funcional.');
- await db.query("update role_access_matrix set can_delete=true where role_id=$1 and resource_key='accounting:opening-balances'",[role.role_id]);
- assert.equal((await db.query('select opening_balance_options() value')).rows[0].value.canReverse,true);
- await db.query('savepoint reverse_business_validation');let reachedReverseValidation=false;
- try{await db.query('select opening_balance_reverse(0)')}catch(error){reachedReverseValidation=error.code!=='42501';await db.query('rollback to savepoint reverse_business_validation')}
- assert.equal(reachedReverseValidation,true,'El permiso delete debe llegar a la validación funcional de reversión.');
-
- const privileges=(await db.query(`select
-  has_function_privilege('anon','opening_balance_options()','EXECUTE')anon_options,
-  has_function_privilege('anon','opening_balance_preview(bigint)','EXECUTE')anon_preview,
-  has_function_privilege('authenticated','opening_balance_rate(bigint,date)','EXECUTE')authenticated_rate`)).rows[0];
- assert.equal(privileges.anon_options,false);assert.equal(privileges.anon_preview,false);assert.equal(privileges.authenticated_rate,false);
- console.log('OK: lectura y creación respetan la matriz por rol; RPC públicos y helpers no permiten bypass.');
-}finally{await db.query('rollback').catch(()=>{});await db.end();}
+import assert from 'node:assert/strict';
+import {test,before,after,afterEach} from 'node:test';
+import {assertIsolatedTestArgs} from './lib/migration-preview.mjs';
+assertIsolatedTestArgs();
+const {isolatedFixedAssetOperatorRuntime}=await import('./fixtures/isolated-fixed-asset-operator-runtime.mjs');
+const {beginAssetCase,assumeAssetOperator,deniedAssetSql,openingAssetPayload}=await import('./fixtures/setup-fixed-asset-operator.mjs');
+let runtime,db;
+before(async()=>{runtime=await isolatedFixedAssetOperatorRuntime();db=await runtime.createDatabase();});
+afterEach(()=>runtime?.assertClean());after(async()=>{if(runtime)await runtime.close();});
+const call=async(name,p)=>(await db.query('select '+name+'($1) value',[p])).rows[0].value;
+const validate=()=>call('opening_balance_validate',openingAssetPayload());
+test('permission entrypoint has no parent credentials and owns an empty working directory',()=>{
+ assert.equal(process.cwd(),runtime.directory);
+ for(const name of ['SUPABASE_URL','SUPABASE_SERVICE_ROLE_KEY','SUPABASE_DB_PASSWORD','PGPASSWORD','DATABASE_URL','NODE_OPTIONS','SMTP_PASSWORD'])assert.equal(Object.hasOwn(process.env,name),false);
+});
+test('anonymous and service clients cannot invoke opening APIs or internal helpers',async t=>{
+ await beginAssetCase(db,t);
+ for(const role of ['anon','service_role']){
+  await db.exec('reset role;set role '+role);
+  for(const sql of ['select opening_balance_options()',"select opening_balance_validate('{}')",'select opening_balance_preview(1)','select opening_balance_post(1)','select opening_balance_reverse(1)','select opening_balance_rate(1,current_date)',"select opening_fixed_asset_stage(1,'[]')",'select opening_fixed_asset_create(1,1)'])await deniedAssetSql(db,sql);
+ }
+});
+test('unassigned role, missing session and revoked company membership deny before mutation',async t=>{
+ await beginAssetCase(db,t);
+ for(const context of [[1,1,2],[5,1,1],[1,2,3]]){
+  await assumeAssetOperator(db,...context);
+  await deniedAssetSql(db,'select opening_balance_options()');await deniedAssetSql(db,'select opening_balance_validate($1)',[openingAssetPayload()]);
+ }
+ await db.exec("reset role;select set_config('request.jwt.claims','{}',false);set role authenticated");await deniedAssetSql(db,'select opening_balance_options()');
+ await db.exec('reset role');assert.equal((await db.query('select count(*)::int n from opening_balance_runs')).rows[0].n,0);
+});
+test('view-only role reads options without setup catalogues and cannot validate, post or reverse',async t=>{
+ await beginAssetCase(db,t);await assumeAssetOperator(db,3);
+ const options=(await db.query('select opening_balance_options() value')).rows[0].value;
+ assert.equal(options.canView,true);assert.equal(options.canCreate,false);assert.equal(options.canReverse,false);
+ for(const key of ['assetCategories','bankAccounts','pendingAccounts'])assert.equal(Object.hasOwn(options,key),false);
+ await deniedAssetSql(db,'select opening_balance_validate($1)',[openingAssetPayload()]);
+ for(const name of ['opening_balance_post','opening_balance_reverse'])await deniedAssetSql(db,'select '+name+'(0)');
+});
+test('create-only role runs actual validation and receives its protected preview without table consultation',async t=>{
+ await beginAssetCase(db,t);await assumeAssetOperator(db,2);
+ const options=(await db.query('select opening_balance_options() value')).rows[0].value;
+ assert.equal(options.canView,false);assert.equal(options.canCreate,true);assert.equal(options.canReverse,false);
+ const result=await validate();assert.equal(result.run.status,'VALIDATED');assert.equal(Number(result.summary.debit),100);
+ assert.equal(result.costSummary.pendingCount,0,'Current December wrapper remains installed');
+ assert.equal((await db.query('select count(*)::int n from opening_balance_runs')).rows[0].n,0);
+ await deniedAssetSql(db,'select opening_balance_reverse($1)',[result.run.id]);
+});
+test('delete-only options permit reversal business checks independently from create and view',async t=>{
+ await beginAssetCase(db,t);await db.exec('insert into user_roles values(1,4)');await assumeAssetOperator(db,4);
+ const options=(await db.query('select opening_balance_options() value')).rows[0].value;
+ assert.equal(options.canView,false);assert.equal(options.canCreate,false);assert.equal(options.canReverse,true);
+ await deniedAssetSql(db,'select opening_balance_reverse(0)',[],'22023');await deniedAssetSql(db,'select opening_balance_validate($1)',[openingAssetPayload()]);
+});
+test('secured validate, post and reverse preserve balanced journals and idempotent posting',async t=>{
+ await beginAssetCase(db,t);await assumeAssetOperator(db);const validated=await validate();
+ const posted=await call('opening_balance_post',validated.run.id);assert.ok(posted.run.journal_id);
+ const repeated=await call('opening_balance_post',validated.run.id);assert.equal(repeated.run.journal_id,posted.run.journal_id);
+ await db.exec('reset role');assert.equal((await db.query('select count(*)::int n from journal where is_opening_balance')).rows[0].n,1);
+ const journal=(await db.query('select total_debit,total_credit from journal where journal_id=$1',[posted.run.journal_id])).rows[0];
+ assert.equal(Number(journal.total_debit),100);assert.equal(Number(journal.total_credit),100);
+ await assumeAssetOperator(db);const reversed=await call('opening_balance_reverse',validated.run.id);assert.equal(reversed.run.status,'REVERSED');
+});
+test('membership in another company cannot disclose, post or reverse the first opening',async t=>{
+ await beginAssetCase(db,t);await assumeAssetOperator(db);const result=await validate();await assumeAssetOperator(db,1,2);
+ for(const name of ['opening_balance_preview','opening_balance_post','opening_balance_reverse'])await deniedAssetSql(db,'select '+name+'($1)',[result.run.id]);
+ assert.equal((await db.query('select count(*)::int n from opening_balance_runs')).rows[0].n,0);
+});
+test('declared company and non-finite asset values fail before staging',async t=>{
+ await beginAssetCase(db,t);await assumeAssetOperator(db);
+ await deniedAssetSql(db,'select opening_balance_validate($1)',[{...openingAssetPayload(),expectedSubsidiaryId:2}]);
+ for(const number of ['NaN','Infinity','-Infinity'])await deniedAssetSql(db,'select opening_balance_validate($1)',[{...openingAssetPayload(),assets:[{cost:number}]}],'22023');
+ await db.exec('reset role');assert.equal((await db.query('select count(*)::int n from opening_balance_runs')).rows[0].n,0);
+});
+test('direct DML is revoked and auxiliary RLS needs view on the selected company',async t=>{
+ await beginAssetCase(db,t);await assumeAssetOperator(db);const result=await validate();await db.exec('reset role');
+ await db.query('insert into opening_fixed_asset_lines(run_id,asset_name,row_number) values($1,$2,1)',[result.run.id,'Synthetic opening item']);
+ await assumeAssetOperator(db,3);assert.equal((await db.query('select count(*)::int n from opening_fixed_asset_lines')).rows[0].n,1);
+ for(const sql of ["insert into opening_fixed_asset_lines default values","update opening_fixed_asset_lines set asset_name='Bypass'",'delete from opening_fixed_asset_lines'])await deniedAssetSql(db,sql);
+ await assumeAssetOperator(db,2);assert.equal((await db.query('select count(*)::int n from opening_fixed_asset_lines')).rows[0].n,0);
+ await assumeAssetOperator(db,3,2);assert.equal((await db.query('select count(*)::int n from opening_fixed_asset_lines')).rows[0].n,0);
+});
+test('closed fiscal period blocks posting after valid permission checks',async t=>{
+ await beginAssetCase(db,t);await assumeAssetOperator(db);const result=await validate();await db.exec('reset role;update fiscal_periods set gl_closed=true where fiscal_period_id=10');await assumeAssetOperator(db);
+ await deniedAssetSql(db,'select opening_balance_post($1)',[result.run.id],'55000');await db.exec('reset role');assert.equal((await db.query('select count(*)::int n from journal where is_opening_balance')).rows[0].n,0);
+});

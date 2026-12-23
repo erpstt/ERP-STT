@@ -5,32 +5,42 @@ El arnés `scripts/production-120-session-load.mjs` valida el inicio de sesión 
 ## Medidas de seguridad
 
 - Solo acepta una identidad inactiva, sin acceso, sin sesiones, sin vínculo Auth y con correo `@example.invalid`.
-- Exige `--confirm-production-load` y un destino HTTPS.
+- Sin argumentos, con `--dry-run` o con `--help` solo muestra un plan fijo: no carga `.env`, no consulta credenciales ni importa el cliente PG.
+- Ejecutar exige `--confirm-production-load`, origen HTTPS y confirmación exacta de origen, proyecto Supabase y host PG. HTTP solo se admite para loopback explícito. Opciones desconocidas, duplicadas o contradictorias se rechazan antes de leer el entorno.
+- Verifica certificado y hostname TLS de PG; una CA adicional puede suministrarse con `SUPABASE_DB_CA`. No existe opción para omitir verificación.
 - Nunca escribe facturas, pagos, asientos ni solicitudes.
 - Después del bootstrap no vuelve a consultar por separado los endpoints legacy de idiomas, roles, empresas o acceso del rol, porque esa información ya forma parte del bootstrap de la interfaz.
 - Las credenciales se leen del entorno y no aparecen en el resultado.
-- En `finally` elimina la identidad temporal de Supabase Auth, sesiones, dispositivos y asignaciones, y restaura el registro técnico.
+- En `finally` intenta eliminar la identidad temporal de Supabase Auth, sesiones, dispositivos y asignaciones, y restaurar el registro técnico. Una interrupción del proceso puede impedir esta limpieza; prepare recuperación manual antes de ejecutar.
 - Si la restauración no coincide con el estado inicial, la ejecución termina con error.
+- Un rechazo de precondiciones no habilita limpieza de base de datos. La adquisición compara atómicamente correo, hash y perfil originales, estado inactivo, ausencia de Auth y acceso/sesiones vacíos; requiere una fila afectada. Antes de limpiar se bloquea y revalida la pertenencia al UUID Auth generado por esa ejecución. Un cambio de pertenencia detiene la limpieza para evitar borrar datos ajenos.
 
 ## Preparación
 
-Use una ventana controlada. Deben estar disponibles en `.env` o en el entorno:
+Use una ventana controlada. Deben estar disponibles en el entorno del proceso; el operador no carga archivos `.env`:
 
 ```text
-GENTIA_LOAD_BASE_URL=https://erp-stt-production.up.railway.app
 SUPABASE_URL=...
 SUPABASE_ANON_KEY=...
 SUPABASE_SERVICE_ROLE_KEY=...
 SUPABASE_DB_PASSWORD=...
 ```
 
-Opcionalmente, `LOAD_TEST_EMAIL` selecciona el registro técnico. Si se omite, se usa el último registro inactivo `gentia-load-*@example.invalid` que no tenga identidad Auth.
+Seleccione explícitamente un registro técnico mediante `--technical-email`. Ya no se elige el último registro por defecto. Si existen `GENTIA_LOAD_BASE_URL`, `GENTIA_APP_URL`, `SUPABASE_DB_HOST`, `SUPABASE_DB_USER`, `SUPABASE_DB_NAME` o `LOAD_TEST_EMAIL` en el entorno, deben concordar con los destinos confirmados. El proyecto de `SUPABASE_URL` debe ser exactamente el confirmado. Las credenciales se consultan después de estas comprobaciones. No use `NODE_TLS_REJECT_UNAUTHORIZED=0`.
 
 ## Ejecución recomendada
 
 ```powershell
-node scripts/production-120-session-load.mjs --confirm-production-load --sessions=120 --duration-seconds=300 --login-rate=1 --login-interval-ms=2100 --think-time-ms=4500 --output=.local-tools/performance/load-120.json
+node scripts/production-120-session-load.mjs --help
 ```
+
+Para ejecutar, complete estos marcadores con los destinos revisados (el comando de ejemplo incompleto se bloquea):
+
+```text
+node scripts/production-120-session-load.mjs --confirm-production-load --base-url=<origen> --confirm-base-url=<mismo-origen> --project-ref=<ref> --confirm-project-ref=<mismo-ref> --database-host=<host-pg> --confirm-database-host=<mismo-host-pg> --technical-email=<identidad@example.invalid> --sessions=120 --duration-seconds=300 --login-rate=1 --login-interval-ms=2100 --think-time-ms=4500 --output=.local-tools/performance/load-120.json
+```
+
+El alias `npm run load:certify-120` conserva su perfil anterior, pero ahora queda bloqueado si no se agregan los destinos y la identidad explícitos con `--`. La ayuda se consulta con el comando Node anterior. Este ajuste de arranque no certifica la carga real ni sustituye una prueba aislada; su modo de ejecución conserva escrituras sobre Auth y el usuario técnico, por lo que no debe incluirse en CI.
 
 Para la certificación extendida, cambie `--duration-seconds=1800`. El resultado incluye p50, p95, p99, errores, timeouts, detalle por fase y ruta, además de las métricas internas de Node/Supabase.
 

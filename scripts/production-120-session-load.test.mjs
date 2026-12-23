@@ -2,12 +2,13 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
-const source = await readFile(new URL('./production-120-session-load.mjs', import.meta.url), 'utf8');
+const source = await readFile(new URL('./lib/production-session-load-runtime.mjs', import.meta.url), 'utf8');
+const options = await readFile(new URL('./lib/production-load-options.mjs', import.meta.url), 'utf8');
 
 test('la prueba de producción exige confirmación, HTTPS e identidad técnica', () => {
-  assert.match(source, /confirm-production-load/);
-  assert.match(source, /parsedBaseUrl\.protocol !== 'https:'/);
-  assert.match(source, /@example\.invalid/);
+  assert.match(options, /confirm-production-load/);
+  assert.match(options, /url\.protocol!==\s*'https:'/);
+  assert.match(options, /@example/);
   assert.match(source, /is_active=false and auth_user_id is null/);
 });
 
@@ -53,7 +54,7 @@ test('la carga posterior al bootstrap representa navegación operativa de solo l
 });
 
 test('el aprovisionamiento respeta el token bucket y reintenta con espera progresiva', () => {
-  assert.match(source, /login-interval-ms/);
+  assert.match(options, /login-interval-ms/);
   assert.match(source, /rate limit\|too many requests/i);
   assert.match(source, /Math\.min\(30_000, 5_000 \* attempt\)/);
   assert.match(source, /loginIntervalMs - \(Date\.now\(\) - batchStartedAt\)/);

@@ -1,5 +1,5 @@
 import {readFile,readdir} from 'node:fs/promises';import {setupSupplierNoteSecurity} from './setup-supplier-note-security.mjs';
-export async function setupSupplierPaymentSecurity(db){
+export async function setupSupplierPaymentSecurity(db,{beforeSecurity}={}){
  await setupSupplierNoteSecurity(db);
  await db.exec(`alter table bank_transaction rename column bank_transaction_id to bank_tran_id;alter table bank_transaction add column beneficiary text,add column is_opening_balance boolean default false,add column opening_bank_item_id bigint,add column opening_balance_line_id bigint;
  alter table locations add column if not exists subsidiary_id bigint;alter table fiscal_periods add column if not exists period_name text;
@@ -35,5 +35,8 @@ export async function setupSupplierPaymentSecurity(db){
  create trigger payable_guard before insert or update on supplier_payment_application for each row execute function validate_supplier_payment_application_payable();
  create trigger batch_guard before insert or update or delete on supplier_payment_application for each row execute function supplier_invoice_batch_guard();`);
  await db.query('insert into role_access_matrix values(1,$1,true,true,true,true),(3,$1,true,false,false,false)',['purchasing:supplier-payments']);
+ // Optional isolated-fixture extension: install real bodies before the reviewed
+ // security migration moves them private. Existing consumers keep their stubs.
+ if(beforeSecurity!==undefined){if(typeof beforeSecurity!=='function')throw Error('Invalid isolated payment fixture extension');await beforeSecurity(db);}
  await db.exec('begin');await db.exec(await readFile(new URL('../../supabase/migrations/20261031172846_secure_supplier_payments.sql',import.meta.url),'utf8'));await db.exec('commit');
 }

@@ -375,7 +375,20 @@ jobs:
             scripts/global-financial-master-api.test.mjs \
             scripts/global-financial-master-ui.test.mjs \
             scripts/audit-raw-ui-security.test.mjs \
-            scripts/tax-schedule-rpc-sql-security.test.mjs
+            scripts/tax-schedule-rpc-sql-security.test.mjs \
+            scripts/test-permission-catalog-db.mjs \
+            scripts/test-payment-notifications-db.mjs \
+            scripts/p176-catalog-payment-isolation.test.mjs \
+            scripts/test-opening-fixed-assets-permissions.mjs \
+            scripts/test-opening-fixed-assets-migration.mjs \
+            scripts/test-replicate-asset-categories.mjs \
+            scripts/fixed-asset-operator-entrypoint-safety.test.mjs \
+            scripts/test-budget-control-db.mjs \
+            scripts/budget-control-entrypoint-safety.test.mjs \
+            scripts/production-120-session-load.test.mjs \
+            scripts/production-load-startup-safety.test.mjs \
+            scripts/production-load-cleanup-safety.test.mjs \
+            scripts/production-load-claim-sql.test.mjs
 
       - name: Reject high and critical dependency advisories
         run: npm audit --audit-level=high
