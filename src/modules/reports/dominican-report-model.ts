@@ -1,7 +1,7 @@
 import {validateDominicanFiscal,validateDominicanSettlement,type DominicanFiscalRecord as Fiscal,type DominicanFiscalSettlement as Settlement} from './dominican-fiscal.js';
 export type Format='606'|'607';
 export type Payment={id:number;date:string;amount:number;nativeWithholding:number;fiscal:Settlement|null;version:number};
-export type Document={kind:string;id:number;invoiceId:number|null;number:string;date:string;total:number|null;tax:number|null;due:number|null;invoiceWithholding:number;posted:boolean;reversed:boolean;currency:string;rate:number;fiscal:Fiscal|null;version:number;payments:Payment[];originalNcf?:string;originalDate?:string};
+export type Document={kind:string;id:number;invoiceId:number|null;number:string;date:string;total:number|null;tax:number|null;due:number|null;invoiceWithholding:number;posted:boolean;reversed:boolean;currency:string;rate:number;fiscal:Fiscal|null;version:number;payments:Payment[];originalNcf?:string;originalDate?:string;originalTotal?:number|null;originalBase?:number|null};
 export type ReportSource={schemaVersion:1;subsidiaryId:number;company:string;rnc:string;period:string;format:Format;regime:'electronic'|'traditional'|'mixed'|null;sameRncCount:number;localCurrency:string;documents:Document[];snapshotId?:number;generatedAt?:string};
 export type Issue={kind:string;id:number;number:string;message:string;url:string};
 export type ReportLine={kind:string;id:number;number:string;ncf:string;reason:'EMISION'|'RETENCION_POSTERIOR';sign:number;fields:string[];base:number;itbis:number;retainedItbis:number;retainedIsr:number;total:number};
@@ -52,6 +52,7 @@ export function buildDominicanReport(source:ReportSource){
   if(!note&&['03','04','33','34'].includes(ncfType))issue(doc,'El tipo de NCF corresponde a una nota, no a una factura.');
   if(!note&&f.modifiedNcf)issue(doc,'Solo las notas pueden indicar un comprobante modificado.');
   if(note&&!doc.originalNcf)issue(doc,'Complete la captura fiscal de la factura original para validar el NCF modificado.');
+  if(note&&f.identityType===0){const amount=f.modifiedNcf?.startsWith('E32')?doc.originalTotal:doc.originalBase;if(amount===null||amount===undefined||amount>=25000000)issue(doc,'La nota debe identificar al comprador: la factura original no acredita la excepción de consumo bajo el umbral fiscal.');}
   if(note&&doc.originalNcf&&f.modifiedNcf!==doc.originalNcf)issue(doc,'El NCF modificado no coincide con la factura vinculada.');
   if(credit&&doc.originalDate&&Math.round((Date.parse(doc.date)-Date.parse(doc.originalDate))/86400000)>30&&f.itbis>0)issue(doc,'La nota de crédito supera 30 días desde la factura y contiene devolución de ITBIS; revise su tratamiento fiscal.');
   if(source.format==='606'&&(![1,2].includes(f.identityType)||['02','12','17','32','47'].includes(ncfType)))issue(doc,'Tipo de identificación o comprobante no admitido en el 606; revise si corresponde a otro formato.');

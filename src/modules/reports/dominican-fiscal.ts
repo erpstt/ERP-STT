@@ -57,7 +57,8 @@ function money(value: unknown): value is number {
 export function validateDominicanFiscal(record: DominicanFiscalRecord): string[] {
   const issues: string[] = [];
   if (!['606','607'].includes(record.format)) issues.push('Formato inválido.');
-  const anonymousConsumption = record.format==='607' && (record.ncf?.startsWith('B02') || record.modifiedNcf?.startsWith('B02')) && record.goods+record.services<25000000 && record.identityType===0 && record.identity==='';
+  const base=record.goods+record.services,total=base+record.itbis+record.selectiveTax+record.otherTax+record.legalTip;
+  const anonymousConsumption = record.format==='607' && record.identityType===0 && record.identity==='' && (((record.ncf?.startsWith('B02')||record.modifiedNcf?.startsWith('B02'))&&base<25000000)||((record.ncf?.startsWith('E32')||record.modifiedNcf?.startsWith('E32'))&&total<25000000));
   if (![1,2,3].includes(record.identityType) && !anonymousConsumption) issues.push('Tipo de identificación inválido.');
   if (record.identityType === 1 && !/^\d{9}$/.test(record.identity)) issues.push('El RNC debe contener 9 dígitos.');
   if (record.identityType === 2 && !/^\d{11}$/.test(record.identity)) issues.push('La cédula debe contener 11 dígitos.');

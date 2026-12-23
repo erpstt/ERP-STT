@@ -19,6 +19,7 @@ create table supplier_payment_withholding(payment_id bigint,invoice_id bigint,wi
 `);
 await db.exec(await readFile(new URL('../supabase/migrations/20261223141936_dominican_fiscal_capture.sql',import.meta.url),'utf8'));
 await db.exec(await readFile(new URL('../supabase/migrations/20261223145758_dominican_fiscal_reports.sql',import.meta.url),'utf8'));
+await db.exec(await readFile(new URL('../supabase/migrations/20261223151119_dominican_ecf_consumption.sql',import.meta.url),'utf8'));
 const report=async(action='source',snapshot=null)=>(await db.query("select public.dominican_fiscal_report($1,'606','202612',$2) result",[action,snapshot])).rows[0].result;
 test('source is scoped, reconciles native applications and records immutable historical versions',async()=>{
  const src=await report();assert.equal(src.regime,'electronic');assert.equal(src.documents.length,1);assert.equal(src.documents[0].total,11800);assert.equal(src.documents[0].payments[0].amount,11800);assert.equal(src.documents[0].payments[0].nativeWithholding,540);assert.equal(src.documents[0].fiscal,null);
@@ -31,4 +32,11 @@ test('606 identity rules remain strict and low value B02 supports anonymous summ
  const result=await db.query("select public.dominican_fiscal_capture('save','sale',1,$1,0,0) result",[f]);assert.equal(result.rows[0].result.data.identityType,0);
  await assert.rejects(db.query("select public.dominican_fiscal_capture('save','purchase',1,$1,0,0)",[{...f,format:'606',purchasePaymentMethod:1}]),e=>e.code==='22023');
  await assert.rejects(db.query("select public.dominican_fiscal_report('source','606','202613',null)"),e=>e.code==='22023');
+});
+test('E32 capture supports missing buyer identity and source preserves original totals for notes',async()=>{
+ const f={format:'607',identityType:0,identity:'',ncf:'E320000000001',documentDate:'2026-12-01',category:1,goods:10000,services:0,itbis:1800,itbisCost:0,itbisProportional:0,selectiveTax:0,otherTax:0,legalTip:0,saleMethods:{credit:11800}};
+ const result=await db.query("select public.dominican_fiscal_capture('save','sale',1,$1,1,0) result",[f]);assert.equal(result.rows[0].result.data.ncf,'E320000000001');
+ await assert.rejects(db.query("select public.dominican_fiscal_capture('save','sale',1,$1,2,0)",[{...f,goods:24000000,itbis:4320000,saleMethods:{credit:28320000}}]),e=>e.code==='22023');
+ await db.exec("insert into journal(journal_id,subsidiary_id,status,journal_date) values(4,1,'CONTABILIZADO','2026-12-10');insert into credit_note values(1,1,'2026-12-10','CN-1',59,1,1,4);insert into sales_note_line values('CREDIT',1,9)");
+ const src=(await db.query("select dominican_fiscal_private.report_source(1,'607','202612') data")).rows[0].data;const note=src.documents.find(d=>d.kind==='sale-credit');assert.equal(note.originalTotal,11800);assert.equal(note.originalBase,10000);assert.equal(note.originalNcf,f.ncf);
 });
