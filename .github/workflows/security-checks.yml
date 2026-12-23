@@ -396,7 +396,9 @@ jobs:
             scripts/aging-original-currency-reconciliation-db.test.mjs \
             scripts/bank-reconciliation-statement-fees-db.test.mjs \
             scripts/entity-catalog-export-db.test.mjs \
-            scripts/a08-report-operator-entrypoint-safety.test.mjs
+            scripts/a08-report-operator-entrypoint-safety.test.mjs \
+            scripts/consolidation-internal-helper-acl-sql.test.mjs \
+            scripts/withholding-report-public-errors.test.mjs
 
       - name: Reject high and critical dependency advisories
         run: npm audit --audit-level=high
