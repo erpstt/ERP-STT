@@ -1,252 +1,93 @@
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
-import pg from 'pg';
-
-process.loadEnvFile?.('.env');
-
-const projectRef=new URL(process.env.SUPABASE_URL).hostname.split('.')[0];
-const db=new pg.Client({
-  host:process.env.SUPABASE_DB_HOST||'aws-0-us-east-1.pooler.supabase.com',
-  port:Number(process.env.SUPABASE_DB_PORT||6543),
-  database:process.env.SUPABASE_DB_NAME||'postgres',
-  user:process.env.SUPABASE_DB_USER||`postgres.${projectRef}`,
-  password:process.env.SUPABASE_DB_PASSWORD||process.env.PGPASSWORD,
-  ssl:{rejectUnauthorized:false},
-  connectionTimeoutMillis:15_000
+import {test,before,after,afterEach} from 'node:test';
+import {assertIsolatedTestArgs} from './lib/migration-preview.mjs';
+assertIsolatedTestArgs();
+const {isolatedA08ReportRuntime}=await import('./fixtures/isolated-a08-report-runtime.mjs');
+let runtime,db,fixture,assumeSecurityUser,assumeSqlRole,beginIsolatedCase,deniedSql;
+before(async()=>{runtime=await isolatedA08ReportRuntime();fixture=await runtime.createDatabase('aging');db=fixture.db;({assumeSecurityUser,assumeSqlRole,beginIsolatedCase,deniedSql}=await import('./fixtures/setup-a08-report-operators.mjs'));});
+afterEach(()=>runtime?.assertClean());after(async()=>{if(runtime)await runtime.close();});
+const value=async(sql,p=[])=>(await db.query(sql,p)).rows[0]?.value;
+test('aging operator uses isolated current SQL, empty CWD and no inherited credentials',()=>{
+ assert.equal(process.cwd(),runtime.directory);for(const key of Object.keys(process.env))assert.doesNotMatch(key,/^(?:SUPABASE|PGPASSWORD|PGHOST|DATABASE_URL|ERP_TEST_|SMTP_(?!ENABLED))/i);
+ assert.equal(process.env.DISABLE_BACKGROUND_JOBS,'true');assert.equal(process.env.EMAIL_NOTIFICATIONS_ENABLED,'false');
 });
 
-const migration=await readFile(new URL(
-  '../supabase/migrations/20261023141000_aging_original_currency_reconciliation.sql',
-  import.meta.url
-),'utf8');
-
-const number=value=>Number(value??0);
-const close=(actual,expected,tolerance=.005)=>Math.abs(number(actual)-number(expected))<=tolerance;
-
-async function contextFor(subsidiaryId){
-  const {rows:[context]}=await db.query(`
-    select users.user_id,users.email,session.session_id,auth_user.id auth_id
-    from public.user_company_sessions session
-    join public.users users using(user_id)
-    join auth.users auth_user on lower(auth_user.email)=lower(users.email)
-    where session.subsidiary_id=$1
-    order by session.selected_at desc,session.session_id desc
-    limit 1
-  `,[subsidiaryId]);
-  assert.ok(context,`No existe sesión para la subsidiaria ${subsidiaryId}.`);
-  await db.query("select set_config('request.jwt.claims',$1,true)",[
-    JSON.stringify({sub:String(context.auth_id),email:context.email,session_id:context.session_id,role:'authenticated'})
-  ]);
+const base={subsidiaryIds:[1],dateTo:'2026-10-31',bookId:1,page:1,pageSize:250,onlyPending:false};
+const report=(kind='AP',mode='ORIGINAL',extra={})=>value('select public.run_aging_report($1,$2) value',[kind,{...base,agingCurrencyMode:mode,...extra}]);
+const close=(actual,expected)=>assert.ok(Math.abs(Number(actual)-Number(expected))<0.000001,actual+' != '+expected);
+const sum=rows=>rows.reduce((total,row)=>total+Number(row.pending),0);
+async function ap({opening=false,payment=true,cross=false}={}){
+ await db.exec('reset role');
+ await db.exec("insert into suppliers values(71,'SYN-AP-RECON','SYN-TAX','Synthetic isolated AP reconciliation','SYNTHETIC')");
+ await db.query("insert into supplier_invoice(invoice_id,invoice_number,invoice_type,supplier_id,subsidiary_id,transaction_id,journal_id,invoice_date,due_date,currency_id,exchange_rate,total_amount,payable_amount,withholding_total,payable_account_id,is_opening_balance,opening_run_id,opening_balance_line_id)values(7101,'SYN-AP-RECON','Factura estándar',71,1,$1,27101,'2026-10-01','2026-10-15',2,2,100,90,10,301,$2,$3,$4)",[opening?null:17101,opening,opening?1:null,opening?7101:null]);
+ await db.query('insert into "transaction" values(17101,1,$1,$2,$3,$4,71,null)',['SYN-AP-TX','2026-10-01',opening?1:2,opening?1:2]);
+ await db.exec("insert into journal values(27101,17101,1,'SYN-AP-JOURNAL','2026-10-01')");
+ await db.query('insert into journal_line values(7101,27101,301,71,null,41,$1)',[opening?7101:null]);
+ await db.query("insert into gl_impact(subsidiary_id,account_id,posting_date,debit_amount,credit_amount,transaction_id,accounting_book_id,debit_fx,credit_fx,original_currency_id,opening_balance_line_id)values(1,301,'2026-10-01',0,180,17101,1,0,90,$1,$2)",[opening?2:null,opening?7101:null]);
+ if(payment){
+  await db.query('insert into "transaction" values(17102,1,$1,$2,$3,$4,71,null)',['SYN-AP-PAY','2026-10-20',cross?1:2,cross?3:2]);
+  await db.exec("insert into journal values(27102,17102,1,'SYN-AP-PAY-JOURNAL','2026-10-20');insert into journal_line values(7102,27102,301,71,null,41,null)");
+  await db.query("insert into supplier_payment values(71,'SYN-AP-PAY',71,17102,$1,$2,$3)",[cross?1:2,cross?3:2,cross?10:20]);
+  await db.query("insert into supplier_payment_application(payment_id,invoice_id,application_date,amount)values(71,7101,'2026-10-20',$1)",[cross?10:20]);
+  await db.query("insert into gl_impact(subsidiary_id,account_id,posting_date,debit_amount,credit_amount,transaction_id,accounting_book_id,debit_fx,credit_fx,original_currency_id)values(1,301,'2026-10-20',$1,0,17102,1,$2,0,null)",[cross?30:40,cross?10:20]);
+ }
+ await assumeSecurityUser(db);
 }
-
-async function report(kind,subsidiaryId,currencyMode='ORIGINAL',extra={}){
-  const {rows:[row]}=await db.query(
-    'select public.run_aging_report($1,$2::jsonb)value',
-    [kind,JSON.stringify({
-      subsidiaryIds:[Number(subsidiaryId)],
-      dateTo:'2026-09-30',
-      agingCurrencyMode:currencyMode,
-      onlyPending:false,
-      page:1,
-      pageSize:250,
-      ...extra
-    })]
-  );
-  return row.value;
-}
-
-function breakdownByCode(result){
-  return new Map((result.summary.currencyBreakdown??[])
-    .map(item=>[item.currencyCode,item]));
-}
-
-await db.connect();
-try{
-  await db.query('begin');
-  await db.query("set local statement_timeout='60s'");
-  const {rows:[installed]}=await db.query(`
-    select to_regprocedure(
-      'public.aging_original_currency_breakdown(text,jsonb,boolean)'
-    )is not null value
-  `);
-  if(process.env.FORCE_AGING_MIGRATION==='1'||!installed.value)await db.query(migration);
-
-  await contextFor(24);
-  const ar=await report('AR',24);
-  assert.equal(ar.total,55);
-  assert.ok(ar.rows.every(row=>row.currency_code==='USD'));
-  assert.ok(ar.rows.every(row=>row.currency_symbol&&row.currency_name));
-  assert.equal(ar.summary.currencyBreakdown.length,1);
-  assert.equal(ar.summary.mixedCurrencies,false);
-  assert.equal(ar.summary.currencyCode,'USD');
-  assert.ok(close(ar.summary.subledger,393_988.76));
-  assert.ok(close(ar.summary.controlBalance,393_988.76));
-  assert.ok(close(ar.summary.difference,0));
-  assert.ok(close(ar.rows.reduce((sum,row)=>sum+number(row.pending),0),393_988.76));
-
-  const localAr=await report('AR',24,'LOCAL');
-  assert.ok(close(localAr.summary.subledger,59_492_302.76));
-  assert.ok(close(localAr.summary.controlBalance,59_492_302.76));
-  assert.ok(close(localAr.summary.difference,0));
-
-  const ap=await report('AP',24);
-  assert.equal(ap.total,4);
-  assert.ok(ap.rows.every(row=>row.currency_code==='JMD'));
-  assert.equal(ap.summary.currencyBreakdown.length,1);
-  assert.equal(ap.summary.currencyCode,'JMD');
-  assert.ok(close(ap.summary.subledger,241_245.63));
-  assert.ok(close(ap.summary.controlBalance,241_245.63));
-  assert.ok(close(ap.summary.difference,0));
-
-  // Existing ordinary supplier invoices exercise the mixed JMD/USD case and
-  // the transaction.currency_id fallback used by legacy GL impacts.
-  await contextFor(3);
-  const mixed=await report('AP',3,'ORIGINAL',{dateTo:'2026-08-30'});
-  const currencies=breakdownByCode(mixed);
-  assert.ok(currencies.has('JMD'),'Falta el bloque JMD.');
-  assert.ok(currencies.has('USD'),'Falta el bloque USD.');
-  assert.equal(mixed.summary.mixedCurrencies,true);
-  assert.equal(mixed.summary.subledger,null,'No se deben sumar monedas distintas.');
-  assert.equal(mixed.summary.controlBalance,null,'No se deben sumar monedas distintas.');
-  assert.equal(mixed.summary.difference,null,'No se deben restar monedas distintas.');
-  assert.ok(mixed.rows.some(row=>row.currency_code==='USD'));
-  assert.ok(mixed.rows.some(row=>row.currency_code==='JMD'));
-  for(const [code,summary]of currencies){
-    const rowTotal=mixed.rows.filter(row=>row.currency_code===code)
-      .reduce((sum,row)=>sum+number(row.pending),0);
-    assert.ok(close(summary.subledger,rowTotal),
-      `El auxiliar ${code} no coincide con sus documentos.`);
-  }
-
-  const usdInvoice=mixed.rows.find(row=>row.currency_code==='USD');
-  assert.ok(usdInvoice,'Se requiere una factura USD ordinaria para la regresión.');
-  const filtered=await report('AP',3,'ORIGINAL',{
-    dateTo:'2026-08-30',
-    agingEntityId:usdInvoice.entity_id
-  });
-  assert.ok(filtered.rows.every(row=>String(row.entity_id)===String(usdInvoice.entity_id)));
-  assert.ok((filtered.summary.currencyBreakdown??[]).every(row=>
-    ['JMD','USD'].includes(row.currencyCode)
-  ));
-
-  const localAp=await report('AP',3,'LOCAL');
-  const retained=localAp.rows.find(row=>String(row.document_id)==='14');
-  assert.ok(retained,'Falta la factura AP #14 con retención JMD 60.');
-  assert.ok(close(retained.original_amount,11_440),
-    'La factura con retención debe usar payable_amount, no total_amount.');
-  assert.ok(close(retained.applied_amount,5_000));
-  assert.ok(close(retained.pending,6_440));
-  assert.ok(close(localAp.summary.difference,0),
-    `La retención no debe generar diferencia local: ${localAp.summary.difference}.`);
-
-  // Applications are stored in the payment currency. Verify that a payment
-  // in a different currency is converted with the payment's historical rate.
-  const {rows:[crossSource]}=await db.query(`
-    select application.payment_id,payment.transaction_id,
-      invoice.currency_id invoice_currency_id,
-      coalesce(nullif(invoice.exchange_rate,0),1)invoice_rate,
-      invoice.supplier_id
-    from public.supplier_payment_application application
-    join public.supplier_payment payment using(payment_id)
-    join public.supplier_invoice invoice using(invoice_id)
-    where application.invoice_id=14
-    order by application.payment_id
-    limit 1
-  `);
-  const {rows:[otherCurrency]}=await db.query(`
-    select currency_id
-    from public.currencies
-    where currency_id<>$1 and currency_code='USD'
-    limit 1
-  `,[crossSource?.invoice_currency_id??0]);
-  assert.ok(crossSource&&otherCurrency,
-    'Se requiere una aplicación y una moneda distinta para la prueba cruzada.');
-  await db.query(`
-    update public.supplier_payment
-    set currency_id=$2,exchange_rate=150
-    where payment_id=$1
-  `,[crossSource.payment_id,otherCurrency.currency_id]);
-  await db.query(`
-    update public."transaction"
-    set currency_id=$2,exchange_rate=150
-    where transaction_id=$1
-  `,[crossSource.transaction_id,otherCurrency.currency_id]);
-  await db.query(`
-    update public.supplier_payment_application
-    set amount=10
-    where payment_id=$1 and invoice_id=14
-  `,[crossSource.payment_id]);
-
-  const crossOriginal=await report('AP',3,'ORIGINAL',{
-    agingEntityId:crossSource.supplier_id
-  });
-  const crossOriginalRow=crossOriginal.rows.find(row=>String(row.document_id)==='14');
-  const expectedOriginalApplication=10*150/number(crossSource.invoice_rate);
-  assert.ok(close(crossOriginalRow.applied_amount,expectedOriginalApplication),
-    'La aplicación cruzada debe convertirse a la moneda original de la factura.');
-  assert.equal(crossOriginal.summary.reconciliationAvailable,false);
-  assert.equal(crossOriginal.summary.reconciliationReason,'CROSS_CURRENCY');
-  const crossOriginalBreakdown=breakdownByCode(crossOriginal);
-  const invoiceCurrencyCode=(await db.query(
-    'select currency_code from public.currencies where currency_id=$1',
-    [crossSource.invoice_currency_id]
-  )).rows[0].currency_code;
-  assert.ok(close(
-    crossOriginalBreakdown.get(invoiceCurrencyCode).subledger,
-    crossOriginal.rows.filter(row=>row.currency_code===invoiceCurrencyCode)
-      .reduce((sum,row)=>sum+number(row.pending),0)
-  ),'El resumen original debe usar la misma conversión que sus documentos.');
-
-  const crossLocal=await report('AP',3,'LOCAL',{
-    agingEntityId:crossSource.supplier_id
-  });
-  const crossLocalRow=crossLocal.rows.find(row=>String(row.document_id)==='14');
-  assert.ok(close(crossLocalRow.applied_amount,1_500),
-    'La aplicación cruzada local debe usar la tasa del pago.');
-  assert.ok(close(
-    crossLocal.summary.subledger,
-    crossLocal.rows.reduce((sum,row)=>sum+number(row.pending),0)
-  ),'El resumen local debe usar la misma conversión que sus documentos.');
-
-  const {rows:[costCenter]}=await db.query(`
-    select center.cost_center_id
-    from public.cost_centers center
-    where center.subsidiary_id=3
-    order by center.cost_center_id
-    limit 1
-  `);
-  assert.ok(costCenter,'Se requiere un centro de costo para validar el alcance analítico.');
-  const analytical=await report('AP',3,'ORIGINAL',{
-    costCenterId:costCenter.cost_center_id
-  });
-  assert.equal(analytical.summary.reconciliationAvailable,false);
-  assert.equal(analytical.summary.controlBalance,null);
-  assert.equal(analytical.summary.difference,null);
-
-  const {rows:[wrapper]}=await db.query(`
-    select pg_get_functiondef('public.run_aging_report(text,jsonb)'::regprocedure)definition
-  `);
-  assert.match(wrapper.definition,
-    /agingCurrencyMode'\s*,\s*'LOCAL'/i,
-    'El consolidado debe seguir solicitando saldos locales antes de convertir a USD.');
-
-  console.log(JSON.stringify({
-    passed:true,
-    rolledBack:true,
-    opening:{
-      ar:{currency:'USD',amount:ar.summary.subledger,difference:ar.summary.difference},
-      ap:{currency:'JMD',amount:ap.summary.subledger,difference:ap.summary.difference}
-    },
-    mixedCurrencies:[...currencies.keys()],
-    mixedScalarsAreNull:true,
-    rowsCarryCurrency:true,
-    entityFilter:true,
-    supplierWithholdingBase:true,
-    crossCurrencyApplications:true,
-    analyticalScopeDoesNotClaimReconciliation:true,
-    consolidatedWrapperPreserved:true
-  }));
-}finally{
-  await db.query('rollback').catch(()=>{});
-  await db.end();
-}
+test('single-currency AR retains labelled rows and a zero reconciliation difference',async t=>{
+ await beginIsolatedCase(db,t);await assumeSecurityUser(db);const result=await report('AR');
+ assert.equal(result.summary.mixedCurrencies,false);assert.equal(result.summary.currencyCode,'USD');assert.equal(result.summary.currencyBreakdown.length,1);
+ assert.ok(result.rows.every(row=>row.currency_code==='USD'&&row.currency_name&&row.currency_symbol));close(result.summary.subledger,sum(result.rows));close(result.summary.difference,0);
+});
+test('ordinary AP uses payable amount, payment history and transaction currency fallback instead of gross invoice value',async t=>{
+ await beginIsolatedCase(db,t);await ap();const original=await report('AP','ORIGINAL',{agingEntityId:71}),row=original.rows.find(row=>row.document_id===7101);
+ assert.ok(row);close(row.original_amount,90);close(row.applied_amount,20);close(row.pending,70);close(original.summary.subledger,70);close(original.summary.controlBalance,70);close(original.summary.difference,0);
+ const local=await report('AP','LOCAL',{agingEntityId:71});close(local.rows[0].applied_amount,40);close(local.summary.subledger,140);close(local.summary.controlBalance,140);close(local.summary.difference,0);
+});
+test('opening AP preserves its own original currency and historical ledger line without double counting',async t=>{
+ await beginIsolatedCase(db,t);await ap({opening:true,payment:false});const original=await report('AP','ORIGINAL',{agingEntityId:71});
+ assert.equal(original.rows.length,1);assert.equal(original.rows[0].currency_code,'CRC');close(original.summary.subledger,90);close(original.summary.controlBalance,90);close(original.summary.difference,0);
+ const local=await report('AP','LOCAL',{agingEntityId:71});close(local.summary.subledger,180);close(local.summary.controlBalance,180);close(local.summary.difference,0);
+});
+test('opening AR retains foreign-currency provenance and local historical-rate equivalence',async t=>{
+ await beginIsolatedCase(db,t);await db.exec('reset role');
+ await db.exec("insert into customers values(75,'SYN-AR-OPEN','SYN-AR-TAX','Synthetic opening AR',null);insert into invoice(invoice_id,invoice_number,customer_id,subsidiary_id,transaction_id,journal_id,invoice_date,due_date,currency_id,exchange_rate,total_amount,receivable_amount,opening_balance_line_id,receivable_account_id)values(7501,'SYN-AR-OPEN',75,1,null,27501,'2026-09-30','2026-10-15',2,2,40,40,7501,401);insert into \"transaction\" values(17501,1,'SYN-AR-OPEN-TX','2026-09-30',1,1,null,75);insert into journal values(27501,17501,1,'SYN-AR-OPEN-JOURNAL','2026-09-30');insert into journal_line values(7501,27501,401,null,75,41,7501);insert into gl_impact(subsidiary_id,account_id,posting_date,debit_amount,credit_amount,transaction_id,accounting_book_id,debit_fx,credit_fx,original_currency_id,opening_balance_line_id)values(1,401,'2026-09-30',80,0,17501,1,40,0,2,7501)");
+ await assumeSecurityUser(db);const original=await report('AR','ORIGINAL',{agingEntityId:75});assert.equal(original.rows.length,1);assert.equal(original.rows[0].currency_code,'CRC');close(original.summary.subledger,40);close(original.summary.controlBalance,40);close(original.summary.difference,0);
+ const local=await report('AR','LOCAL',{agingEntityId:75});close(local.summary.subledger,80);close(local.summary.controlBalance,80);close(local.summary.difference,0);
+});
+test('mixed currencies keep per-currency subtotals and never add incompatible scalar balances',async t=>{
+ await beginIsolatedCase(db,t);await assumeSecurityUser(db);const result=await report();assert.equal(result.summary.mixedCurrencies,true);
+ for(const key of ['subledger','controlBalance','difference'])assert.equal(result.summary[key],null);
+ const codes=new Set(result.rows.map(row=>row.currency_code));assert.ok(codes.has('USD')&&codes.has('CRC'));
+ for(const block of result.summary.currencyBreakdown)close(block.subledger,sum(result.rows.filter(row=>row.currency_code===block.currencyCode)));
+});
+test('cross-currency applications use payment historical rate and mark original reconciliation unavailable',async t=>{
+ await beginIsolatedCase(db,t);await ap({cross:true});const original=await report('AP','ORIGINAL',{agingEntityId:71}),row=original.rows[0];
+ close(row.applied_amount,10*3/2);close(row.pending,75);assert.equal(original.summary.reconciliationAvailable,false);assert.equal(original.summary.reconciliationReason,'CROSS_CURRENCY');
+ const block=original.summary.currencyBreakdown.find(item=>item.currencyCode==='CRC');assert.ok(block);close(block.subledger,sum(original.rows.filter(item=>item.currency_code==='CRC')));
+ if(original.summary.mixedCurrencies)for(const key of ['subledger','controlBalance','difference'])assert.equal(original.summary[key],null);
+ const local=await report('AP','LOCAL',{agingEntityId:71});close(local.rows[0].applied_amount,30);close(local.summary.subledger,150);close(local.summary.subledger,sum(local.rows));
+});
+test('entity and cutoff filters select only their synthetic documents and applicable payments',async t=>{
+ await beginIsolatedCase(db,t);await ap();const result=await report('AP','ORIGINAL',{agingEntityId:71,dateTo:'2026-10-10'});assert.equal(result.rows.length,1);assert.ok(result.rows.every(row=>row.entity_id===71));close(result.rows[0].applied_amount,0);close(result.rows[0].pending,90);
+});
+test('analytical scope does not claim a full-account ledger reconciliation',async t=>{
+ await beginIsolatedCase(db,t);await ap();const result=await report('AP','ORIGINAL',{agingEntityId:71,costCenterId:41});
+ assert.equal(result.rows.length,1);assert.equal(result.summary.reconciliationAvailable,false);assert.equal(result.summary.controlBalance,null);assert.equal(result.summary.difference,null);
+});
+test('consolidated public wrapper still explicitly requests local values before USD conversion',async()=>{
+ const definition=await value("select pg_get_functiondef('public.run_aging_report(text,jsonb)'::regprocedure) value");assert.match(definition,/agingCurrencyMode'\s*,\s*'LOCAL'/i);
+ for(const name of ['public.aging_original_currency_breakdown','public.run_aging_report','report_template_private.enter'])assert.ok(fixture.manifest.some(item=>item.name===name));
+});
+test('report matrix, company scope, private helpers and anonymous/service callers fail closed',async t=>{
+ await beginIsolatedCase(db,t);
+ for(const role of ['anon','service_role']){await assumeSqlRole(db,role);await deniedSql(db,"select run_aging_report('AP','{}')");}
+ await assumeSecurityUser(db,1,2);await deniedSql(db,"select run_aging_report('AP','{}')");
+ await assumeSecurityUser(db);await deniedSql(db,"select report_delivery_private.run_aging_report('AP','{}')");
+ await deniedSql(db,"select public.aging_original_currency_breakdown('AP','{}',true)");
+ await deniedSql(db,"select run_aging_report('AP',$1)",[{...base,subsidiaryIds:[99]}],'P0001');
+ for(const table of ['invoice','supplier_invoice','gl_impact'])await deniedSql(db,'delete from '+table);
+});
+test('registered-session revocation prevents aging access with otherwise valid company membership',async t=>{
+ await beginIsolatedCase(db,t);await assumeSecurityUser(db);assert.ok((await report('AR')).rows.length);
+ await db.exec('reset role;update sessions set revoked_at=now() where user_id=1');await assumeSecurityUser(db);await deniedSql(db,"select run_aging_report('AR','{}')");
+});
