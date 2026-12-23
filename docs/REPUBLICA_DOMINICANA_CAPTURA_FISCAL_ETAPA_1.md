@@ -24,6 +24,6 @@ Los importes se ingresan en DOP y se almacenan como centavos enteros. Esta panta
 
 Pruebas: `scripts/dominican-fiscal.test.mjs`, `scripts/dominican-fiscal-sql.test.mjs` y `scripts/dominican-fiscal-ui.test.mjs`. SQL ejecutado exclusivamente en PGlite con datos sintéticos; UI en Chromium local con API simulada. No equivalen a validación funcional en producción.
 
-Migracion: `20261223180000_dominican_fiscal_capture.sql`. La copia aislada sobre main compila correctamente con las dependencias fijadas. Las pruebas especificas pasan. La aplicacion y publicacion se verifican en el recibo local de despliegue; no reaplicar si figura registrada en Supabase.
+Migracion: `20261223141936_dominican_fiscal_capture.sql`. La copia aislada sobre main compila correctamente con las dependencias fijadas. Las pruebas especificas pasan. La aplicacion y publicacion se verifican en el recibo local de despliegue; no reaplicar si figura registrada en Supabase.
 
 La segunda etapa requiere reconciliación con un mes real, tratamiento fiscal del régimen/e-CF de la compañía, selección temporal de comprobantes/retenciones, consumidores finales y exportación al esquema vigente DGII.

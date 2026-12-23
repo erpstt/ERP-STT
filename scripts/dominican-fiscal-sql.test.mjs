@@ -22,7 +22,7 @@ create table customer_payment(like supplier_payment including all);insert into c
 create table supplier_payment_application(payment_id bigint,invoice_id bigint);insert into supplier_payment_application values(1,1),(1,2),(1,3);
 create table customer_payment_application(like supplier_payment_application);insert into customer_payment_application select * from supplier_payment_application;
 `);
-await db.exec(await readFile(new URL('../supabase/migrations/20261223180000_dominican_fiscal_capture.sql',import.meta.url),'utf8'));
+await db.exec(await readFile(new URL('../supabase/migrations/20261223141936_dominican_fiscal_capture.sql',import.meta.url),'utf8'));
 const input={format:'606',identityType:1,identity:'123456789',ncf:'B0100000001',documentDate:'2026-12-01',category:2,goods:10000,services:0,itbis:1800,itbisCost:0,itbisProportional:0,selectiveTax:0,otherTax:0,legalTip:0,purchasePaymentMethod:4};
 const rpc=async(action='get',kind='purchase',id=1,data=null,version=null,related=0)=>(await db.query('select public.dominican_fiscal_capture($1,$2,$3,$4,$5,$6) result',[action,kind,id,data,version,related])).rows[0].result;
 after(()=>db.close());
