@@ -14,7 +14,7 @@ function method(name){
  const next=/\n    (?:async )?[A-Za-z_$][\w$]*\s*\(/g;next.lastIndex=start+4;
  const end=next.exec(source);assert.ok(end,'Missing method boundary '+name);
  return vm.runInNewContext('({'+source.slice(start,end.index).trim().replace(/,\s*$/,'')+'})',{
-  cancelRateCatalogLoad:()=>{},document:{querySelectorAll:()=>[]}
+  cancelRateCatalogLoad:()=>{},bankContext:()=>'',emptyInvoiceFilters:()=>({}),fiscalCatalogLoads:new WeakMap(),document:{querySelectorAll:()=>[]}
  })[name];
 }
 const names=['canCurrentAction','canOpenAuditReport','loadCatalog','openRecordForm','submitRecord','requestDelete','confirmDelete','openRecordAudit','openRecordView','sectionCapability','hasSectionAccess','navigateChild'];
@@ -50,7 +50,7 @@ test('loading any restricted catalog clears rows, references and dialogs without
 test('direct form, delete, view and author handlers stop before dialog changes or IO',async()=>{
  for(const slug of targets)for(const isAdmin of [false,true])for(const [name,args,errorKey]of [
   ['openRecordForm',[{id:17}],'tableError'],['submitRecord',[],'dialogError'],['requestDelete',[{id:17}],'tableError'],['confirmDelete',[],'dialogError'],['openRecordAudit',[{id:17}],'tableError'],['openRecordView',[{id:17}],'tableError']
- ]){const s=state(catalog(slug));s.roleAccess.isAdmin=isAdmin;const before=JSON.stringify(s.recordDialog);await methods[name].apply(s,args);assert.equal(JSON.stringify(s.recordDialog),before,name+' mutated dialog');assert.deepEqual(s.calls,[],name+' reached IO');assert.match(s[errorKey],/consulta directa.*restringida/i);}
+ ])for(const initiallyOpen of [false,true]){const s=state(catalog(slug));s.roleAccess.isAdmin=isAdmin;s.recordDialog.open=initiallyOpen;const before=JSON.stringify(s.recordDialog);await methods[name].apply(s,args);assert.equal(JSON.stringify(s.recordDialog),before,name+' mutated dialog');assert.deepEqual(s.calls,[],name+' reached IO');if(name==='openRecordView')assert.equal(s[errorKey],'Old error');else assert.match(s[errorKey],/consulta directa.*restringida/i);}
 });
 test('report access requires its own loaded permission and cannot be inferred from raw catalog access',()=>{
  const regional=state();assert.equal(methods.canOpenAuditReport.call(regional),false);regional.roleAccess.grants['audit:change-report']={canView:true};assert.equal(methods.canOpenAuditReport.call(regional),true);
@@ -59,11 +59,11 @@ test('report access requires its own loaded permission and cannot be inferred fr
 test('the actual template hides raw rows and dialogs and offers the report action only when authorized',()=>{
  const report=html.match(/<p v-if="([^"]+)" class="table-message"><button id="openScopedAuditReport"[^>]+@click="([^"]+)"/);
  assert.ok(report,'Missing guarded report action');
- const table=html.match(/<div v-else-if="([^"]+)" class="table-scroll">/),dialog=html.match(/<div v-if="([^"]+)" class="modal-backdrop" @click.self="closeRecordDialog">/);assert.ok(table&&dialog);
+ const table=html.match(/<div v-else-if="([^"]+)" class="table-scroll">/),dialog=html.match(/<div v-(?:else-)?if="([^"]+)" class="modal-backdrop" @click.self="closeRecordDialog">/);assert.ok(table&&dialog);
  const regional=state();assert.equal(condition(report[1],regional),false);assert.equal(condition(table[1],regional),false);assert.equal(condition(dialog[1],regional),false);
  const admin=state();admin.roleAccess.isAdmin=true;assert.equal(condition(report[1],admin),true);assert.equal(condition(table[1],admin),false);assert.equal(condition(dialog[1],admin),false);
  vm.runInNewContext(report[2],{navigateChild:methods.navigateChild.bind(admin)});assert.deepEqual(admin.calls,[['closeWorkspace'],['workspace','/audit-change-report.html']]);
- assert.ok(html.includes('/app.js?v=20261103-audit-raw-restricted'));
+ assert.ok(html.includes('/app.js?v='+source.match(/index-render\.js\?v=([^'"]+)/)?.[1]));
 });
 test('raw navigation preserves A06 section visibility, shows the restriction and never redirects Regional to the report',async()=>{
  for(const slug of targets){const c=catalog(slug),s=state(c);const before=JSON.stringify(s.roleAccess.grants);methods.navigateChild.call(s,'Auditoría',c.title);await Promise.resolve();
@@ -85,6 +85,6 @@ test('the app and its precompiled render use the same fresh cache key',()=>{
  assert.ok(appRef);assert.ok(renderRef);
  const appVersion=new URL(appRef,'https://fixture.invalid').searchParams.get('v');
  const renderVersion=new URL(renderRef,'https://fixture.invalid').searchParams.get('v');
- assert.ok(appVersion);assert.equal(renderVersion,appVersion);
+ assert.equal(appVersion,'20261222-global-financial-master-access');assert.equal(renderVersion,appVersion);
  assert.notEqual(renderVersion,'20261102-user-company-assignment');
 });

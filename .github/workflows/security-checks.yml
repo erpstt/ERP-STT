@@ -359,7 +359,11 @@ jobs:
             scripts/financial-statement-presentation-ui.test.mjs \
             scripts/general-ledger-original-currency-exports.test.mjs \
             scripts/spreadsheet-security.test.mjs \
-            scripts/xss-report-security.test.mjs
+            scripts/xss-report-security.test.mjs \
+            scripts/global-financial-master-sql.test.mjs \
+            scripts/global-financial-master-api.test.mjs \
+            scripts/global-financial-master-ui.test.mjs \
+            scripts/audit-raw-ui-security.test.mjs
 
       - name: Reject high and critical dependency advisories
         run: npm audit --audit-level=high
