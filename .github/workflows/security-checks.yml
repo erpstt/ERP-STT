@@ -388,6 +388,8 @@ jobs:
             scripts/test-payment-notifications-db.mjs \
             scripts/test-expense-approval-email-db.mjs \
             scripts/expense-approval-email-entrypoint-safety.test.mjs \
+            scripts/opening-date-trigger-tests.mjs \
+            scripts/opening-date-trigger-entrypoint-safety.test.mjs \
             scripts/sales-invoice-number-sequence-integrity-db.test.mjs \
             scripts/sales-invoice-number-integrity-entrypoint-safety.test.mjs \
             scripts/tax-withholding-base-tests.mjs \
