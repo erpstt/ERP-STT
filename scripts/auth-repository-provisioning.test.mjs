@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createHash } from 'node:crypto';
+import{createLoginCredentialControlFixture}from'./fixtures/login-credential-control.mjs';
+const credentialControl=createLoginCredentialControlFixture();
 
 const originalFetch=globalThis.fetch,originalEnvironment={...process.env};
 const json=(value,status=200)=>new Response(JSON.stringify(value),{status,headers:{'Content-Type':'application/json'}});
@@ -16,6 +18,7 @@ test('login valida identidad ERP mediante registro exclusivo del servidor',async
   process.env.SUPABASE_SERVICE_ROLE_KEY='sb_secret_synthetic';
   const requests=[];
   globalThis.fetch=async(input,init={})=>{
+    const control=credentialControl(new URL(String(input)).pathname,init.body?JSON.parse(init.body):null);if(control)return json(control);
     const url=new URL(String(input)),method=init.method??'GET';
     requests.push({url:url.toString(),method,body:init.body,headers:init.headers});
     if(url.pathname==='/auth/v1/token')return json({access_token:accessToken,refresh_token:'synthetic-refresh-login-only',user:{id:'123e4567-e89b-42d3-a456-426614174000',email:'persona@example.com'}});
@@ -45,6 +48,7 @@ test('login revoca Auth local y no autoaprovisiona si el registro protegido fall
   process.env.SUPABASE_SERVICE_ROLE_KEY='sb_secret_synthetic';
   const requests=[];let loggedOut=false;
   globalThis.fetch=async(input,init={})=>{
+    const control=credentialControl(new URL(String(input)).pathname,init.body?JSON.parse(init.body):null);if(control)return json(control);
     const url=new URL(String(input)),method=init.method??'GET';
     requests.push({url:url.toString(),method,body:init.body,headers:init.headers});
     if(url.pathname==='/auth/v1/token')return json({access_token:accessToken,refresh_token:'synthetic-refresh-login-only',user:{id:'123e4567-e89b-42d3-a456-426614174000',email:'persona@example.com'}});
@@ -65,6 +69,7 @@ test('login inicializa historial con el dispositivo del cuerpo y el JWT del usua
   process.env.SUPABASE_SERVICE_ROLE_KEY='sb_secret_synthetic';
   const deviceToken='  login-device-with-more-than-twenty-characters  ',historyRequests=[];
   globalThis.fetch=async(input,init={})=>{
+    const control=credentialControl(new URL(String(input)).pathname,init.body?JSON.parse(init.body):null);if(control)return json(control);
     const url=new URL(String(input)),method=init.method??'GET',headers=new Headers(init.headers);
     if(url.pathname==='/auth/v1/token')return json({access_token:accessToken,refresh_token:'synthetic-refresh-login-only',user:{id:'123e4567-e89b-42d3-a456-426614174000',email:'persona@example.com'}});
     if(url.pathname==='/rest/v1/rpc/security_register_login')return json({userId:44,expiresAt:new Date(Date.now()+900000).toISOString()});
@@ -105,6 +110,7 @@ test('logins concurrentes reemplazan el contexto heredado con su propio disposit
   let arrivals=0,releaseHistory;
   const bothReading=new Promise(resolve=>{releaseHistory=resolve;});
   globalThis.fetch=async(input,init={})=>{
+    const control=credentialControl(new URL(String(input)).pathname,init.body?JSON.parse(init.body):null);if(control)return json(control);
     const url=new URL(String(input)),headers=new Headers(init.headers),method=init.method??'GET';
     if(url.pathname==='/auth/v1/token'){
       const account=accounts.find(item=>item.email===JSON.parse(init.body).email);
@@ -150,6 +156,7 @@ for(const failureMethod of ['GET','POST'])test(`login revoca Auth local si falla
   process.env.SUPABASE_SERVICE_ROLE_KEY='sb_secret_synthetic';
   const requests=[];
   globalThis.fetch=async(input,init={})=>{
+    const control=credentialControl(new URL(String(input)).pathname,init.body?JSON.parse(init.body):null);if(control)return json(control);
     const url=new URL(String(input)),method=init.method??'GET';
     requests.push({url,method,headers:new Headers(init.headers)});
     if(url.pathname==='/auth/v1/token')return json({access_token:accessToken,refresh_token:'synthetic-refresh-login-only',user:{id:'123e4567-e89b-42d3-a456-426614174000',email:'persona@example.com'}});

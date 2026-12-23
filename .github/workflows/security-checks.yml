@@ -406,7 +406,16 @@ jobs:
             scripts/classified-receivables-public-errors.test.mjs \
             scripts/intercompany-loan-report-db.test.mjs \
             scripts/intercompany-commercial-report-db.test.mjs \
-            scripts/intercompany-report-entrypoint-safety.test.mjs
+            scripts/intercompany-report-entrypoint-safety.test.mjs \
+            scripts/distributed-login-limit-sql.test.mjs \
+            scripts/distributed-login-limit-api.test.mjs \
+            scripts/distributed-login-limit-http.test.mjs \
+            scripts/distributed-login-isolation.test.mjs \
+            scripts/login-response-body.test.mjs \
+            scripts/distributed-login-response-body-http.test.mjs \
+            scripts/professional-services-public-errors.test.mjs \
+            scripts/opening-ar-ap-aging-report-db.test.mjs \
+            scripts/opening-ar-ap-aging-entrypoint-safety.test.mjs
 
       - name: Reject high and critical dependency advisories
         run: npm audit --audit-level=high

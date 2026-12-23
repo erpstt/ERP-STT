@@ -5,6 +5,8 @@ import { createServer, request as httpRequest } from 'node:http';
 import { lstat, mkdir, mkdtemp, readdir, realpath, rm } from 'node:fs/promises';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import{createLoginCredentialControlFixture}from'./fixtures/login-credential-control.mjs';
+const credentialControl=createLoginCredentialControlFixture();
 
 assert.deepEqual(process.argv.slice(2), [], 'This isolated fixture accepts no destinations or credentials');
 
@@ -152,7 +154,9 @@ before(async () => {
         path: request.url, method: request.method,
         authorization: request.headers.authorization, key: request.headers.apikey, body
       });
-      if (request.url === '/rest/v1/rpc/assert_request_access' && request.method === 'POST') {
+      const control=credentialControl(request.url,body);
+      if(control){response.end(JSON.stringify(control));}
+      else if (request.url === '/rest/v1/rpc/assert_request_access' && request.method === 'POST') {
         response.end(JSON.stringify({ allowed: true, roleAccess }));
       } else if (request.url === '/rest/v1/rpc/auth_bootstrap_context' && request.method === 'POST') {
         response.end(JSON.stringify(bootstrapPayload));
@@ -278,8 +282,9 @@ test('a login at exactly 16 KiB reaches only the synthetic Auth rejection and re
   const response = await localRequest('/api/auth/login', { raw: jsonAtBytes(input, publicLimit), chunked: true });
   assert.equal(response.status, 400);
   assert.equal(response.json().error.message, 'No fue posible iniciar sesión. Revisa tus datos o inténtalo más tarde.');
-  assert.equal(calls.length, count + 1);
-  const call = calls.at(-1);
+  assert.deepEqual(calls.slice(count).map(call=>call.path),['/rest/v1/rpc/security_reserve_login_credential_attempt','/auth/v1/token?grant_type=password','/rest/v1/rpc/security_finish_login_credential_attempt']);
+  assert.equal(calls.at(-1).body.p_success,false);
+  const call = calls.at(-2);
   assert.equal(call.path, '/auth/v1/token?grant_type=password');
   assert.equal(call.key, serviceKey);
   assert.equal(call.authorization, 'Bearer ' + serviceKey);
@@ -309,7 +314,8 @@ test('small valid-shaped login still delegates to synthetic Auth without opening
   const response = await localRequest('/api/auth/login', { raw: JSON.stringify(input) });
   assert.equal(response.status, 400);
   assert.equal(response.json().error.message, 'No fue posible iniciar sesión. Revisa tus datos o inténtalo más tarde.');
-  assert.deepEqual(calls.slice(count).map(call => call.path), ['/auth/v1/token?grant_type=password']);
+  assert.deepEqual(calls.slice(count).map(call => call.path), ['/rest/v1/rpc/security_reserve_login_credential_attempt','/auth/v1/token?grant_type=password','/rest/v1/rpc/security_finish_login_credential_attempt']);
+  assert.equal(calls.at(-1).body.p_success,false);
 });
 
 test('authenticated bootstrap retains the larger operational body allowance and authorization before its mock RPC', async () => {
@@ -367,6 +373,8 @@ test('operational routes keep requiring authentication even with a body larger t
 test('all upstream calls remained in the explicit synthetic allowlist and the router remains healthy', async () => {
   assert.deepEqual(unexpected, []);
   const allowed = new Set([
+    '/rest/v1/rpc/security_reserve_login_credential_attempt',
+    '/rest/v1/rpc/security_finish_login_credential_attempt',
     '/auth/v1/token?grant_type=password',
     '/rest/v1/rpc/assert_request_access',
     '/rest/v1/rpc/auth_bootstrap_context'

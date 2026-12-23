@@ -3,6 +3,8 @@ import {test} from 'node:test';
 import {createServer} from 'node:http';
 import {spawn} from 'node:child_process';
 import {createHash} from 'node:crypto';
+import{createLoginCredentialControlFixture}from'./fixtures/login-credential-control.mjs';
+const credentialControl=createLoginCredentialControlFixture();
 
 const uid='123e4567-e89b-42d3-a456-426614174000',device='synthetic-http-device-more-than-twenty-characters';
 const digest=value=>createHash('sha256').update(value).digest('hex'),encode=value=>Buffer.from(JSON.stringify(value)).toString('base64url');
@@ -13,6 +15,7 @@ test('HTTP renewal protects cookie boundaries, origin/body limits, transient sta
  const stub=createServer(async(req,res)=>{
   const url=new URL(req.url,'http://fixture'),chunks=[];for await(const part of req)chunks.push(part);const body=JSON.parse(Buffer.concat(chunks).toString()||'{}');calls.push(url.pathname);res.setHeader('Content-Type','application/json');
   const reply=(value,status=200)=>{res.writeHead(status);res.end(JSON.stringify(value));};
+  const control=credentialControl(url.pathname,body);if(control)return reply(control);
   if(url.pathname==='/auth/v1/token'&&url.searchParams.get('grant_type')==='password'){
    const sid=`11111111-0000-4000-8000-${String(++loginCount).padStart(12,'0')}`,token=jwt(sid,++version);bindings.set(sid,{hash:digest(token),active:true});return reply({access_token:token,refresh_token:'synthetic-provider-refresh-secret-'+sid,user:{id:uid,email:'synthetic@example.invalid'}});
   }

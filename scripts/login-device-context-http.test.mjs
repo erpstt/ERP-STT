@@ -6,6 +6,8 @@ import { lstat, mkdir, mkdtemp, readdir, realpath, rm } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import{createLoginCredentialControlFixture}from'./fixtures/login-credential-control.mjs';
+const credentialControl=createLoginCredentialControlFixture();
 
 assert.deepEqual(process.argv.slice(2), [], 'This isolated HTTP test accepts no destinations or credentials');
 
@@ -65,6 +67,7 @@ test('login HTTP inicializa historial con el dispositivo del cuerpo, sin cabecer
         response.end(JSON.stringify(value));
       };
 
+      const control=credentialControl(url.pathname,body);if(control)return json(control);
       if (url.pathname === '/auth/v1/token' && request.method === 'POST') {
         assert.equal(url.searchParams.get('grant_type'), 'password');
         assert.deepEqual(body, { email, password });

@@ -93,6 +93,11 @@ export function withSupabaseRequestSignal<T>(signal: AbortSignal, operation: () 
   return requestSignalStorage.run(signal, operation);
 }
 
+/** The login body reader must retain the HTTP cancellation after response headers. */
+export function currentSupabaseRequestSignal(): AbortSignal | undefined {
+  return requestSignalStorage.getStore();
+}
+
 async function abortableDelay(delayMs: number, signals: Array<AbortSignal | null | undefined>): Promise<void> {
   if (!delayMs) return;
   const activeSignals = signals.filter((signal): signal is AbortSignal => Boolean(signal));
