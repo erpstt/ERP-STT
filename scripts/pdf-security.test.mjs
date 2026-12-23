@@ -2,10 +2,17 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { spawn } from 'node:child_process';
 import { test } from 'node:test';
+import { mkdtemp, realpath, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { PdfRenderGate, pdfProcessEnvironment, preparePdfHtml, renderSafePdf } from '../dist/core/security/pdf-renderer.js';
 import { renderAccountingPdf, validateAccountingPdfRequest } from '../dist/modules/reports/accounting-pdf.service.js';
 import { primeRoleAccessCache, invalidateRoleAccessCaches } from '../dist/modules/security-catalogs/role-access-matrix.module.js';
 import { bankCloseReportHtml, bankBalancesPdfHtml } from '../public/bank-report-pdf.js';
+
+const pdfReportResources = ['reports:accounting-reports', 'reports:bank-reconciliation', 'reports:bank-balances', 'reports:pending-invoice-control', 'reports:income-forecast'];
+const pdfReportGrants = (canView, generalOnly = false) => pdfReportResources.map(resourceKey => ({ resourceKey, canView: canView && (!generalOnly || resourceKey === 'reports:accounting-reports'), canCreate: false, canEdit: false, canDelete: false }));
 
 test('rechaza HTML del cliente antes de consultar datos o lanzar Chrome', async t => {
   const originalFetch = globalThis.fetch;
@@ -71,21 +78,44 @@ test('las rutas HTTP rechazan HTML, exceso de tamaño y roles sin permiso con Su
   const stub = createServer((request, response) => {
     response.setHeader('Content-Type', 'application/json');
     if (request.url !== '/rest/v1/rpc/assert_request_access') { dataQueries++; response.writeHead(500); response.end('{}'); return; }
-    response.end(JSON.stringify({ allowed: true, roleAccess: { isAdmin: false, grants: [{ resourceKey: 'reports:accounting-reports', canView: !request.headers.authorization.includes('denied'), canCreate: false, canEdit: false, canDelete: false }] } }));
+    const authorization = request.headers.authorization ?? '';
+    response.end(JSON.stringify({ allowed: true, roleAccess: { isAdmin: false, grants: pdfReportGrants(!authorization.includes('denied'), authorization.includes('general-only')) } }));
   });
   await new Promise(resolve => stub.listen(0, '127.0.0.1', resolve));
   t.after(() => new Promise(resolve => { stub.closeAllConnections(); stub.close(resolve); }));
   const probe = createServer(); await new Promise(resolve => probe.listen(0, '127.0.0.1', resolve));
   const port = probe.address().port; await new Promise(resolve => probe.close(resolve));
   const base = `http://127.0.0.1:${port}`;
-  const child = spawn(process.execPath, ['dist/server.js'], { env: { ...process.env, PORT: String(port), DISABLE_BACKGROUND_JOBS: 'true', SUPABASE_URL: `http://127.0.0.1:${stub.address().port}`, SUPABASE_ANON_KEY: 'public-fixture', SUPABASE_SERVICE_ROLE_KEY: 'service-fixture', AUTH_REQUEST_ACCESS_CACHE_TTL_MS: '0' }, stdio: 'ignore' });
-  t.after(() => { child.kill(); });
+  const environment = Object.fromEntries(Object.entries(process.env).filter(([key]) => /^(?:PATH|SystemRoot|WINDIR|COMSPEC|PATHEXT|TEMP|TMP|TMPDIR)$/i.test(key)));
+  const temporaryBase = await realpath(tmpdir());
+  const fixtureCwd = await realpath(await mkdtemp(join(temporaryBase, 'gentia-pdf-http-')));
+  assert.equal(dirname(fixtureCwd), temporaryBase);
+  const child = spawn(process.execPath, [fileURLToPath(new URL('../dist/server.js', import.meta.url))], { cwd: fixtureCwd, env: { ...environment, NODE_ENV: 'test', PORT: String(port), DISABLE_BACKGROUND_JOBS: 'true', EMAIL_NOTIFICATIONS_ENABLED: 'false', SUPABASE_URL: `http://127.0.0.1:${stub.address().port}`, SUPABASE_ANON_KEY: 'public-fixture', SUPABASE_SERVICE_ROLE_KEY: 'service-fixture', AUTH_REQUEST_ACCESS_CACHE_TTL_MS: '0' }, windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] });
+  let startupError, stderr = '', closed = false;
+  child.on('error', error => { startupError = error.code ?? error.name; });
+  child.stderr.on('data', chunk => { stderr = (stderr + String(chunk)).slice(-4096); });
+  const childClosed = new Promise(resolve => child.once('close', () => { closed = true; resolve(); }));
+  t.after(async () => {
+    if (!closed) {
+      child.kill();
+      let deadline;
+      try { await Promise.race([childClosed, new Promise((_, reject) => { deadline = setTimeout(() => reject(Error('Synthetic HTTP child did not close')), 5000); })]); }
+      finally { clearTimeout(deadline); }
+    }
+    assert.equal(closed, true);
+    assert.equal(dirname(fixtureCwd), temporaryBase);
+    assert.ok(fixtureCwd.startsWith(join(temporaryBase, 'gentia-pdf-http-')));
+    assert.equal(await realpath(fixtureCwd), fixtureCwd);
+    await rm(fixtureCwd, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 });
+  });
   let ready = false;
-  for (let attempt = 0; attempt < 60; attempt++) {
-    try { const response = await fetch(base + '/api/health'); if (response.ok) { ready = true; break; } } catch {}
+  const readinessDeadline = Date.now() + 10_000;
+  for (let attempt = 0; attempt < 100 && Date.now() < readinessDeadline; attempt++) {
+    if (startupError || closed) break;
+    try { const response = await fetch(base + '/api/health', { signal: AbortSignal.timeout(500) }); if (response.ok) { ready = true; break; } } catch {}
     await new Promise(resolve => setTimeout(resolve, 100));
   }
-  assert.ok(ready, 'El servidor HTTP de prueba debe iniciar');
+  assert.ok(ready, `Synthetic HTTP server must start; ${startupError ?? child.exitCode ?? 'readiness deadline'}; ${stderr}`);
   const headers = { Authorization: 'Bearer pdf-http-fixture', 'X-Device-Token': 'pdf-http-device-token-fixture', 'Content-Type': 'application/json' };
   for (const path of ['/api/reports/accounting/bank-reconciliation/pdf', '/api/reports/accounting/pending-invoice-control/pdf', '/api/reports/income-forecast/pdf']) {
     const response = await fetch(base + path, { method: 'POST', headers, body: JSON.stringify({ html: '<!doctype html><iframe src="file:///secret">' }) });
@@ -95,6 +125,8 @@ test('las rutas HTTP rechazan HTML, exceso de tamaño y roles sin permiso con Su
   assert.equal(excessive.status, 413);
   const denied = await fetch(base + '/api/reports/accounting/bank-reconciliation/pdf', { method: 'POST', headers: { ...headers, Authorization: 'Bearer pdf-http-denied-fixture' }, body: JSON.stringify({ kind: 'bank-balances', filters: { subsidiaryIds: [1] } }) });
   assert.equal(denied.status, 403);
+  const generalOnly = await fetch(base + '/api/reports/accounting/bank-reconciliation/pdf', { method: 'POST', headers: { ...headers, Authorization: 'Bearer pdf-http-general-only-fixture' }, body: JSON.stringify({ kind: 'bank-balances', filters: { subsidiaryIds: [1] } }) });
+  assert.equal(generalOnly.status, 403, 'General reports permission cannot replace the specific report permission');
   const anonymous = await fetch(base + '/api/reports/accounting/bank-reconciliation/pdf', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
   assert.equal(anonymous.status, 401);
   assert.equal(dataQueries, 0, 'Los rechazos deben ocurrir antes de consultar datos financieros');
@@ -122,7 +154,7 @@ test('los cuatro PDF consultan datos con el JWT del actor y generan descargas si
   });
   process.env.SUPABASE_URL = 'https://pdf-fixture.invalid'; process.env.SUPABASE_ANON_KEY = 'public-fixture';
   const auth = 'Bearer pdf-authorized-fixture';
-  await primeRoleAccessCache(auth, { isAdmin: false, grants: [{ resourceKey: 'reports:accounting-reports', canView: true }] });
+  await primeRoleAccessCache(auth, { isAdmin: false, grants: pdfReportGrants(true) });
   const options = { subsidiaries: [{ id: 1, name: 'Empresa de prueba', currencyId: 1 }], currencies: [{ id: 1, code: 'USD', name: 'Dólar', symbol: '$' }], years: [{ id: 1, name: '2026' }], scenarios: [], pendingInvoiceOptions: { customers: [] } };
   const source = { start: '2026-01-01', end: '2026-12-31', cutoff: '2026-08-31', companies: [{ id: 1, name: 'Empresa de prueba', currencyId: 1 }], currencies: [{ id: 1, code: 'USD' }], accounts: [{ id: 10, number: '4001', name: 'Ventas', category: 'Ingreso', groupId: 1 }], groups: [{ id: 1, code: '4', name: 'Ingresos', level: 1 }], facts: [{ subsidiary_id: 1, account_id: 10, month: '2026-01-01', amount: -800 }], budgets: [], rates: [], consolidatedRates: [] };
   const fixtures = {
