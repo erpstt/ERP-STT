@@ -1,3 +1,4 @@
+import {dominicanReportAction} from './modules/reports/dominican-report.service.js';
 import {dominicanFiscalAction} from './modules/reports/dominican-fiscal.service.js';
 import {pendingCostControl} from './modules/reports/pending-cost-control.service.js';
 import {publicCsat} from './modules/support/support-csat.service.js';
@@ -797,6 +798,8 @@ const server = createServer((request, response) => {
     }
     const supportFileRoute=accessUrl.pathname.match(/^\/api\/support\/cases\/([1-9][0-9]*)\/files\/([1-9][0-9]*)$/);
     if(supportFileRoute&&request.method==='GET')return download(response,await supportFile(request.headers.authorization!,Number(supportFileRoute[1]),Number(supportFileRoute[2])));
+    const dominicanReportRoute=request.url?.split('?')[0].match(/^\/api\/reports\/dominican-fiscal\/(preview|txt|excel|history)$/);
+    if(dominicanReportRoute&&request.method==='POST'){const result=await dominicanReportAction(request.headers.authorization!,dominicanReportRoute[1],await body(request)as Record<string,unknown>);return dominicanReportRoute[1]==='txt'||dominicanReportRoute[1]==='excel'?download(response,result as {fileName:string;mimeType:string;buffer:Buffer}):json(response,200,result);}
     const dominicanFiscalRoute=request.url?.split('?')[0].match(/^\/api\/dominican-fiscal\/(get|save)$/);
     if(dominicanFiscalRoute?.[1]==='get'&&request.method==='GET'){const params=new URL(request.url!,'http://localhost').searchParams;return json(response,200,await dominicanFiscalAction(request.headers.authorization!,'get',{kind:params.get('kind'),id:Number(params.get('id')),invoiceId:Number(params.get('invoiceId')||0)}));}
     if(dominicanFiscalRoute&&request.method==='POST')return json(response,200,await dominicanFiscalAction(request.headers.authorization!,dominicanFiscalRoute[1],await body(request)as Record<string,unknown>));

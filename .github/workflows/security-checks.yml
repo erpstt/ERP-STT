@@ -434,6 +434,9 @@ jobs:
       - name: Verify Dominican fiscal capture
         run: node --test --test-concurrency=1 scripts/dominican-fiscal.test.mjs scripts/dominican-fiscal-sql.test.mjs scripts/dominican-fiscal-ui.test.mjs
 
+      - name: Verify Dominican monthly reports
+        run: node --test --test-concurrency=1 scripts/dominican-report-model.test.mjs scripts/dominican-report-sql.test.mjs scripts/dominican-report-api.test.mjs scripts/dominican-report-ui.test.mjs scripts/report-role-permissions.test.mjs
+
       - name: Reject high and critical dependency advisories
         run: npm audit --audit-level=high
 

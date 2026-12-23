@@ -1,7 +1,7 @@
 /** Fiscal capture contract. Amounts are integer centavos in DOP. */
 export type DominicanFiscalRecord = {
   format: '606' | '607';
-  identityType: 1 | 2 | 3;
+  identityType: 0 | 1 | 2 | 3;
   identity: string;
   ncf: string;
   modifiedNcf?: string;
@@ -16,6 +16,10 @@ export type DominicanFiscalRecord = {
   otherTax: number;
   legalTip: number;
   purchasePaymentMethod?: number;
+  withholdingDate?: string;
+  withheldItbis?: number;
+  withheldIsr?: number;
+  isrType?: number;
   saleMethods?: Partial<Record<'cash' | 'bank' | 'card' | 'credit' | 'voucher' | 'barter' | 'other', number>>;
 };
 
@@ -28,6 +32,7 @@ export type DominicanFiscalSettlement = {
   itbisWithheld: number;
   isrWithheld: number;
   isrType?: number;
+  paymentMethod?: number;
 };
 
 const ncfPattern = /^(?:B\d{10}|E\d{12})$/;
@@ -52,7 +57,8 @@ function money(value: unknown): value is number {
 export function validateDominicanFiscal(record: DominicanFiscalRecord): string[] {
   const issues: string[] = [];
   if (!['606','607'].includes(record.format)) issues.push('Formato inválido.');
-  if (![1,2,3].includes(record.identityType)) issues.push('Tipo de identificación inválido.');
+  const anonymousConsumption = record.format==='607' && (record.ncf?.startsWith('B02') || record.modifiedNcf?.startsWith('B02')) && record.goods+record.services<25000000 && record.identityType===0 && record.identity==='';
+  if (![1,2,3].includes(record.identityType) && !anonymousConsumption) issues.push('Tipo de identificación inválido.');
   if (record.identityType === 1 && !/^\d{9}$/.test(record.identity)) issues.push('El RNC debe contener 9 dígitos.');
   if (record.identityType === 2 && !/^\d{11}$/.test(record.identity)) issues.push('La cédula debe contener 11 dígitos.');
   if (record.identityType === 3 && !record.identity.trim()) issues.push('Indique el pasaporte o identificación tributaria.');
@@ -66,6 +72,9 @@ export function validateDominicanFiscal(record: DominicanFiscalRecord): string[]
   if (!amounts.every(money)) issues.push('Los importes deben ser centavos enteros no negativos.');
   if (record.itbisCost > record.itbis) issues.push('El ITBIS al costo supera el facturado.');
   if (record.itbisProportional > record.itbis) issues.push('El ITBIS proporcional supera el facturado.');
+  if ([record.withheldItbis,record.withheldIsr].some(value=>value!==undefined&&!money(value))) issues.push('Retenciones del comprobante inválidas.');
+  if ((record.withheldItbis||0)+(record.withheldIsr||0)>0 && !validDate(record.withholdingDate||'')) issues.push('Indique la fecha de retención del comprobante.');
+  if((record.withheldIsr||0)>0&&(!Number.isInteger(record.isrType)||record.isrType!<1||record.isrType!>9))issues.push('Indique el tipo de retención ISR del comprobante.');
   if (record.format === '606' && (!Number.isInteger(record.purchasePaymentMethod) || record.purchasePaymentMethod! < 1 || record.purchasePaymentMethod! > 7)) issues.push('Seleccione la forma de pago de compras.');
   if (record.format === '607') {
     const entries = Object.entries(record.saleMethods ?? {});
@@ -82,5 +91,6 @@ export function validateDominicanSettlement(event: DominicanFiscalSettlement, fo
   if (!validDate(event.date)) issues.push('Fecha de pago o retención inválida.');
   if (![event.amount,event.itbisWithheld,event.isrWithheld].every(money)) issues.push('Importes de liquidación inválidos.');
   if (format === '606' && event.isrWithheld > 0 && (!Number.isInteger(event.isrType) || event.isrType! < 1 || event.isrType! > 9)) issues.push('Indique el tipo de retención ISR.');
+  if(event.paymentMethod!==undefined&&(!Number.isInteger(event.paymentMethod)||event.paymentMethod<1||event.paymentMethod>7)) issues.push('Forma de pago inválida.');
   return issues;
 }

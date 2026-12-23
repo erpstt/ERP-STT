@@ -80,7 +80,10 @@ test('database migration compiles real report wrappers, preserves grants, denies
     if not exists(select 1 from role_access_matrix where role_id=nullif(current_setting('test.role',true),'')::bigint and resource_key=k and can_view)then raise exception using errcode='42501',message='Denied';end if;end$$;
   `);
   await db.exec(await readFile(new URL('./report-role-permissions.sql',import.meta.url),'utf8'));
-  assert.equal((await db.query("select count(*)::int n from role_access_matrix where role_id=3 and resource_key like 'reports:%' and resource_key<>'reports:accounting-reports'")).rows[0].n,reportCatalog.filter(r=>!r.key.startsWith('asset-')).length);
+  // This historical migration inherits its original 28 reports once. Later
+  // additions must remain ungranted rather than expanding that inheritance.
+  assert.equal((await db.query("select count(*)::int n from role_access_matrix where role_id=3 and resource_key like 'reports:%' and resource_key<>'reports:accounting-reports'")).rows[0].n,28);
+  for(const key of ['dominican-fiscal','pending-cost-control','professional-services','withholdings'])assert.equal((await db.query('select count(*)::int n from role_access_matrix where role_id=3 and resource_key=$1',['reports:'+key])).rows[0].n,0);
   assert.equal((await db.query("select count(*)::int n from role_access_matrix where role_id=4 and resource_key like 'reports:asset-%'")).rows[0].n,7);
   await db.exec("set test.role='2'");
   for(const call of ["run_accounting_report('balance-sheet')","run_aging_report('AR')","run_general_ledger_export()","run_classified_receivables_report()","run_vat_declaration_report()","run_customer_payment_fee_report()","fixed_asset_analytics('{\"reportKey\":\"projection\"}')"]){

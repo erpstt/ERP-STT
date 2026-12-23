@@ -19,6 +19,7 @@ async function fixture(t,{width=1536,edit=false,error=duplicate,gate=null}={}){
  page.on('pageerror',failure=>errors.push(failure.message));
  await page.addInitScript(()=>{localStorage.setItem('nexo_token','synthetic-duplicate-token');localStorage.setItem('nexo_company','1');localStorage.setItem('nexo_role','2');localStorage.setItem('nexo_device_token','synthetic-duplicate-device');window.NexoSessionRenewal={current:()=>({generation:'synthetic-duplicate-generation'})};});
  await page.route('**/*',async route=>{const request=route.request(),url=new URL(request.url());if(url.origin!==baseURL)return route.fallback();if(url.pathname==='/supplier-invoice-entry.html')return route.fulfill({contentType:'text/html; charset=utf-8',body:served(await readFile('public/supplier-invoice-entry.html','utf8'))});if(!url.pathname.startsWith('/api/'))return route.fallback();const call={path:url.pathname,method:request.method(),body:request.postData()?request.postDataJSON():null};calls.push(call);
+  if(url.pathname==='/api/dominican-fiscal/get'){assert.equal(request.method(),'GET');return route.fulfill({json:{applicable:false}});}
   if(url.pathname==='/api/purchasing/supplier-invoice-access')return route.fulfill({json:{canView:true,canCreate:true,canEdit:true}});
   if(url.pathname==='/api/audit/record-actor')return route.fulfill({json:{}});
   if(url.pathname==='/api/purchasing/supplier-invoice-form-options')return route.fulfill({json:bundle(edit)});

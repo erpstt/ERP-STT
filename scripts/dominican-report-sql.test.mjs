@@ -1,0 +1,34 @@
+import {PGlite} from '@electric-sql/pglite';import {readFile} from 'node:fs/promises';import {test,after} from 'node:test';import assert from 'node:assert/strict';
+const db=new PGlite();after(()=>db.close());
+await db.exec(`create role anon;create role authenticated;create role service_role;create schema auth;create function auth.uid()returns uuid language sql as $$select '00000000-0000-0000-0000-000000000001'::uuid$$;
+create schema asset_posting_private;create function asset_posting_private.access(r text,a text)returns bigint language plpgsql as $$begin if current_setting('test.deny',true)='yes' then raise exception using errcode='42501';end if;return coalesce(nullif(current_setting('test.sid',true),''),'1')::bigint;end$$;
+create schema report_template_private;create function report_template_private.enter(r text,a text)returns bigint language sql as $$select asset_posting_private.access(r,a)$$;create function public.security_assert_role_access(r text,a text)returns void language plpgsql as $$begin perform asset_posting_private.access(r,a);end$$;
+create table countries(country_id bigint primary key,country_code_iso2 text);insert into countries values(1,'DO'),(2,'CR');
+create table currencies(currency_id bigint primary key,currency_code text);insert into currencies values(1,'DOP'),(2,'USD');
+create table subsidiaries(subsidiary_id bigint primary key,country_id bigint,currency_id bigint,name text,legal_name text,tax_id text);insert into subsidiaries values(1,1,1,'RD1','RD1','123456789'),(2,2,1,'CR','CR','222222222'),(3,1,1,'RD2','RD2','333333333'),(4,1,1,'RD3','RD3','444444444');
+create table journal(journal_id bigint primary key,subsidiary_id bigint,status text,reversed_from_journal_id bigint,journal_date date default date'2026-12-01');insert into journal(journal_id,subsidiary_id,status,reversed_from_journal_id) values(1,1,'CONTABILIZADO',null),(2,1,'CONTABILIZADO',null),(3,3,'CONTABILIZADO',null);
+create table "transaction"(transaction_id bigint primary key,subsidiary_id bigint);insert into "transaction"values(1,1),(3,3);
+create table supplier_invoice(invoice_id bigint primary key,subsidiary_id bigint,invoice_date date,invoice_number text,total_amount numeric,currency_id bigint,exchange_rate numeric,journal_id bigint);
+create table invoice(like supplier_invoice including all);insert into supplier_invoice values(1,1,'2026-12-01','INV-1',118,1,1,1),(2,3,'2026-12-01','OTHER',118,1,1,3);insert into invoice select * from supplier_invoice;
+create table supplier_credit_note(cn_id bigint,invoice_id bigint,note_date date,cn_number text,amount numeric,currency_id bigint,exchange_rate numeric,journal_id bigint);create table supplier_debit_note(dn_id bigint,invoice_id bigint,note_date date,dn_number text,amount numeric,currency_id bigint,exchange_rate numeric,journal_id bigint);create table credit_note(like supplier_credit_note);create table debit_note(like supplier_debit_note);
+create table supplier_invoice_line(invoice_id bigint,tax_amount numeric);insert into supplier_invoice_line values(1,18);create table sales_invoice_line(like supplier_invoice_line);insert into sales_invoice_line select * from supplier_invoice_line;create table supplier_note_line(note_kind text,note_id bigint,tax_amount numeric);create table sales_note_line(like supplier_note_line);
+create table supplier_payment(payment_id bigint primary key,transaction_id bigint,payment_date date,journal_id bigint);insert into supplier_payment values(1,1,'2026-12-15',2);create table customer_payment(like supplier_payment including all);insert into customer_payment select * from supplier_payment;
+create table supplier_payment_application(payment_id bigint,invoice_id bigint,amount numeric);insert into supplier_payment_application values(1,1,118);create table customer_payment_application(like supplier_payment_application);insert into customer_payment_application select * from supplier_payment_application;
+create table supplier_invoice_withholding(invoice_id bigint,withholding_amount numeric,recognized_at_invoice boolean);create table sales_invoice_withholding(like supplier_invoice_withholding);
+create table supplier_payment_withholding(payment_id bigint,invoice_id bigint,withholding_amount numeric);insert into supplier_payment_withholding values(1,1,5.4);create table customer_payment_withholding(like supplier_payment_withholding);
+`);
+await db.exec(await readFile(new URL('../supabase/migrations/20261223141936_dominican_fiscal_capture.sql',import.meta.url),'utf8'));
+await db.exec(await readFile(new URL('../supabase/migrations/20261223142856_dominican_fiscal_reports.sql',import.meta.url),'utf8'));
+const report=async(action='source',snapshot=null)=>(await db.query("select public.dominican_fiscal_report($1,'606','202612',$2) result",[action,snapshot])).rows[0].result;
+test('source is scoped, reconciles native applications and records immutable historical versions',async()=>{
+ const src=await report();assert.equal(src.regime,'electronic');assert.equal(src.documents.length,1);assert.equal(src.documents[0].total,11800);assert.equal(src.documents[0].payments[0].amount,11800);assert.equal(src.documents[0].payments[0].nativeWithholding,540);assert.equal(src.documents[0].fiscal,null);
+ const snap=await report('snapshot');assert.equal((await report('snapshot')).snapshotId,snap.snapshotId);await db.exec('update supplier_invoice set total_amount=200 where invoice_id=1');assert.equal((await report()).documents[0].total,20000);assert.equal((await report('get',snap.snapshotId)).documents[0].total,11800);assert.equal((await report('history')).length,1);
+ await db.exec("set test.sid='3'");await assert.rejects(report('get',snap.snapshotId),e=>e.code==='42501');await db.exec("set test.sid='2'");await assert.rejects(report(),e=>e.code==='42501');await db.exec("set test.sid='1';set test.deny='yes'");await assert.rejects(report(),e=>e.code==='42501');await db.exec("set test.deny='no'");
+ await db.exec('set role authenticated');await assert.rejects(db.query('select * from dominican_fiscal_private.report_snapshots'),e=>e.code==='42501');await db.exec('reset role');
+});
+test('606 identity rules remain strict and low value B02 supports anonymous summary capture',async()=>{
+ const f={format:'607',identityType:0,identity:'',ncf:'B0200000001',documentDate:'2026-12-01',category:1,goods:10000,services:0,itbis:1800,itbisCost:0,itbisProportional:0,selectiveTax:0,otherTax:0,legalTip:0,saleMethods:{cash:11800}};
+ const result=await db.query("select public.dominican_fiscal_capture('save','sale',1,$1,0,0) result",[f]);assert.equal(result.rows[0].result.data.identityType,0);
+ await assert.rejects(db.query("select public.dominican_fiscal_capture('save','purchase',1,$1,0,0)",[{...f,format:'606',purchasePaymentMethod:1}]),e=>e.code==='22023');
+ await assert.rejects(db.query("select public.dominican_fiscal_report('source','606','202613',null)"),e=>e.code==='22023');
+});
