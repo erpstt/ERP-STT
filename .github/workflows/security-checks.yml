@@ -392,7 +392,11 @@ jobs:
             scripts/legacy-combined-operator-guards.test.mjs \
             scripts/test-supplier-invoice-quantities-db.mjs \
             scripts/invoice-quantity-entrypoint-safety.test.mjs \
-            scripts/production-load-http-safety.test.mjs
+            scripts/production-load-http-safety.test.mjs \
+            scripts/aging-original-currency-reconciliation-db.test.mjs \
+            scripts/bank-reconciliation-statement-fees-db.test.mjs \
+            scripts/entity-catalog-export-db.test.mjs \
+            scripts/a08-report-operator-entrypoint-safety.test.mjs
 
       - name: Reject high and critical dependency advisories
         run: npm audit --audit-level=high
