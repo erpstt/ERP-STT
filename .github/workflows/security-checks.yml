@@ -209,6 +209,13 @@ jobs:
             scripts/journal-support-payload-api.test.mjs \
             scripts/support-entry-validation-ui.test.mjs \
             scripts/retired-branding-operator.test.mjs \
+            scripts/retired-pdf-template-operator.test.mjs \
+            scripts/test-sales-invoice-pdf-unification-db.mjs \
+            scripts/sales-pdf-unification-entrypoint-safety.test.mjs \
+            scripts/asset-disposal-public-errors.test.mjs \
+            scripts/asset-disposal-public-errors-isolation.test.mjs \
+            scripts/support-public-errors.test.mjs \
+            scripts/support-public-errors-isolation.test.mjs \
             scripts/role-access-public-errors.test.mjs \
             scripts/optional-bank-entry-route-id-security.test.mjs \
             scripts/audit-export-canary-redaction.test.mjs \

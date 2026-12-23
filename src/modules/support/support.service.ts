@@ -10,6 +10,7 @@ import {rpc,smtpStatus} from '../notifications/email-notification.service.js';
 import {pollMilliseconds,startAdaptivePoller} from '../../core/runtime/adaptive-poller.js';
 
 type ObjectData=Record<string,unknown>;
+const publicSupportValidations=new Set(["Adjunto inválido.","Cada motivo debe tener entre 1 y 200 caracteres y corresponder a una fecha registrada.","Configure las tres prioridades.","El elemento no está disponible.","El período de atención supera el límite.","El responsable debe ser un Administrador activo.","El usuario necesita un correo válido.","Identificador de solicitud requerido.","Identificador utilizado en otro caso.","Ingrese código y nombre válidos.","La fecha inicial debe ser anterior o igual a la final.","La fecha inicial no es válida.","Los filtros no son válidos.","No hay un responsable de soporte activo.","Operación de soporte inválida.","Prioridad inválida.","Puede adjuntar hasta tres archivos de 5 MB.","Puede registrar hasta 1000 días no laborables.","Revise el horario laboral y la zona horaria.","Revise los motivos de los días no laborables.","Seleccione al menos un día laboral válido.","Seleccione un Administrador activo.","Seleccione un estado válido.","Seleccione un responsable activo con rol Administrador.","Seleccione un área o categoría válidos.","Seleccione un área y categoría activos."]);
 type Upload={name:string;mime:string;size:number;bytes:Buffer;extension:string};
 const actions=new Set(['options','list','get','create','reply','catalog-save','catalog-delete','settings-save','reassign','dashboard','academy','csat-history']);
 const types=new Map([
@@ -30,7 +31,7 @@ async function call(authorization:string,action:string,payload:ObjectData={}){
   if(code==='P0002')failure(action==='catalog-delete'?'El área o la categoría ya no está disponible.':'El caso o adjunto no está disponible.',404);
   if(code==='23503'&&action==='catalog-delete')failure('No se puede eliminar porque tiene casos asociados. Puede inactivarlo.',409);
   if(code==='23505')failure('El código o nombre ya existe. Revise el catálogo.',409);
-  if(code==='P0001')failure(String(data.message||'Revise los datos del caso.'));
+  if(code==='P0001'){const message=String(data.message||'Revise los datos del caso.');failure(typeof data.code==='string'&&typeof data.message==='string'&&publicSupportValidations.has(data.message)?message:'Revise los datos del caso.');}
   if(action==='settings-save'){
    const constraint=String(data.constraint??/violates check constraint "([a-z0-9_]+)"/.exec(String(data.message??''))?.[1]??'');
    const message=({service_levels_check:'El plazo de resolución debe ser igual o mayor al de primera respuesta.',service_levels_check1:'El aviso anticipado debe ser menor al plazo de primera respuesta.',service_levels_response_minutes_check:'El plazo de primera respuesta debe ser de al menos 15 minutos.',service_levels_reminder_repeat_minutes_check:'La repetición de avisos debe ser de al menos una hora laboral.'} as Record<string,string>)[constraint];
