@@ -5,7 +5,7 @@ import {isolatedRoleTemplateDatabase} from './isolated-role-template-security.mj
 import {functionsIn} from './setup-audit-raw-security.mjs';
 export {assumeSecurityUser,assumeSqlRole,beginIsolatedCase,deniedSql,authSession} from './isolated-role-template-security.mjs';
 
-export const migration='20261104090043_secure_tax_calendar_and_scheduled_report_access.sql';
+export const migration='20261223042409_secure_tax_calendar_and_scheduled_report_access.sql';
 export const targets=['scheduled_report_manage(text,jsonb)','tax_obligation_catalog_manage(text,jsonb)','tax_calendar_manage(text,jsonb)','tax_calendar_document(uuid)'];
 const read=name=>readFile(new URL('../../supabase/migrations/'+name,import.meta.url),'utf8').then(value=>value.replaceAll('\r\n','\n'));
 const digest=(value,algorithm='sha256')=>createHash(algorithm).update(value).digest('hex');
