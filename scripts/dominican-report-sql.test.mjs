@@ -18,7 +18,7 @@ create table supplier_invoice_withholding(invoice_id bigint,withholding_amount n
 create table supplier_payment_withholding(payment_id bigint,invoice_id bigint,withholding_amount numeric);insert into supplier_payment_withholding values(1,1,5.4);create table customer_payment_withholding(like supplier_payment_withholding);
 `);
 await db.exec(await readFile(new URL('../supabase/migrations/20261223141936_dominican_fiscal_capture.sql',import.meta.url),'utf8'));
-await db.exec(await readFile(new URL('../supabase/migrations/20261223142856_dominican_fiscal_reports.sql',import.meta.url),'utf8'));
+await db.exec(await readFile(new URL('../supabase/migrations/20261223145758_dominican_fiscal_reports.sql',import.meta.url),'utf8'));
 const report=async(action='source',snapshot=null)=>(await db.query("select public.dominican_fiscal_report($1,'606','202612',$2) result",[action,snapshot])).rows[0].result;
 test('source is scoped, reconciles native applications and records immutable historical versions',async()=>{
  const src=await report();assert.equal(src.regime,'electronic');assert.equal(src.documents.length,1);assert.equal(src.documents[0].total,11800);assert.equal(src.documents[0].payments[0].amount,11800);assert.equal(src.documents[0].payments[0].nativeWithholding,540);assert.equal(src.documents[0].fiscal,null);
