@@ -1,184 +1,180 @@
 import assert from 'node:assert/strict';
-import pg from 'pg';
-import { readFile } from 'node:fs/promises';
-
-if(process.loadEnvFile)process.loadEnvFile('.env');
-const projectRef=new URL(process.env.SUPABASE_URL).hostname.split('.')[0];
-const db=new pg.Client({
-  host:process.env.SUPABASE_DB_HOST||'aws-0-us-east-1.pooler.supabase.com',
-  port:Number(process.env.SUPABASE_DB_PORT||6543),database:process.env.SUPABASE_DB_NAME||'postgres',
-  user:process.env.SUPABASE_DB_USER||`postgres.${projectRef}`,
-  password:process.env.SUPABASE_DB_PASSWORD||process.env.PGPASSWORD,
-  ssl:{rejectUnauthorized:false},connectionTimeoutMillis:15000
+import {test,before,after} from 'node:test';
+import {assertIsolatedTestArgs} from './lib/migration-preview.mjs';
+try{assertIsolatedTestArgs();}catch{process.stderr.write('Isolated UP approver routing tests accept no arguments.\n');process.exit(2);}
+const {setupUpApproverRoutingIsolated}=await import('./fixtures/setup-up-approver-routing-isolated.mjs');
+let f;
+before(async()=>{f=await setupUpApproverRoutingIsolated();});
+after(async()=>{if(f)await f.close();});
+async function tx(t){await f.owner();await f.db.exec('begin');t.after(()=>f.db.exec('rollback;reset role'));}
+async function denied(sql,args=[],code='42501'){
+ await f.db.exec('savepoint denied');try{await assert.rejects(f.db.query(sql,args),e=>e.code===code);}finally{await f.db.exec('rollback to savepoint denied;release savepoint denied');}
+}
+const audited=async()=>{await f.owner();return(await f.db.query('select *from cost_center_up_approver_audit order by id')).rows;};
+const currentCenters=async()=>{await f.owner();return(await f.db.query('select cost_center_id,up_approver_id from cost_centers order by cost_center_id')).rows;};
+async function financialState(){
+ await f.owner();const result={};
+ for(const table of ['journal','journal_line','gl_impact','transaction','supplier_payment','supplier_payment_application','supplier_payment_withholding','bank_transaction','bank_check','bank_check_line','bank_account'])result[table]=await f.value('select coalesce(jsonb_agg(to_jsonb(t)order by to_jsonb(t)::text),\'[]\'::jsonb)value from public."'+table+'"t');
+ return result;
+}
+test('one synthetic database retains protected engines and complete real UP audit constraints',async t=>{
+ await tx(t);assert.ok(f.audit.oid);assert.equal(await f.value("select count(*)::int value from pg_constraint where conrelid='cost_center_up_approver_audit'::regclass and contype='f'"),4);
+ assert.equal(await f.value("select count(*)::int value from pg_constraint where conrelid='cost_center_up_approver_audit'::regclass and contype='c'"),2);
+ assert.equal(await f.value("select count(*)::int value from pg_constraint where conrelid='cost_center_up_approver_audit'::regclass and contype='p'"),1);
+ assert.equal(await f.value("select count(*)::int value from pg_attribute where attrelid='cost_center_up_approver_audit'::regclass and attnum>0 and not attisdropped and attnotnull"),9);
+ assert.equal(await f.value("select to_regprocedure('payment_request_private.pr_finance_approval_step(bigint)')is not null value"),true);
+ assert.equal(await f.value("select count(*)::int value from role_access_matrix where resource_key='legacy:all'"),0);
+ assert.match(await f.value("select prosrc value from pg_proc where oid='public.up_reassign_cost_centers(jsonb)'::regprocedure"),/organization_master_private\.access/);
+ assert.match(await f.value("select prosrc value from pg_proc where oid='public.expense_approval_email_enqueue(bigint,bigint,bigint)'::regprocedure"),/insert into public\.expense_approval_email_outbox/);
 });
 
-function migrationBody(sql){return sql.replace(/^\s*begin\s*;/i,'').replace(/commit\s*;\s*$/i,'');}
-async function rejectsWithRollback(run,pattern){
-  await db.query('savepoint expected_error');
-  try{await assert.rejects(run(),pattern);}
-  finally{await db.query('rollback to savepoint expected_error');}
-}
+test('UP options and lightweight selector preserve active-company and inactive-recipient semantics',async t=>{
+ await tx(t);const c=await f.center('CLIENTE',3);await f.owner();await f.db.exec('update users set is_active=false where user_id=3');await f.assume();
+ const options=await f.value('select up_approver_options()value');assert.equal(options.permissions.manage,true);assert.ok(options.users.some(u=>u.id===3&&!u.isActive));
+ const selector=await f.value('select up_approver_selector_options()value');assert.ok(!selector.some(u=>u.id===3));
+ const listed=await f.value('select up_cost_centers_by_approver($1)value',[3]);assert.ok(listed.items.some(x=>x.id===c.cost_center_id));assert.ok(listed.items.every(x=>x.subsidiaryId===1));
+ await f.assume(1,1,2);const other=await f.value('select up_approver_selector_options()value');assert.ok(!other.some(u=>u.id===11));assert.ok(!other.some(u=>u.id===3));
+ await f.assume(1,501);await f.owner();await f.db.exec("delete from role_permissions where role_id=501 and permission_id=(select permission_id from permissions where code='ORG_UP_APPROVER_VIEW')");await f.assume(1,501);
+ assert.ok(Array.isArray(await f.value('select up_approver_selector_options()value')));await denied('select up_approver_options()');
+});
 
-await db.connect();
-try{
-  await db.query('begin');
-  const sql=await readFile(new URL('../supabase/migrations/20261004100000_up_approver_routing.sql',import.meta.url),'utf8');
-  await db.query(migrationBody(sql));
+test('selected and total reassignment update exactly the intended centers and append real audit rows',async t=>{
+ await tx(t);const a=await f.center(),b=await f.center(),unrelated=await f.center('CLIENTE',11),foreign=await f.center('CLIENTE',2,2);await f.assume();
+ const selected=await f.reassign(2,3,[a.cost_center_id]);assert.equal(selected.updatedCount,1);
+ let rows=await audited();assert.equal(rows.length,1);assert.equal(rows[0].scope,'SELECTED');assert.deepEqual(rows[0].cost_center_ids,[a.cost_center_id]);assert.equal(rows[0].affected_count,1);assert.equal(rows[0].changed_by,1);assert.ok(rows[0].changed_at);
+ assert.equal(await f.value('select up_approver_id value from cost_centers where cost_center_id=$1',[b.cost_center_id]),2);
+ await f.assume();const pending=await f.value('select up_cost_centers_by_approver($1)value',[2]);assert.ok(pending.items.some(x=>x.id===b.cost_center_id));
+ const all=await f.reassign(2,3,[],true);assert.equal(all.updatedCount,pending.total);rows=await audited();assert.equal(rows.length,2);assert.equal(rows[1].scope,'ALL');assert.deepEqual(rows[1].cost_center_ids,[...pending.items.map(x=>x.id)].sort((x,y)=>x-y));
+ assert.equal(await f.value('select up_approver_id value from cost_centers where cost_center_id=$1',[unrelated.cost_center_id]),11);
+ assert.equal(await f.value('select up_approver_id value from cost_centers where cost_center_id=$1',[foreign.cost_center_id]),2);
+});
 
-  const admin=(await db.query(`
-    select u.user_id,u.email,r.role_id,us.subsidiary_id
-      from users u join user_roles ur using(user_id)join roles r using(role_id)
-      join user_subsidiaries us using(user_id)join subsidiaries s using(subsidiary_id)
-     where u.is_active and s.is_active and lower(r.role_name)in('administrador','administrator','admin')
-     order by u.user_id,us.subsidiary_id limit 1`)).rows[0];
-  assert.ok(admin,'Se requiere un administrador con acceso a una subsidiaria.');
-  const sessionId=`up-routing-test-${Date.now()}`;
-  await db.query('insert into user_company_sessions(session_id,user_id,subsidiary_id)values($1,$2,$3)',[sessionId,admin.user_id,admin.subsidiary_id]);
-  await db.query('insert into user_role_sessions(session_id,user_id,role_id)values($1,$2,$3)',[sessionId,admin.user_id,admin.role_id]);
-  await db.query("select set_config('request.jwt.claims',$1,true)",[JSON.stringify({email:admin.email,session_id:sessionId,role:'service_role'})]);
-  assert.equal(String((await db.query('select active_subsidiary_id() sid')).rows[0].sid),String(admin.subsidiary_id));
+test('catalog reassignment changes future routes while existing approval snapshots remain unchanged',async t=>{
+ await tx(t);const c=await f.center();const first=await f.submit([c]);const original=await f.state(first.id);
+ await f.assume();await f.reassign(2,3,[c.cost_center_id]);assert.deepEqual(await f.state(first.id),original);
+ const next=await f.submit([c]);const state=await f.state(next.id);assert.deepEqual(state.steps.map(s=>s.usuario_aprobador_id),[3,11]);assert.deepEqual(state.notices,[3]);assert.deepEqual(state.jobs.map(j=>j.recipient_user_id),[3]);
+});
 
-  const centers=(await db.query(`select cost_center_id,customer_id from cost_centers
-    where subsidiary_id=$1 and cost_center_type='CLIENTE'and customer_id is not null
-    order by cost_center_id limit 2`,[admin.subsidiary_id])).rows;
-  if(centers.length<2){
-    const customerId=centers[0]?.customer_id||(await db.query(`select customer_id from entity_subsidiaries
-      where subsidiary_id=$1 and customer_id is not null order by customer_id limit 1`,[admin.subsidiary_id])).rows[0]?.customer_id;
-    assert.ok(customerId,'Se requiere un cliente autorizado para crear el centro de prueba.');
-    while(centers.length<2){
-      centers.push((await db.query(`insert into cost_centers(code,name,subsidiary_id,customer_id,cost_center_type,is_inactive)
-        values('TEMP',$2,$1,$3,'CLIENTE',false)returning cost_center_id,customer_id`,
-        [admin.subsidiary_id,`Centro cliente de prueba ${centers.length+1}`,customerId])).rows[0]);
-    }
-  }
-  const currencyId=(await db.query('select currency_id from subsidiaries where subsidiary_id=$1',[admin.subsidiary_id])).rows[0].currency_id;
-  const account=(await db.query('select account_id from chart_accounts where pr_allowed_account(account_id) order by account_id limit 1')).rows[0];
-  assert.ok(account,'Se requiere una cuenta habilitada para Otros Pagos.');
+test('reassignment requires both explicit cost-center edit and UP manage on the active nonadmin role',async t=>{
+ await tx(t);const c=await f.center();
+ for(const role of [501,502,503]){
+  await f.assume(1,role);assert.equal(await f.value('select app_is_admin()value'),false);const options=await f.value('select up_approver_options()value');assert.equal(options.permissions.manage,false);
+  await denied('select up_reassign_cost_centers($1)',[{subsidiary_id:1,current_approver_id:2,new_approver_id:3,reassign_all:false,cost_center_ids:[c.cost_center_id]}]);
+ }
+ await f.assume(1,504);assert.equal((await f.value('select up_approver_options()value')).permissions.manage,true);assert.equal((await f.reassign(2,3,[c.cost_center_id])).updatedCount,1);assert.equal((await audited()).length,1);
+});
 
-  const createUser=async suffix=>(await db.query(`insert into users(email,password_hash,first_name,last_name,is_active)
-    values($1,'test-only','Aprobador', $2,true)returning user_id,email`,[`up-${suffix}-${Date.now()}@example.test`,suffix])).rows[0];
-  const approverA=await createUser('A'),approverB=await createUser('B');
-  await db.query('insert into user_subsidiaries(user_id,subsidiary_id)values($1,$3),($2,$3)',[approverA.user_id,approverB.user_id,admin.subsidiary_id]);
+test('active admin keeps the UP oracle but still needs explicit cost-center edit',async t=>{
+ await tx(t);const c=await f.center();await f.assume(4,5);assert.equal(await f.value('select app_is_admin()value'),true);assert.equal(await f.value("select up_approver_has_permission('ORG_UP_APPROVER_MANAGE')value"),true);
+ await denied('select up_reassign_cost_centers($1)',[{subsidiary_id:1,current_approver_id:2,new_approver_id:3,reassign_all:false,cost_center_ids:[c.cost_center_id]}]);
+ await f.owner();await f.db.exec("insert into role_access_matrix(role_id,resource_key,can_view,can_create,can_edit,can_delete)values(5,'organization:cost-centers',true,false,true,false)");
+ await f.assume(4,5);assert.equal((await f.reassign(2,3,[c.cost_center_id])).updatedCount,1);assert.equal((await audited())[0].changed_by,4);
+});
 
-  const options=(await db.query('select up_approver_options() value')).rows[0].value;
-  assert.equal(options.permissions.manage,true);
-  assert.ok(options.users.some(user=>String(user.id)===String(approverA.user_id)));
+test('UP manage and edit do not grant audit read without UP view',async t=>{
+ await tx(t);const c=await f.center();await f.owner();await f.db.exec("delete from role_permissions where role_id=504 and permission_id=(select permission_id from permissions where code='ORG_UP_APPROVER_VIEW')");await f.assume(1,504);
+ assert.equal((await f.reassign(2,3,[c.cost_center_id])).updatedCount,1);assert.equal(await f.value('select count(*)::int value from cost_center_up_approver_audit'),0);await denied('select up_approver_options()');
+ await f.assume();assert.equal(await f.value('select count(*)::int value from cost_center_up_approver_audit'),1);await f.assume(1,1,2);assert.equal(await f.value('select count(*)::int value from cost_center_up_approver_audit'),0);
+});
 
-  await db.query('update cost_centers set up_approver_id=$1 where cost_center_id=any($2::bigint[])',[approverA.user_id,centers.map(row=>row.cost_center_id)]);
-  let listed=(await db.query('select up_cost_centers_by_approver($1) value',[approverA.user_id])).rows[0].value;
-  assert.equal(listed.total,2);
-  let changed=(await db.query('select up_reassign_cost_centers($1) value',[{
-    subsidiary_id:admin.subsidiary_id,current_approver_id:approverA.user_id,new_approver_id:approverB.user_id,
-    reassign_all:false,cost_center_ids:[centers[0].cost_center_id]
-  }])).rows[0].value;
-  assert.equal(changed.updatedCount,1);
-  assert.equal(String((await db.query('select up_approver_id from cost_centers where cost_center_id=$1',[centers[1].cost_center_id])).rows[0].up_approver_id),String(approverA.user_id));
-  changed=(await db.query('select up_reassign_cost_centers($1) value',[{
-    subsidiary_id:admin.subsidiary_id,current_approver_id:approverA.user_id,new_approver_id:approverB.user_id,
-    reassign_all:true,cost_center_ids:[]
-  }])).rows[0].value;
-  assert.equal(changed.updatedCount,1);
-  assert.equal(Number((await db.query('select count(*) n from cost_center_up_approver_audit')).rows[0].n),2);
+test('audit write privileges stay closed at table and column level for every client role',async t=>{
+ await tx(t);const c=await f.center();await f.assume();await f.reassign(2,3,[c.cost_center_id]);
+ for(const role of ['anon','authenticated','service_role']){
+  await f.owner();for(const action of ['INSERT','UPDATE','DELETE','TRUNCATE'])assert.equal(await f.value("select has_table_privilege($1,'cost_center_up_approver_audit',$2)value",[role,action]),false);
+  for(const action of ['INSERT','UPDATE'])assert.equal(await f.value("select has_column_privilege($1,'cost_center_up_approver_audit','scope',$2)value",[role,action]),false);
+  await f.db.exec('set role '+role);await denied("update cost_center_up_approver_audit set scope='ALL'");await denied('delete from cost_center_up_approver_audit');await denied('truncate cost_center_up_approver_audit');
+ }
+ assert.equal((await audited()).length,1);
+});
 
-  async function createRequest(lines,total=lines.reduce((sum,line)=>sum+line.amount,0)){
-    const number=`UP-TEST-${Date.now()}-${Math.random().toString(36).slice(2,8)}`;
-    const request=(await db.query(`insert into solicitudes_pago(numero,id_subsidiaria,id_moneda,tipo_solicitud,fecha_pago_programada,id_solicitante,concepto,total)
-      values($1,$2,$3,'OTROS',current_date,$4,'Prueba automatizada de ruteo UP',$5)returning id,version`,
-      [number,admin.subsidiary_id,currencyId,admin.user_id,total])).rows[0];
-    for(const line of lines)await db.query(`insert into solicitudes_pago_lineas(
-      id_solicitud,id_cuenta_contable,tipo_tercero,id_cliente,id_centro_costo,concepto,monto)
-      values($1,$2,'Cliente',$3,$4,'Prueba de aprobador UP',$5)`,
-      [request.id,account.account_id,line.customerId,line.centerId,line.amount]);
-    return request;
-  }
+test('audit storage enforces real foreign keys, scope and positive affected count',async t=>{
+ await tx(t);const insert="insert into cost_center_up_approver_audit(subsidiary_id,previous_approver_id,new_approver_id,scope,affected_count,cost_center_ids,changed_by)values($1,2,3,$2,$3,'[]',1)";
+ await denied(insert,[999999,'SELECTED',1],'23503');await denied(insert,[1,'INVALID',1],'23514');await denied(insert,[1,'SELECTED',0],'23514');assert.equal((await audited()).length,0);
+});
 
-  await db.query('update cost_centers set up_approver_id=$1 where cost_center_id=$2',[approverA.user_id,centers[0].cost_center_id]);
-  let request=await createRequest([{centerId:centers[0].cost_center_id,customerId:centers[0].customer_id,amount:10}]);
-  await rejectsWithRollback(
-    ()=>db.query("select wf_start_entity('PAYMENT_REQUEST',$1,'{}'::jsonb)",[request.id]),
-    /deben enviarse desde la acción Enviar a aprobación/i
-  );
-  await rejectsWithRollback(
-    ()=>db.query("select wf_start_entity_without_budget('PAYMENT_REQUEST',$1,jsonb_build_object('requestVersion',$2::integer))",[request.id,request.version+1]),
-    /cambió después de pedir la aprobación presupuestaria/i
-  );
-  let submitted=(await db.query("select pr_transition(jsonb_build_object('id',$1::bigint,'version',$2::integer,'transition','SUBMIT')) value",[request.id,request.version])).rows[0].value;
-  assert.equal(String(submitted.assignedApproverId),String(approverA.user_id));
-  let header=(await db.query('select estado,assigned_approver_id,approval_route_source,version from solicitudes_pago where id=$1',[request.id])).rows[0];
-  assert.deepEqual([header.estado,String(header.assigned_approver_id),header.approval_route_source],['PENDIENTE_APROBACION',String(approverA.user_id),'COST_CENTER']);
-  let step=(await db.query(`select s.usuario_aprobador_id,s.nombre_nivel from wf_instances i join wf_instance_steps s on s.instance_id=i.id
-    where i.entity_type='PAYMENT_REQUEST'and i.entity_id=$1`,[request.id])).rows[0];
-  assert.equal(String(step.usuario_aprobador_id),String(approverA.user_id));
-  assert.match(step.nombre_nivel,/UP/);
-  await db.query("select pr_transition(jsonb_build_object('id',$1::bigint,'version',$2::integer,'transition','APPROVE'))",[request.id,header.version]);
-  const approvedState=(await db.query(`select h.estado,i.status from solicitudes_pago h join wf_instances i
-    on i.entity_type='PAYMENT_REQUEST'and i.entity_id=h.id where h.id=$1`,[request.id])).rows[0];
-  assert.deepEqual([approvedState.estado,approvedState.status],['APROBADO','APROBADO']);
+test('audit insertion failure rolls back all center assignments in the same statement',async t=>{
+ await tx(t);const a=await f.center(),b=await f.center();const before=await currentCenters();
+ await f.db.exec("create function fixture_up_audit_failure()returns trigger language plpgsql as $$begin raise exception using errcode='55000',message='Synthetic audit storage failure';end$$;create trigger fixture_up_audit_failure before insert on cost_center_up_approver_audit for each row execute function fixture_up_audit_failure()");
+ await f.assume();await denied('select up_reassign_cost_centers($1)',[{subsidiary_id:1,current_approver_id:2,new_approver_id:3,reassign_all:false,cost_center_ids:[a.cost_center_id,b.cost_center_id]}],'55000');
+ assert.deepEqual(await currentCenters(),before);assert.equal((await audited()).length,0);
+});
 
-  await db.query('update cost_centers set up_approver_id=null where cost_center_id=$1',[centers[0].cost_center_id]);
-  await db.query('update subsidiaries set default_up_approver_id=$1 where subsidiary_id=$2',[approverB.user_id,admin.subsidiary_id]);
-  request=await createRequest([{centerId:centers[0].cost_center_id,customerId:centers[0].customer_id,amount:11}]);
-  submitted=(await db.query("select pr_transition(jsonb_build_object('id',$1::bigint,'version',$2::integer,'transition','SUBMIT')) value",[request.id,request.version])).rows[0].value;
-  assert.equal(String(submitted.assignedApproverId),String(approverB.user_id));
-  header=(await db.query('select assigned_approver_id,approval_route_source from solicitudes_pago where id=$1',[request.id])).rows[0];
-  assert.deepEqual([String(header.assigned_approver_id),header.approval_route_source],[String(approverB.user_id),'SUBSIDIARY']);
+test('invalid, changed, foreign-company and inactive-target reassignments leave centers and audit intact',async t=>{
+ await tx(t);const c=await f.center(),other=await f.center('CLIENTE',11),foreign=await f.center('CLIENTE',2,2);const before=await currentCenters();
+ for(const [payload,code]of [
+  [{subsidiary_id:1,current_approver_id:2,new_approver_id:2,reassign_all:false,cost_center_ids:[c.cost_center_id]},'P0001'],
+  [{subsidiary_id:1,current_approver_id:2,new_approver_id:3,reassign_all:false,cost_center_ids:[]},'P0001'],
+  [{subsidiary_id:1,current_approver_id:2,new_approver_id:3,reassign_all:false,cost_center_ids:[c.cost_center_id,other.cost_center_id]},'P0001'],
+  [{subsidiary_id:1,current_approver_id:2,new_approver_id:3,reassign_all:false,cost_center_ids:[c.cost_center_id,foreign.cost_center_id]},'P0001'],
+  [{subsidiary_id:2,current_approver_id:2,new_approver_id:3,reassign_all:false,cost_center_ids:[c.cost_center_id]},'42501']
+ ]){await f.assume();await denied('select up_reassign_cost_centers($1)',[payload],code);}
+ await f.owner();await f.db.exec('update users set is_active=false where user_id=3');await f.assume();await denied('select up_reassign_cost_centers($1)',[{subsidiary_id:1,current_approver_id:2,new_approver_id:3,reassign_all:false,cost_center_ids:[c.cost_center_id]}],'P0001');
+ assert.deepEqual(await currentCenters(),before);assert.equal((await audited()).length,0);
+});
 
-  await db.query('update subsidiaries set default_up_approver_id=null where subsidiary_id=$1',[admin.subsidiary_id]);
-  const missing=await createRequest([{centerId:centers[0].cost_center_id,customerId:centers[0].customer_id,amount:12}]);
-  await rejectsWithRollback(
-    ()=>db.query("select pr_transition(jsonb_build_object('id',$1::bigint,'version',$2::integer,'transition','SUBMIT'))",[missing.id,missing.version]),
-    /no tiene un Aprobador UP asignado/i
-  );
-  header=(await db.query('select estado,assigned_approver_id from solicitudes_pago where id=$1',[missing.id])).rows[0];
-  assert.equal(header.estado,'BORRADOR');assert.equal(header.assigned_approver_id,null);
+test('internal centers retain real generated codes, department rules and protected writes',async t=>{
+ await tx(t);const c=await f.center('INTERNO');assert.match(c.code,/^INT-/);assert.equal(c.customer_id,null);assert.equal(c.up_approver_id,null);
+ await f.assume();const renamed=await f.value("select save_organization_master('cost-centers',$1,$2)value",[{name:'Synthetic internal renamed',_revision:c._revision},c.cost_center_id]);assert.equal(renamed.code,c.code);
+ await denied("select save_organization_master('cost-centers',$1,null)",[{name:'Synthetic invalid internal',subsidiary_id:1,cost_center_type:'INTERNO',department_id:c.department_id,customer_id:null,class_id:null,up_approver_id:2}],'22023');
+ await denied('update cost_centers set up_approver_id=2 where cost_center_id=$1',[c.cost_center_id]);
+});
 
-  await db.query('update cost_centers set up_approver_id=$1 where cost_center_id=$2',[approverA.user_id,centers[0].cost_center_id]);
-  await db.query('update cost_centers set up_approver_id=$1 where cost_center_id=$2',[approverB.user_id,centers[1].cost_center_id]);
-  const conflicting=await createRequest([
-    {centerId:centers[0].cost_center_id,customerId:centers[0].customer_id,amount:10},
-    {centerId:centers[1].cost_center_id,customerId:centers[1].customer_id,amount:10}
-  ]);
-  await rejectsWithRollback(
-    ()=>db.query("select pr_transition(jsonb_build_object('id',$1::bigint,'version',$2::integer,'transition','SUBMIT'))",[conflicting.id,conflicting.version]),
-    /aprobadores UP diferentes/i
-  );
-  assert.equal((await db.query('select estado from solicitudes_pago where id=$1',[conflicting.id])).rows[0].estado,'BORRADOR');
+test('role, device, Auth session, company and stale-version boundaries protect submission atomically',async t=>{
+ await tx(t);const c=await f.center();const request=await f.save([c]);const before=await f.state(request.id);const payload={id:request.id,version:request.version,transition:'SUBMIT'};
+ for(const args of [[1,3,1,1],[1,1,1,2],[1,1,1,1,'99999999-0000-4000-8000-000000000099'],[1,1,2,1]]){await f.assume(...args);await denied('select pr_transition($1)',[payload]);}
+ await f.owner();await f.db.exec('delete from user_roles where user_id=1 and role_id=1');await f.assume();await denied('select pr_transition($1)',[payload]);await f.owner();await f.db.exec('insert into user_roles(user_id,role_id)values(1,1);delete from user_subsidiaries where user_id=1 and subsidiary_id=1');await f.assume();await denied('select pr_transition($1)',[payload]);
+ await f.owner();await f.db.exec('insert into user_subsidiaries(user_id,subsidiary_id)values(1,1)');await f.assume();await denied('select pr_transition($1)',[{...payload,version:request.version+1}],'55000');assert.deepEqual(await f.state(request.id),before);
+});
 
-  const internal=(await db.query(`insert into cost_centers(code,name,subsidiary_id,cost_center_type,is_inactive)
-    values('TEMP','Centro interno de prueba',$1,'INTERNO',false)returning cost_center_id,code,customer_id,up_approver_id`,[admin.subsidiary_id])).rows[0];
-  assert.match(internal.code,/^INT-/);assert.equal(internal.customer_id,null);assert.equal(internal.up_approver_id,null);
-  request=await createRequest([{centerId:internal.cost_center_id,customerId:centers[0].customer_id,amount:13}]);
-  const standard=(await db.query('select pr_resolve_up_approver($1) value',[request.id])).rows[0].value;
-  assert.equal(standard.source,'STANDARD');assert.equal(standard.approverId,null);
+test('direct UP routing requires UP then Administrative and rejects compatibility bypasses',async t=>{
+ await tx(t);const c=await f.center();const financial=await financialState();const request=await f.submit([c]);let state=await f.state(request.id);assert.deepEqual(state.steps.map(s=>s.usuario_aprobador_id),[2,11]);assert.deepEqual(state.notices,[2]);assert.deepEqual(await financialState(),financial);
+ await f.assume();await denied("select wf_start_entity_without_budget('PAYMENT_REQUEST',$1,'{}')",[request.id]);await denied('select wf_notify_level($1)',[state.instance.id]);
+ await f.assume(11,91);await denied('select pr_transition($1)',[{id:request.id,version:state.header.version,transition:'APPROVE'}]);await f.assume(2,4);await f.transition(request.id,'APPROVE');state=await f.state(request.id);assert.equal(state.header.estado,'PENDIENTE_APROBACION');assert.equal(state.header.assigned_approver_id,11);assert.deepEqual(state.notices,[2,11]);assert.equal(state.decisions.length,1);assert.deepEqual(await financialState(),financial);
+ await f.assume(1,2);assert.equal((await f.value('select pr_options()value')).canExecute,true);await denied('select pr_execute($1)',[{id:request.id,version:state.header.version,date:'2026-10-31',rate:1,bankId:1,method:'TRANSFERENCIA',reference:'SYN-UP-PENDING-NOT-EXECUTED'}],'55000');assert.deepEqual(await financialState(),financial);
+ await f.assume(11,91);await f.transition(request.id,'APPROVE');state=await f.state(request.id);assert.equal(state.header.estado,'APROBADO');assert.equal(state.instance.status,'APROBADO');assert.equal(state.decisions.length,2);assert.deepEqual(await financialState(),financial);
+});
 
-  const limitedRole=(await db.query(`insert into roles(role_name,description,is_system_role)
-    values($1,'Rol temporal sin permisos UP',false)returning role_id`,[`UP_LIMITED_${Date.now()}`])).rows[0];
-  const limitedUser=await createUser('LIMITED');
-  await db.query('insert into user_subsidiaries(user_id,subsidiary_id)values($1,$2)',[limitedUser.user_id,admin.subsidiary_id]);
-  await db.query('insert into user_roles(user_id,role_id)values($1,$2)',[limitedUser.user_id,limitedRole.role_id]);
-  const limitedSession=`up-limited-${Date.now()}`;
-  await db.query('insert into user_company_sessions(session_id,user_id,subsidiary_id)values($1,$2,$3)',[limitedSession,limitedUser.user_id,admin.subsidiary_id]);
-  await db.query('insert into user_role_sessions(session_id,user_id,role_id)values($1,$2,$3)',[limitedSession,limitedUser.user_id,limitedRole.role_id]);
-  await db.query("select set_config('request.jwt.claims',$1,true)",[JSON.stringify({email:limitedUser.email,session_id:limitedSession,role:'authenticated'})]);
-  await rejectsWithRollback(
-    ()=>db.query("update cost_centers set cost_center_type='INTERNO' where cost_center_id=$1",[centers[0].cost_center_id]),
-    /No tiene permiso para configurar aprobadores UP/i
-  );
+test('subsidiary UP fallback keeps Administrative ending and does not require Finance for projects',async t=>{
+ await tx(t);const c=await f.center('CLIENTE',null);await f.owner();await f.db.exec('update subsidiaries set finance_approver_user_id=null where subsidiary_id=1');const request=await f.submit([c]);const state=await f.state(request.id);assert.deepEqual(state.steps.map(s=>s.usuario_aprobador_id),[3,11]);assert.deepEqual(state.instance.approval_context.approvalSteps.map(s=>s.source),['SUBSIDIARY','ADMINISTRATIVE']);
+});
 
-  await db.query("select set_config('request.jwt.claims',$1,true)",[JSON.stringify({email:admin.email,session_id:sessionId,role:'authenticated'})]);
-  await db.query('set local role authenticated');
-  assert.equal(Number((await db.query('select count(*) n from cost_center_up_approver_audit')).rows[0].n),2);
-  assert.equal(Number((await db.query('select count(*) n from cost_centers where subsidiary_id<>active_subsidiary_id()')).rows[0].n),0);
-  assert.ok(Array.isArray((await db.query('select up_approver_selector_options() value')).rows[0].value));
-  await db.query('reset role');
+test('multiple UP recipients are sequential, duplicate UP is folded, Administrative remains separate',async t=>{
+ await tx(t);const a=await f.center(),b=await f.center('CLIENTE',3);const financial=await financialState();let request=await f.submit([a,b]);let state=await f.state(request.id);assert.deepEqual(state.steps.map(s=>s.usuario_aprobador_id),[2,3,11]);assert.deepEqual(await financialState(),financial);
+ await f.assume(2,4);await f.transition(request.id,'APPROVE');state=await f.state(request.id);assert.equal(state.header.estado,'PENDIENTE_APROBACION');assert.equal(state.header.assigned_approver_id,3);assert.deepEqual(state.notices,[2,3]);assert.deepEqual(await financialState(),financial);
+ await f.assume(3,1);await f.transition(request.id,'APPROVE');assert.deepEqual(await financialState(),financial);await f.assume(11,91);await f.transition(request.id,'APPROVE');assert.equal((await f.state(request.id)).header.estado,'APROBADO');assert.deepEqual(await financialState(),financial);
+ await f.assume();await f.reassign(3,2,[b.cost_center_id]);request=await f.submit([a,b]);state=await f.state(request.id);assert.deepEqual(state.steps.map(s=>s.usuario_aprobador_id),[2,11]);
+});
 
-  console.log(JSON.stringify({
-    migration:true,costCenterTypes:true,directRouting:true,subsidiaryFallback:true,
-    missingApproverRollback:true,multipleApproverGuard:true,internalCenters:true,
-    partialReassignment:true,totalReassignment:true,audit:true,directRpcGuards:true,
-    workflowConsistency:true,permissionGuard:true,tenantRls:true,rollback:true
-  }));
-}finally{
-  await db.query('rollback').catch(()=>undefined);
-  await db.end();
-}
+test('the same user in UP and Administrative must make two distinct decisions',async t=>{
+ await tx(t);const c=await f.center();await f.owner();await f.db.exec("update subsidiaries set administrative_approver='user:2'where subsidiary_id=1");const request=await f.submit([c]);let state=await f.state(request.id);assert.deepEqual(state.steps.map(s=>s.usuario_aprobador_id),[2,2]);
+ await f.assume(2,4);await f.transition(request.id,'APPROVE');state=await f.state(request.id);assert.equal(state.header.estado,'PENDIENTE_APROBACION');assert.equal(state.decisions.length,1);await f.assume(2,4);await f.transition(request.id,'APPROVE');state=await f.state(request.id);assert.equal(state.header.estado,'APROBADO');assert.equal(state.decisions.length,2);
+});
+
+test('missing UP follows the current administrative fallback rather than the October rejection',async t=>{
+ await tx(t);const c=await f.center('CLIENTE',null);await f.owner();await f.db.exec('update subsidiaries set default_up_approver_id=null where subsidiary_id=1');const request=await f.submit([c]);const state=await f.state(request.id);assert.equal(state.header.approval_route_source,'ADMIN_FALLBACK');assert.deepEqual(state.steps.map(s=>s.usuario_aprobador_id),[4]);
+});
+
+test('internal requests preserve Finance then Administrative and deny decisions out of order',async t=>{
+ await tx(t);const c=await f.center('INTERNO');const financial=await financialState();const request=await f.submit([c],'INTERNO');let state=await f.state(request.id);assert.deepEqual(state.steps.map(s=>s.usuario_aprobador_id),[3,11]);assert.deepEqual(state.instance.approval_context.approvalSteps.map(s=>s.source),['FINANCE','ADMINISTRATIVE']);assert.deepEqual(await financialState(),financial);
+ await f.assume(11,91);await denied('select pr_transition($1)',[{id:request.id,version:state.header.version,transition:'APPROVE'}]);await f.assume(3,1);await f.transition(request.id,'APPROVE');state=await f.state(request.id);assert.equal(state.header.estado,'PENDIENTE_APROBACION');assert.deepEqual(await financialState(),financial);await f.assume(11,91);await f.transition(request.id,'APPROVE');assert.equal((await f.state(request.id)).header.estado,'APROBADO');assert.deepEqual(await financialState(),financial);
+});
+
+test('tax requests preserve Supervisor then Finance then Administrative',async t=>{
+ await tx(t);const c=await f.center('INTERNO');const financial=await financialState();const request=await f.submit([c],'TAX');let state=await f.state(request.id);assert.deepEqual(state.steps.map(s=>s.usuario_aprobador_id),[2,3,11]);assert.deepEqual(state.instance.approval_context.approvalSteps.map(s=>s.source),['TAX_SUPERVISOR','FINANCE','ADMINISTRATIVE']);assert.deepEqual(await financialState(),financial);
+ for(const [user,role,level]of [[2,4,1],[3,1,2],[11,91,3]]){await f.assume(user,role);await f.transition(request.id,'APPROVE');state=await f.state(request.id);assert.equal(state.decisions.length,level);assert.equal(state.header.estado,level<3?'PENDIENTE_APROBACION':'APROBADO');assert.deepEqual(await financialState(),financial);}
+ assert.deepEqual(state.notices,[2,3,11]);assert.deepEqual(state.jobs.map(j=>j.recipient_user_id),[2,3,11]);
+});
+
+test('missing Finance or Administrative configuration rejects submission without partial workflows',async t=>{
+ await tx(t);const internal=await f.center('INTERNO'),project=await f.center();
+ await f.owner();await f.db.exec('update subsidiaries set finance_approver_user_id=null where subsidiary_id=1');let request=await f.save([internal],'INTERNO');await denied('select pr_transition($1)',[{id:request.id,version:request.version,transition:'SUBMIT'}],'PRF01');let state=await f.state(request.id);assert.equal(state.header.estado,'BORRADOR');assert.equal(state.instance,undefined);assert.equal(state.jobs.length,0);
+ await f.db.exec("update subsidiaries set finance_approver_user_id=3,administrative_approver=null where subsidiary_id=1");request=await f.save([project]);await denied('select pr_transition($1)',[{id:request.id,version:request.version,transition:'SUBMIT'}],'PRA01');state=await f.state(request.id);assert.equal(state.header.estado,'BORRADOR');assert.equal(state.instance,undefined);
+ await f.db.exec("update subsidiaries set administrative_approver='user:11',tax_supervisor_user_id=null where subsidiary_id=1");request=await f.save([internal],'TAX');await denied('select pr_transition($1)',[{id:request.id,version:request.version,transition:'SUBMIT'}],'PRT01');state=await f.state(request.id);assert.equal(state.header.estado,'BORRADOR');assert.equal(state.instance,undefined);
+});
+
+test('Finance rejection and resubmission archive prior observations without reusing decisions',async t=>{
+ await tx(t);const c=await f.center('INTERNO');const request=await f.submit([c],'INTERNO');await f.assume(3,1);await f.transition(request.id,'APPROVE','Synthetic Finance observation');await f.assume(11,91);await f.transition(request.id,'REJECT','Synthetic Administrative rejection');const before=await f.state(request.id);assert.equal(before.header.estado,'RECHAZADO');
+ await f.assume();await f.transition(request.id,'SUBMIT');const next=await f.state(request.id);assert.notEqual(next.instance.id,before.instance.id);assert.equal(next.decisions.length,0);assert.deepEqual(next.steps.map(s=>s.usuario_aprobador_id),[3,11]);
+ const events=(await f.db.query("select usuario,fecha,nota from solicitudes_pago_eventos where id_solicitud=$1 and accion like 'APROBACION_PREVIA_%'order by id",[request.id])).rows;assert.equal(events.length,before.history.length);
+ for(const [index,event]of events.entries()){assert.equal(event.usuario,before.history[index].usuario_id);assert.equal(String(event.fecha),String(before.history[index].fecha_hora));if(before.history[index].comentario_motivo)assert.ok(event.nota.includes(before.history[index].comentario_motivo));}
+});
