@@ -8,6 +8,7 @@ import {enrichPurchaseSource,fillPurchaseDraft,purchaseReferenceCodes,purchaseRe
 import {applyCustomerExemptions,exemptionFields,normalizeExemption,validateAppliedExemptions,vatRates} from './facturaencr-exemptions.js';
 import {fetchSupabase, getSupabaseConfig} from '../../core/database/supabase.client.js';
 import {fechaCostaRica, obtenerSerieBCCR} from '../configuration-catalogs/services/bccr-sdde.client.js';
+import {cancelBinaryResponse,readBoundedBinaryResponse} from '../../shared/bounded-binary-response.js';
 
 type ObjectData = Record<string, any>;
 const providerBase = 'https://api.facturaencr.com/v2/efactura';
@@ -99,12 +100,23 @@ function requiredCredentials(config:CredentialParts) {
   if(!isComplete(config))fail(503,'Configure la llave y el secreto SANDBOX para esta sociedad.');
   return config;
 }
-async function provider(config:Credentials,path:string,method='GET',payload?:ObjectData,attempt?:string) {
-  return fetch(providerBase+path,{method,redirect:'error',signal:AbortSignal.timeout(15000),
+async function provider(config:Credentials,path:string,method='GET',payload?:ObjectData,attempt?:string,signal:AbortSignal=AbortSignal.timeout(15000)) {
+  return fetch(providerBase+path,{method,redirect:'error',signal,
     headers:{'X-API-Key':config.key,'X-API-Secret':config.secret,
       ...(payload?{'Content-Type':'application/json'}:{}),...(attempt?{'Idempotency-Key':attempt}:{})},
     ...(payload?{body:JSON.stringify(payload)}:{})
   });
+}
+const providerFileLimitMessage='El archivo supera el límite de descarga.';
+const providerFileReadError='No fue posible descargar el archivo de FacturaenCR.';
+async function providerDocument(config:Credentials,path:string) {
+  const signal=AbortSignal.timeout(15000);
+  try {return {reply:await provider(config,path,'GET',undefined,undefined,signal),signal};}
+  catch {fail(502,providerFileReadError);}
+}
+async function providerDocumentBytes(reply:Response,signal:AbortSignal) {
+  try {return await readBoundedBinaryResponse(reply,{maxBytes:providerFileLimit,signal,limitMessage:providerFileLimitMessage,readErrorMessage:providerFileReadError});}
+  catch(error) {fail(502,error instanceof Error&&error.message===providerFileLimitMessage?providerFileLimitMessage:providerFileReadError);}
 }
 async function connection(config:CredentialParts,legalId:unknown) {
   if(!isComplete(config)){
@@ -259,10 +271,9 @@ async function fiscalReferenceDetails(company:number,key:string) {
     const original=await reply.json();
     if(original?.clave!==key||original.environment!=='sandbox'||original.status!=='accepted')return;
     if(typeof original.documentId!=='string'||!providerIdPattern.test(original.documentId))return;
-    const signed=await provider(config,'/documents/'+encodeURIComponent(original.documentId)+'/xml');
-    if(!signed.ok||!(signed.headers.get('content-type')??'').startsWith('application/xml'))return;
-    if(Number(signed.headers.get('content-length'))>providerFileLimit)return;
-    const xml=Buffer.from(await signed.arrayBuffer());
+    const {reply:signed,signal}=await providerDocument(config,'/documents/'+encodeURIComponent(original.documentId)+'/xml');
+    if(!signed.ok||!(signed.headers.get('content-type')??'').startsWith('application/xml')){cancelBinaryResponse(signed);return;}
+    const xml=await providerDocumentBytes(signed,signal);
     if(xml.length<=providerFileLimit){
       const issueDate=signedIssueDate(xml.toString('utf8'),key);
       const balance=original.credito?.saldo;
@@ -628,8 +639,9 @@ export async function electronicInvoicing(auth:string,action:string,input:Object
     if(!record||!providerIdPattern.test(record.providerId))fail(404,'Comprobante no disponible.');
     const route='/documents/'+encodeURIComponent(record.providerId);
     const config=requiredCredentials(await credentials(record.sid));
-    const reply=await provider(config,route+(action==='status'?'':'/'+action));
-    if(!reply.ok)fail(reply.status===409?409:502,'El comprobante o archivo aún no está disponible en FacturaenCR.');
+    const file=action==='status'?undefined:await providerDocument(config,route+'/'+action);
+    const reply=file?file.reply:await provider(config,route);
+    if(!reply.ok){cancelBinaryResponse(reply);fail(reply.status===409?409:502,'El comprobante o archivo aún no está disponible en FacturaenCR.');}
     if(action==='status') {
       const detail=await reply.json();
       const state=String(detail.status??'');
@@ -641,9 +653,8 @@ export async function electronicInvoicing(auth:string,action:string,input:Object
       return {...saved,rechazo:fiscalRejection(detail.rechazo)};
     }
     const mime=action==='pdf'?'application/pdf':'application/xml';
-    if(!(reply.headers.get('content-type')??'').startsWith(mime))fail(502,'El proveedor devolvió un formato inesperado.');
-    const data=Buffer.from(await reply.arrayBuffer());
-    if(data.length>providerFileLimit)fail(502,'El archivo supera el límite de descarga.');
+    if(!(reply.headers.get('content-type')??'').startsWith(mime)){cancelBinaryResponse(reply);fail(502,'El proveedor devolvió un formato inesperado.');}
+    const data=await providerDocumentBytes(reply,file!.signal);
     return {mime,data,name:'comprobante-'+String(input.id)+'.'+(action==='pdf'?'pdf':'xml')};
   }
 

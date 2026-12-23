@@ -200,6 +200,8 @@ jobs:
             scripts/other-payment-up-administrative-approval-sql.test.mjs \
             scripts/other-payment-up-administrative-approval-ui.test.mjs \
             scripts/tax-calendar-attachment-preauth.test.mjs \
+            scripts/tax-calendar-attachment-size-stream.test.mjs \
+            scripts/facturaencr-download-size-stream.test.mjs \
             scripts/bounded-rate-limit-state.test.mjs \
             scripts/auth-flow-rate-limit-state.test.mjs \
             scripts/remaining-view-route-id-security.test.mjs \

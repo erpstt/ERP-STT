@@ -5,6 +5,7 @@ import { fetchSupabase, getSupabaseConfig, supabaseApiHeaders } from '../../core
 import { rpc, smtpStatus } from '../notifications/email-notification.service.js';
 import { escapeHtml } from '../notifications/payment-email.js';
 import { pollMilliseconds, startAdaptivePoller } from '../../core/runtime/adaptive-poller.js';
+import { cancelBinaryResponse, readBoundedBinaryResponse } from '../../shared/bounded-binary-response.js';
 
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 const ALLOWED_UPLOADS = new Map([
@@ -322,14 +323,23 @@ export async function taxCalendarDocument(authorization: string, eventId: string
   const fileName = String(metadata?.fileName ?? metadata?.file_name ?? 'respaldo');
   if (!fileName || fileName.length > 255 || /[\x00-\x1f\\/]/.test(fileName)) throw Error('El respaldo tiene un nombre de archivo inválido.');
   const storage = serviceStorage();
-  const response = await fetch(new URL(`/storage/v1/object/authenticated/tax-calendar/${encodedStoragePath(path)}`, storage.url), {
-    headers: supabaseApiHeaders({ apikey: storage.key, Authorization: `Bearer ${storage.key}` }),
-    signal: AbortSignal.timeout(30000)
+  const signal = AbortSignal.timeout(30000);
+  let response: Response;
+  try {
+    response = await fetch(new URL(`/storage/v1/object/authenticated/tax-calendar/${encodedStoragePath(path)}`, storage.url), {
+      headers: supabaseApiHeaders({ apikey: storage.key, Authorization: `Bearer ${storage.key}` }),
+      signal
+    });
+  } catch { throw Error('No fue posible descargar el respaldo.'); }
+  if (!response.ok) {
+    cancelBinaryResponse(response);
+    throw Error(response.status === 404 ? 'El archivo de respaldo ya no existe.' : 'No fue posible descargar el respaldo.');
+  }
+  const bytes = await readBoundedBinaryResponse(response, {
+    maxBytes: MAX_UPLOAD_BYTES, signal,
+    limitMessage: 'El respaldo supera el límite permitido.',
+    readErrorMessage: 'No fue posible descargar el respaldo.'
   });
-  if (!response.ok) throw Error(response.status === 404 ? 'El archivo de respaldo ya no existe.' : 'No fue posible descargar el respaldo.');
-  const declaredLength = Number(response.headers.get('content-length') ?? 0);
-  if (declaredLength > MAX_UPLOAD_BYTES) throw Error('El respaldo supera el límite permitido.');
-  const bytes = Buffer.from(await response.arrayBuffer());
   if (!bytes.length || bytes.length > MAX_UPLOAD_BYTES || !hasMagicBytes(bytes, kind)) throw Error('El contenido del respaldo no es válido.');
   return { bytes, mimeType, fileName };
 }
