@@ -388,6 +388,8 @@ jobs:
             scripts/test-payment-notifications-db.mjs \
             scripts/test-expense-approval-email-db.mjs \
             scripts/expense-approval-email-entrypoint-safety.test.mjs \
+            scripts/test-payment-request-approval-routing.mjs \
+            scripts/payment-request-approval-routing-entrypoint-safety.test.mjs \
             scripts/test-up-approver-routing.mjs \
             scripts/up-approver-routing-entrypoint-safety.test.mjs \
             scripts/test-autorent-account-assignment-db.mjs \
