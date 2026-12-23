@@ -41,16 +41,16 @@ test('additional dimensions are retained and blank optional columns preserve old
   assert.deepEqual(parseJournalCsv(`${fullHeader}\n${line},,,,,,,,`),parseJournalCsv(`${header}\n${line}`));
 });
 
-test('new 18-column journals and legacy 19-column journals ignore rate text while preserving native precision and optional dimensions',()=>{
+test('18-column automatic journals and 19-column supplied rates retain exact native precision and optional dimensions',()=>{
   assert.equal(journalCsvHeaders.length,18);assert.equal(journalCsvHeaders.includes('tipo_cambio'),false);
   const source={asiento_referencia:'SYN-A',tipo_asiento:'ASI_PEN',fecha:'2026-10-10',moneda:'USD',nota_asiento:'Synthetic',numero_cuenta:'001',debito:'10.123456',credito:'0.000000',nota_linea:'Synthetic line',mes_servicio:'2026-09',pais_servicio:'Synthetic country',entidad:'Cliente',nombre:'Synthetic entity',departamento:'Synthetic department',centro_costos:'SYN-CC',clase:'Synthetic class',acreedor_financiero:'SYN-CRED',compania_relacionada:'SYN-REL'};
   const quote=value=>'"'+String(value??'').replaceAll('"','""')+'"',csv=(headers,rate)=>headers.join(';')+'\r\n'+headers.map(key=>quote(key==='tipo_cambio'?rate:source[key])).join(';');
   const expected=parseJournalCsv(csv(journalCsvHeaders));assert.equal(expected[0].debito,'10.123456');assert.equal(expected[0].numero_cuenta,'001');assert.equal(expected[0].mes_servicio,'2026-09');assert.equal(expected[0].entidad,'Cliente');assert.equal(Object.hasOwn(expected[0],'tipo_cambio'),false);
   const legacy=[...journalCsvHeaders];legacy.splice(4,0,'tipo_cambio');
-  for(const rate of['','0','-1','160.1234567890','NaN','Infinity','not authoritative','quoted; ignored\nvalue'])assert.deepEqual(parseJournalCsv(csv(legacy,rate)),expected);
-  assert.deepEqual(parseJournalCsv(csv(legacy.toReversed(),'ignored')),expected);
+  for(const rate of['','0','-1','160.1234567890','NaN','Infinity','not authoritative','quoted; ignored\nvalue'])assert.deepEqual(parseJournalCsv(csv(legacy,rate)),expected.map(row=>({...row,tipo_cambio:rate})));
+  assert.deepEqual(parseJournalCsv(csv(legacy.toReversed(),'supplied')),expected.map(row=>({...row,tipo_cambio:'supplied'})));
   const minimumLegacy=[...journalCsvHeaders.slice(0,10)];minimumLegacy.splice(4,0,'tipo_cambio');
-  assert.deepEqual(parseJournalCsv(csv(minimumLegacy,'ignored')),parseJournalCsv(csv(journalCsvHeaders.slice(0,10))));
+  assert.deepEqual(parseJournalCsv(csv(minimumLegacy,'supplied')),parseJournalCsv(csv(journalCsvHeaders.slice(0,10))).map(row=>({...row,tipo_cambio:'supplied'})));
   for(const headers of[[...legacy,'unknown_rate'],legacy.map(key=>key==='tipo_cambio'?'unknown_rate':key),legacy.map(key=>key==='fecha'?'tipo_cambio':key),legacy.filter(key=>key!=='moneda')])assert.throws(()=>parseJournalCsv(csv(headers,'ignored')));
 });
 test('service dimensions are ignored only for journal types derived from the posting date',()=>{

@@ -2,11 +2,12 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import vm from 'node:vm';
 import {readFile} from 'node:fs/promises';
+import {emptyInvoiceFilters} from '../public/invoice-catalog-tools.js';
 const source=await readFile(new URL('../public/app.js',import.meta.url),'utf8'),shared=await readFile(new URL('../public/bank-ui.js',import.meta.url),'utf8');
 const deferred=()=>{let resolve;const promise=new Promise(r=>{resolve=r;});return{promise,resolve};};
 function setup(){
  const values=new Map([['nexo_token','synthetic-old'],['nexo_company','1'],['nexo_role','2'],['nexo_device_token','synthetic-device']]),storage={getItem:key=>values.get(key)??null},state={generation:'synthetic-generation'};
- const context={console,AbortController,window:{NexoSessionRenewal:{current:()=>state}},localStorage:storage,sessionStorage:{getItem:()=>null},alphabeticalCollator:new Intl.Collator('es'),cancelRateCatalogLoad(){},loadSubsidiaryApprovers:async()=>[],Error};
+ const context={console,AbortController,emptyInvoiceFilters,window:{NexoSessionRenewal:{current:()=>state}},localStorage:storage,sessionStorage:{getItem:()=>null},alphabeticalCollator:new Intl.Collator('es'),cancelRateCatalogLoad(){},loadSubsidiaryApprovers:async()=>[],Error};
  vm.createContext(context);vm.runInContext(shared.replace(/^export /gm,''),context);
  const helpers=source.slice(source.indexOf('const fiscalCatalogLoads='),source.indexOf('function cancelRateCatalogLoad'));vm.runInContext(helpers,context);
  const extract=(from,to)=>source.slice(source.indexOf(from),source.indexOf(to,source.indexOf(from)+from.length));

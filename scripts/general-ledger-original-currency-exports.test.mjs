@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
+import ExcelJS from 'exceljs';
 import {reportSections} from '../dist/modules/reports/scheduled-report-renderer.js';
 import {scheduledReportCsv,scheduledReportHtml,scheduledReportFiles} from '../dist/modules/reports/scheduled-reports.service.js';
 import {parseBudgetCsv} from '../dist/modules/budget/budget.service.js';
@@ -27,14 +28,24 @@ test('scheduled ledger appends four original-currency columns and preserves exis
   assert.deepEqual(reportSections(report).filter(section=>section.title==='Resumen'),reportSections(baseline).filter(section=>section.title==='Resumen'));
 });
 
-test('CSV attachment retains numeric precision and distinguishes original zero from unknown null',async()=>{
-  const report=source(),files=await scheduledReportFiles(report,'CSV');assert.equal(files.length,1);
-  const csv=Buffer.from(files[0].base64,'base64').toString('utf8');assert.equal(csv,scheduledReportCsv(report));
+test('scheduled XLSX and raw CSV retain numeric precision and distinguish original zero from unknown null',async()=>{
+  const report=source(),before=structuredClone(report),files=await scheduledReportFiles(report,'CSV');assert.equal(files.length,1);
+  const csv=scheduledReportCsv(report);
   const rows=parseBudgetCsv(csv.replace(/^\ufeff/,'')),header=rows.findIndex(row=>row.includes('Moneda original'));
   assert.deepEqual(rows[header].slice(-4),labels);
   assert.deepEqual(rows[header+1].slice(-4),['USD','0.123456789012','123.123456','0']);
   assert.deepEqual(rows[header+2].slice(-4),['CRC','1','0','15.2004']);
   assert.deepEqual(rows[header+3].slice(-4),['','','','']);
+  assert.equal(files[0].fileName,'general-ledger_2026-09-30.xlsx');assert.equal(files[0].mimeType,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  const bytes=Buffer.from(files[0].base64,'base64');assert.equal(bytes.subarray(0,2).toString(),'PK');
+  const workbook=new ExcelJS.Workbook();await workbook.xlsx.load(bytes);
+  const sheet=workbook.worksheets.find(item=>item.getRow(6).values.includes('Moneda original'));assert.ok(sheet);
+  assert.equal(sheet.getCell('A4').value,'Corte: 2026-09-30 · Moneda: CRC');assert.deepEqual(sheet.getRow(6).values.slice(-4),labels);
+  const first=sheet.columnCount-3,cells=[7,8,9].map(row=>[0,1,2,3].map(offset=>sheet.getRow(row).getCell(first+offset)));
+  assert.deepEqual(cells.map(row=>row.map(cell=>cell.value)),[['USD',0.123456789012,123.123456,0],['CRC',1,0,15.2004],['','','','']]);
+  for(const row of cells.slice(0,2))for(const cell of row.slice(1))assert.equal(cell.type,ExcelJS.ValueType.Number);
+  for(const cell of cells[2])assert.notEqual(cell.type,ExcelJS.ValueType.Number);
+  assert.deepEqual(report,before);
 });
 
 test('PDF HTML retains all four columns, twelve-decimal rate, six-decimal originals and safe text',()=>{

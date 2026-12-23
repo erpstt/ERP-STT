@@ -7,7 +7,7 @@ import {chromium} from '@playwright/test';
 import ExcelJS from 'exceljs';
 
 const attack='"><img src=x onerror="window.__xss=true"> & <b>dato</b>';
-const files=['html-safety','spreadsheet-safety','vendor/exceljs-4.4.0.min','frontend-performance','accounting-reports','accounting-aging-report','accounting-income-statement-matrix','account-statement','consolidation','fx-revaluation','fixed-assets-reports','intercompany-commercial-report','intercompany-loans-report','bank-report-pdf'];
+const files=['html-safety','spreadsheet-safety','vendor/exceljs-4.4.0.min','frontend-performance','accounting-reports','accounting-aging-report','accounting-income-statement-matrix','account-statement','consolidation','fx-revaluation','fixed-assets-reports','intercompany-commercial-report','intercompany-loans-report','bank-report-pdf','account-statement-pdf-snapshot','document-pdf-download','bank-ui'];
 const sources=new Map();
 for(const name of files){
  let source;
@@ -45,10 +45,11 @@ test('reportes: texto y atributos hostiles, exportaciones e importes originales'
   assert.equal(sheet.getCell('A7').value,attack);assert.equal(sheet.getCell('A6').value,attack);assert.equal(sheet.getCell('B7').value,-123.45);assert.equal(sheet.getCell('B8').formula,'SUM(B7:B7)');assert.equal(book.model.media.length,1);await clean(page);
  });
  await t.test('exportación de matriz: texto literal y montos negativos tipados en XLSX/CSV',async()=>{
-  await reset(page,'<select id="currency"><option value="1">USD</option></select><select id="columnView"><option value="CLASS">Clase</option></select><input id="to" value="2026-11-02"><table><thead id="thead"><tr><th>Código</th><th>Cuenta</th><th>Dimensión</th><th>Total</th></tr></thead><tbody id="tbody"><tr><td>001</td><td>=1+1</td><td>(US$ 1.234,56)</td><td>US$ 0,00</td></tr></tbody></table>');
-  const code=`const data={},options={currencies:[{id:1,symbol:'US$'}]},current=['financial','income-statement','Resultado'],exportContext=()=>({currencyLabel:'USD'}),download=(blob,name)=>window.__downloads.push({blob,name});`+declarations('accounting-reports',['exportIncomeMatrix'])+`return exportIncomeMatrix('excel').then(()=>exportIncomeMatrix('csv'));`;
-  await execute(page,code);const bytes=await page.evaluate(async()=>Array.from(new Uint8Array(await window.__downloads[0].blob.arrayBuffer()))),book=new ExcelJS.Workbook();await book.xlsx.load(Uint8Array.from(bytes).buffer);const sheet=book.worksheets[0];assert.equal(sheet.getCell('A7').value,'001');assert.equal(sheet.getCell('B7').value,'=1+1');assert.equal(sheet.getCell('B7').type,ExcelJS.ValueType.String);assert.equal(sheet.getCell('C7').value,-1234.56);assert.equal(sheet.getCell('D7').value,0);
-  const csv=await page.evaluate(()=>window.__downloads[1].blob.text());assert.ok(csv.includes('"\t=1+1"'));assert.ok(csv.includes('"-1234.56"'));
+  await reset(page,'<section id="workspace"><select id="currency"><option value="1">USD</option></select><select id="columnView"><option value="CLASS">Clase</option></select><input id="to" value="2026-11-02"><table><thead id="thead"></thead><tbody id="tbody"></tbody></table></section><div id="summary"></div>');
+  await page.evaluate(async base=>{window.__matrixRenderer=(await import(base+'/accounting-income-statement-matrix.js')).renderIncomeStatementMatrix;},base);
+  const code=`const data={rows:[{account_id:1,account_number:'001',account_name:'=1+1',category:'Ingreso',dimensions:{one:-1234.56,two:1234.56}}],columns:[{id:'one',name:'Dimensión negativa'},{id:'two',name:'Dimensión positiva'}],summary:{periodResult:0}},options={currencies:[{id:1,symbol:'US$'}]},current=['financial','income-statement','Resultado'],renderIncomeStatementMatrix=window.__matrixRenderer,renderPager=()=>{},openLedger=id=>window.__account=id,exportContext=()=>({currencyLabel:'USD'}),download=(blob,name)=>window.__downloads.push({blob,name});`+declarations('accounting-reports',['financial','incomeSection','statementAmount','toggleTree','renderIncomeStatement','exportIncomeMatrix'])+`return exportIncomeMatrix('excel').then(()=>exportIncomeMatrix('csv'));`;
+  await execute(page,code);const bytes=await page.evaluate(async()=>Array.from(new Uint8Array(await window.__downloads[0].blob.arrayBuffer()))),book=new ExcelJS.Workbook();await book.xlsx.load(Uint8Array.from(bytes).buffer);const sheet=book.worksheets[0],account=sheet.getRows(1,sheet.rowCount).find(row=>row.getCell(1).value==='001');assert.ok(account);assert.equal(account.getCell(1).value,'001');assert.equal(account.getCell(2).value,'=1+1');assert.equal(account.getCell(2).type,ExcelJS.ValueType.String);assert.equal(account.getCell(3).value,-1234.56);assert.equal(account.getCell(4).value,1234.56);assert.equal(account.getCell(5).value,0);assert.equal(account.getCell(6).value,0);
+  const csv=await page.evaluate(()=>window.__downloads[1].blob.text());assert.ok(csv.includes('"\t=1+1"'));assert.ok(csv.includes('"-1234.56"'));await clean(page);
  });
  await t.test('compras: importes, asiento y todos los respaldos conservados sin fórmulas externas',async()=>{
   await reset(page,'<input id="to" value="2026-11-02">');
@@ -85,15 +86,23 @@ test('reportes: texto y atributos hostiles, exportaciones e importes originales'
   assert.equal(await page.locator('#holding option').textContent(),attack);assert.equal(await page.locator('#period').inputValue(),attack);assert.ok((await page.locator('tbody').textContent()).includes('100.00'));await clean(page);
  });
  await t.test('estado de cuenta: mora y símbolo de moneda son texto; saldo neto correcto',async()=>{
-  const html=await readFile(new URL('../public/account-statement.html',import.meta.url),'utf8');await reset(page,html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,''));
-  const source=sources.get('account-statement').replace(/^import[^\n]+\n/,'');
-  await page.evaluate(async({source,attack})=>{
-   localStorage.setItem('nexo_token','synthetic-report-session');
-   sessionStorage.setItem('nexo_account_statement',JSON.stringify({kind:'AR',report:'receivables-aging',entityId:1,entityName:attack,subsidiary:{id:1,name:attack},currency:{symbol:attack},cutoff:'2026-11-02',filters:{}}));
-   const code=`const htmlText=window.__escapeHtml,configureImage=window.__htmlSafety.configureImage,fetch=async path=>({ok:true,json:async()=>path.includes('/subsidiaries/')?{name:input.attack}:path.includes('/entities/')?[{customer_id:1,company_name:input.attack}]:{rows:[{document_number:input.attack,issue_date:'2026-01-01',due_date:'2026-02-01',overdue_days:input.attack,original_amount:100,applied_amount:25,pending:75,entity_advances:5,bucket:'1_30'}]}});`+source;
-   await new (Object.getPrototypeOf(async function(){}).constructor)('input',code)({attack});
-  },{source,attack});
-  assert.equal(await page.locator('#documents td').nth(3).textContent(),attack);assert.equal(await page.locator('#netBalance').textContent(),attack+' 70,00');assert.equal(await page.locator('#statement').isVisible(),true);await clean(page);
+  const html=await readFile(new URL('../public/account-statement.html',import.meta.url),'utf8');
+  const imports=[
+   {declaration:"import {buildAccountStatementSnapshot} from './account-statement-pdf-snapshot.js?v=20261210-original-currencies-1';",file:'account-statement-pdf-snapshot.js?v=20261210-original-currencies-1'},
+   {declaration:"import {downloadPagePdf,downloadDocumentPdf} from './document-pdf-download.js?v=20261210-original-currencies-1';",file:'document-pdf-download.js?v=20261210-original-currencies-1'},
+   {declaration:"import {escapeHtml as htmlText,configureImage} from './html-safety.js?v=20261102-a03-media';",file:'html-safety.js?v=20261102-a03-media'}
+  ];let source=sources.get('account-statement');for(const dependency of imports){assert.equal(source.split(dependency.declaration).length,2);source=source.replace(dependency.declaration,'');}
+  for(const kind of['AP','AR']){
+   await reset(page,html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,''));
+   await page.evaluate(async({source,attack,base,imports,kind})=>{
+    localStorage.setItem('nexo_token','synthetic-report-session');const [snapshot,pdf,safety]=await Promise.all(imports.map(dependency=>import(base+'/'+dependency.file)));
+    sessionStorage.setItem('nexo_account_statement',JSON.stringify({kind,report:kind==='AR'?'receivables-aging':'payables-aging',entityId:1,entityName:attack,subsidiary:{id:1,name:attack},currency:{symbol:attack,code:'USD'},cutoff:'2026-11-02',filters:{}}));
+    const report={rows:[{document_number:attack,issue_date:'2026-01-01',due_date:'2026-02-01',overdue_days:attack,original_amount:100,applied_amount:25,pending:75,entity_advances:5,bucket:'1_30',currency_code:'USD'}],summary:{currencyBreakdown:[{currencyCode:'USD',subledger:75,advances:5,netBalance:70}]}};
+    const code=`const fetch=async path=>({ok:true,json:async()=>path.includes('/subsidiaries/')?{name:input.attack}:path.includes('/entities/')?[{customer_id:1,supplier_id:1,company_name:input.attack}]:input.report});`+source;
+    await new (Object.getPrototypeOf(async function(){}).constructor)('input','buildAccountStatementSnapshot','downloadPagePdf','downloadDocumentPdf','htmlText','configureImage',code)({attack,report},snapshot.buildAccountStatementSnapshot,pdf.downloadPagePdf,pdf.downloadDocumentPdf,safety.escapeHtml,safety.configureImage);
+   },{source,attack,base,imports,kind});
+   assert.equal(await page.locator('#error').textContent(),'');assert.equal(await page.locator('#documents td').nth(3).textContent(),attack);assert.equal(await page.locator('#netBalance').textContent(),kind==='AP'?attack+' 70,00':'70,00 USD');assert.equal(await page.locator('#statement').isVisible(),true);await clean(page);
+  }
  });
  await t.test('PDF bancario: nombres y monedas son texto; importes y estructura se conservan',async()=>{
   await reset(page,'<main></main>');

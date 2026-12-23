@@ -31,10 +31,12 @@ test('language messages require the exact non-opaque current origin before chang
 });
 
 test('the shell and server-injected language module both select the origin-hardened version',async()=>{
- const version='20261107-auto-template-rates';
- for(const file of['../public/index.html','../src/server.ts']){
-  const text=await readFile(new URL(file,import.meta.url),'utf8');
-  assert.equal(text.split('/i18n.js?v='+version).length,2);
+ const versions=[['../public/index.html','20261107-auto-template-rates'],['../src/server.ts','20261112-beneficiary-identification-utf8']];
+ for(const [file,version] of versions){
+  const text=await readFile(new URL(file,import.meta.url),'utf8'),references=[...text.matchAll(/src="(\/i18n\.js\?[^"\s]+)"/g)].map(match=>match[1]);
+  assert.deepEqual(references,['/i18n.js?v='+version]);
+  const selected=new URL(references[0],'https://erp.example.invalid');assert.equal(selected.pathname,'/i18n.js');assert.deepEqual([...selected.searchParams],[['v',version]]);
   assert.equal(text.includes('/i18n.js?v=20261102-request-beneficiary-banks'),false);
+  if(file==='../src/server.ts')assert.ok(text.includes("if(extension==='.html'&&relative!=='index.html'&&relative!=='support-survey.html'){"));
  }
 });

@@ -1,12 +1,13 @@
 import {readFile}from'node:fs/promises';
-import {setupCompanyMasterSecurity}from'./setup-company-master-security.mjs';
+import {setupCompanyMasterSecurity,collectionsMigration,pickerMigration}from'./setup-company-master-security.mjs';
 export const treasuryApprovalEmailMigration='20261104182110_add_payment_request_approved_treasury_email.sql';
 const read=p=>readFile(new URL(p,import.meta.url),'utf8').then(s=>s.replace(/\r\n/g,'\n'));
 
 export async function setupPaymentRequestApprovedEmail(db){
  // Includes the real protected payment-request writers and approval engine,
  // plus the real protected company maintenance functions and role sessions.
- await setupCompanyMasterSecurity(db);
+ // Replay the strict November source guards before later December metadata patches.
+ await setupCompanyMasterSecurity(db,{deferCollections:true});
  // Published fixture sources can have CRLF after a Windows checkout. The
  // production source guards remain exact; canonicalize only the reviewed
  // function definitions before replaying the published access-admin patch.
@@ -56,5 +57,7 @@ export async function setupPaymentRequestApprovedEmail(db){
 }
 
 export async function applyPaymentRequestApprovedEmailMigration(db){
- await db.exec('begin');try{await db.exec(await read('../../supabase/migrations/'+treasuryApprovalEmailMigration));await db.exec('commit');}catch(e){await db.exec('rollback');throw e;}
+ await db.exec('begin');try{await db.exec(await read('../../supabase/migrations/'+treasuryApprovalEmailMigration));
+  // Restore the current company fixture schema in migration order; never omit Cobros.
+  for(const migration of[collectionsMigration,pickerMigration])await db.exec(await read('../../supabase/migrations/'+migration));await db.exec('commit');}catch(e){await db.exec('rollback');throw e;}
 }

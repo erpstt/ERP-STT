@@ -140,12 +140,12 @@ test('PDF del Mayor solicita descarga completa sin abrir impresión y distingue 
   const statement = sourceFile.statements.find(statement => ts.isExpressionStatement(statement) && statement.expression.getText(sourceFile).startsWith("$('pdf').onclick="));
   assert.ok(statement, 'PDF handler');
   const formats=[],pdf={},window={print(){throw Error('Libro Mayor no debe abrir impresión');}};
-  await runInNewContext(statement.getText(sourceFile) + "$('pdf').onclick();", {
+  await runInNewContext(declarations(['downloadAccountingReportPdf']) + '\n' + statement.getText(sourceFile) + "$('pdf').onclick();", {
     $:()=>pdf,current:['operational','general-ledger'],window,exportGeneralLedger:async format=>formats.push(format),isFinancialPresentationReport:()=>false
   });
   assert.deepEqual(formats,['pdf']);
   assert.match(declarations(['exportContext']), /Moneda local:.*moneda original/s);
   const html = await readFile(new URL('../public/accounting-reports.html', import.meta.url), 'utf8');
-  assert.match(html, /accounting-reports\.js\?v=20261109-general-ledger-exports/);
-  assert.match(html, /accounting-reports\.css\?v=20261109-general-ledger-exports/);
+  assert.match(html, /accounting-reports\.js\?v=20261222-matrix-export-literal-text/);
+  assert.match(html, /accounting-reports\.css\?v=20261203-original-currency/);
 });

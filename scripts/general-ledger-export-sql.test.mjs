@@ -10,7 +10,7 @@ async function tx(t){await db.exec('reset role;begin');t.after(()=>db.exec('roll
 const functions=async()=>(await db.query("select p.oid,n.nspname||'.'||p.proname signature,p.proowner,p.proacl::text,p.proconfig,p.prosecdef,p.provolatile,p.proisstrict,p.proparallel,md5(p.prosrc)hash from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in('public','report_template_private','report_delivery_private')order by p.oid")).rows;
 async function stored(){const rows=(await db.query("select tablename from pg_tables where schemaname='public'order by tablename")).rows,out=[];for(const {tablename}of rows)out.push({table:tablename,...(await db.query('select count(*)count,md5(coalesce(jsonb_agg(to_jsonb(t) order by to_jsonb(t)::text),\'[]\')::text)hash from public.\"'+tablename+'\" t')).rows[0]});return out;}
 before(async()=>{({db}=await setupGeneralLedgerExport({apply:false}));});
-after(()=>db.close());
+after(()=>db?.close());
 
 test('installation adds two guarded read functions and preserves all existing functions, data and privileges',async()=>{
  await db.exec('reset role');const old=await functions(),data=await stored();await applyGeneralLedgerExport(db);const current=await functions();

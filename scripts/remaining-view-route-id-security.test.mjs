@@ -8,7 +8,22 @@ import {assertIsolatedTestArgs} from './lib/migration-preview.mjs';
 
 assertIsolatedTestArgs();
 const validatorVersion='20261103-route-id-guard';
-const viewVersion='20261104-remaining-view-route-id-guard';
+const viewVersion='20261111-export-review',fiscalEndpoint='/api/electronic-invoicing/transaction-status';
+const ownViewVersions={'bank-check-view':'20261111-export-review','customer-payment-view':'20261119-dual-currency-impact','sales-invoice-view':'20261218-exemption','sales-note-view':'20261208-rejected-replacement'};
+const pdfDependency='./document-pdf-download.js?v=20261111-export-review',fiscalDependency='./sales-fiscal-documents.js?v=20261208-rejected-replacement',emailDependency='./customer-email-recipients.js?v=20261112-customer-multi-email';
+const routeDependency='./route-id.js?v='+validatorVersion,mediaDependency='./html-safety.js?v=20261102-a03-media';
+const reviewedDependencies={
+ 'bank-check-view':[pdfDependency,routeDependency],'bank-check-view-main':[pdfDependency,routeDependency],'customer-payment-view':[routeDependency],
+ 'sales-invoice-view':[emailDependency,mediaDependency,'./frontend-performance.js?v=20261023-second-pass-v3',routeDependency,fiscalDependency],
+ 'sales-note-view':[pdfDependency,mediaDependency,routeDependency,fiscalDependency]
+};
+const helperSources=Object.fromEntries(await Promise.all(['electronic-invoicing-status','sales-fiscal-documents','customer-email-recipients'].map(async name=>[name,await readFile(new URL('../public/'+name+'.js',import.meta.url),'utf8')])));
+const importedPaths=source=>[...source.matchAll(/^import[^\r\n]*from\s*'([^']+)';/gm)].map(match=>match[1]);
+assert.deepEqual(importedPaths(helperSources['sales-fiscal-documents']),['./electronic-invoicing-status.js?v=20261208-hacienda-diagnostics']);
+assert.deepEqual(importedPaths(helperSources['electronic-invoicing-status']),[]);assert.deepEqual(importedPaths(helperSources['customer-email-recipients']),[]);
+const helperBody=source=>source.replace(/^import[^\r\n]*\r?\n/gm,'').replace(/^export /gm,'');
+const fiscalModule=new vm.Script('(function(){\n'+helperBody(helperSources['electronic-invoicing-status'])+'\n'+helperBody(helperSources['sales-fiscal-documents'])+'\nreturn{loadSalesFiscalDocuments,downloadBlob,safeName};\n})()',{filename:'reviewed-sales-fiscal-documents.js'});
+const emailModule=new vm.Script('(function(){\n'+helperBody(helperSources['customer-email-recipients'])+'\nreturn{parseCustomerEmailRecipients};\n})()',{filename:'reviewed-customer-email-recipients.js'});
 const validator=(await readFile(new URL('../public/route-id.js',import.meta.url),'utf8')).replace(/^export /gm,'');
 const sourceNames=['bank-check-view-main','bank-check-view','customer-payment-view','sales-invoice-view','sales-note-view'];
 const sources=new Map(await Promise.all(sourceNames.map(async name=>[name,await readFile(new URL('../public/'+name+'.js',import.meta.url),'utf8')])));
@@ -28,11 +43,13 @@ class Element{
  constructor(document,tag,attributes=''){
   this.document=document;this.tag=tag;this.id=/\bid="([^"]+)"/.exec(attributes)?.[1]??'';
   this.disabled=/\bdisabled(?:\s|=|$)/.test(attributes);this.hidden=/\bhidden(?:\s|=|$)/.test(attributes);
-  this.textContent='';this.markup='';this.children=[];this.attributes=new Map();this.classList={add:()=>{}};
+  this.textContent='';this.markup='';this.children=[];this.attributes=new Map();const classNames=new Set((/\bclass="([^"]*)"/.exec(attributes)?.[1]??'').split(/\s+/).filter(Boolean)),syncClasses=()=>{this.className=[...classNames].join(' ');};this.classList={add:(...names)=>{names.forEach(name=>classNames.add(name));syncClasses();},toggle:(name,force)=>{const enabled=force===undefined?!classNames.has(name):Boolean(force);enabled?classNames.add(name):classNames.delete(name);syncClasses();return enabled;},contains:name=>classNames.has(name)};
  }
  set innerHTML(value){this.markup=value;this.document.parse(value);}
  get innerHTML(){return this.markup;}
  append(...nodes){this.children.push(...nodes);}
+ replaceChildren(...nodes){this.children=[...nodes];}
+ toggleAttribute(name,force){if(force)this.setAttribute(name,'');else this.removeAttribute(name);}
  removeAttribute(name){this.attributes.delete(name);delete this[name];}
  setAttribute(name,value){this.attributes.set(name,String(value));this[name]=String(value);}
  closest(selector){assert.equal(selector,'table');return this.document.lineTable;}
@@ -67,12 +84,12 @@ function expectedPaths(screen,id,kind='CREDIT'){
  if(screen.name==='bank-check-view')return['/api/banking/checks/'+id,checkCatalogs[0],'/api/banking/checks/'+id,...checkCatalogs];
  if(screen.name==='bank-check-view-main')return['/api/banking/checks/'+id,checkCatalogs[0]];
  if(screen.name==='customer-payment-view')return['/api/sales/customer-payments/'+id];
- if(screen.name==='sales-invoice-view')return['/api/sales/invoice-context?action=view&id='+id];
- return['/api/sales/note-context/'+kind+'?action=view&id='+id];
+ if(screen.name==='sales-invoice-view')return['/api/sales/invoice-context?action=view&id='+id,fiscalEndpoint];
+ return['/api/sales/note-context/'+kind+'?action=view&id='+id,fiscalEndpoint];
 }
 
 async function execute(screen,search){
- const document=new Document(screen.html),calls=[],reads=[],timers=[],navigation=[],prints=[],imports=[],historyChanges=[];
+ const document=new Document(screen.html),calls=[],reads=[],timers=[],navigation=[],prints=[],pdfActions=[],fiscalLoads=[],imports=[],historyChanges=[];
  const params=new URLSearchParams(search),id=params.get('id'),kind=params.get('kind')==='DEBIT'?'DEBIT':'CREDIT';
  const allowed=expectedPaths(screen,id,kind);
  const storage={getItem(key){reads.push(key);return key==='nexo_token'?'synthetic-view-token':key==='nexo_device_token'?'synthetic-view-device':null;}};
@@ -82,7 +99,7 @@ async function execute(screen,search){
  const evaluate=async name=>{
   const source=sources.get(name);assert.ok(source,'Unknown module');
   const dependencies=[...source.matchAll(/^import[^\r\n]*from\s*'([^']+)';/gm)].map(match=>match[1]);
-  assert.ok(dependencies.every(path=>/^\.\/(route-id|html-safety|frontend-performance)\.js\?v=/.test(path)),'Unknown imports cannot be silently mocked');
+  assert.deepEqual(dependencies,reviewedDependencies[name],'Unknown imports cannot be silently mocked');
   let code=source.replace(/^import[^\r\n]*\r?\n/gm,'');
   if(name==='bank-check-view'){
    assert.equal([...code.matchAll(/await import\(/g)].length,1);
@@ -92,6 +109,8 @@ async function execute(screen,search){
  };
  context=vm.createContext({document,location,window,URLSearchParams,Intl,Date,Map,WeakMap,
   escapeHtml,htmlText:escapeHtml,configureImage,configureAttachmentLink,createIndexedLookup,
+  // Observe the checked PDF action boundary without running a renderer or exporter.
+  async downloadPagePdf(...args){assert.deepEqual(args,[]);const checkedId=new URLSearchParams(location.search).get('id');assert.equal(checkedId,id);assert.match(checkedId,/^[1-9][0-9]*$/);assert.equal(Number.isSafeInteger(Number(checkedId)),true);assert.equal(document.getElementById(screen.content).hidden,false);pdfActions.push({id:checkedId,kind,pathname:location.pathname});},
   localStorage:storage,sessionStorage:storage,print:window.print,
   history:{length:1,back:()=>navigation.push('back'),replaceState(_state,_title,url){historyChanges.push(url);location.search=new URL(url,'https://synthetic.invalid').search;}},
   setTimeout(callback,delay){timers.push({callback,delay});return timers.length;},clearTimeout(){},
@@ -99,14 +118,19 @@ async function execute(screen,search){
   async fetch(path,init={}){
    const call={path:String(path),method:init.method??'GET',headers:JSON.parse(JSON.stringify(init.headers)),body:init.body};calls.push(call);
    const actionPath=screen.name==='sales-invoice-view'?'/api/sales/invoices/'+id:screen.name==='customer-payment-view'?'/api/sales/customer-payments/'+id:null;
-   const action=actionPath&&[actionPath+'/pdf',actionPath+'/email'].includes(call.path);
+   const action=actionPath&&[actionPath+'/pdf',actionPath+'/email'].includes(call.path),fiscal=['sales-invoice-view','sales-note-view'].includes(screen.name)&&call.path===fiscalEndpoint;
+   if(fiscal){assert.equal(call.method,'POST');assert.deepEqual(JSON.parse(call.body),{kind:screen.name==='sales-invoice-view'?'sale':kind==='CREDIT'?'credit':'debit',id});assert.equal(call.headers['Content-Type'],'application/json');}
    assert.ok(allowed.includes(call.path)||action,'Only the selected synthetic view API may be requested');
-   const data=action?call.path.endsWith('/email')?{recipient:'synthetic@example.invalid'}:{error:{message:'Synthetic PDF intentionally not generated'}}:detail(screen.name,call.path,id,kind);
+   const data=fiscal?{eligible:false,documents:[]}:action?call.path.endsWith('/email')?{recipient:'synthetic@example.invalid'}:{error:{message:'Synthetic PDF intentionally not generated'}}:detail(screen.name,call.path,id,kind);
    return{ok:!call.path.endsWith('/pdf'),async json(){return data;}};
   }
  });
+ const fiscal=fiscalModule.runInContext(context,{timeout:1000}),email=emailModule.runInContext(context,{timeout:1000});
+ context.parseCustomerEmailRecipients=email.parseCustomerEmailRecipients;context.downloadBlob=fiscal.downloadBlob;context.safeName=fiscal.safeName;
+ context.loadSalesFiscalDocuments=payload=>{const promise=fiscal.loadSalesFiscalDocuments(payload);fiscalLoads.push({payload,promise});return promise;};
  await evaluate(screen.name);
- return{document,calls,reads,timers,navigation,prints,imports,historyChanges};
+ await Promise.all(fiscalLoads.map(item=>item.promise));
+ return{document,calls,reads,timers,navigation,prints,pdfActions,fiscalLoads,imports,historyChanges};
 }
 
 for(const screen of screens){
@@ -114,7 +138,7 @@ for(const screen of screens){
   for(const [index,query]of invalidQueries.entries()){
    const f=await execute(screen,query+(query?'&':'?')+'print=1');
    assert.equal(f.calls.length,0,'Query '+index);assert.equal(f.reads.length,0,'Query '+index);
-   assert.equal(f.imports.length,0);assert.equal(f.timers.length,0);assert.equal(f.prints.length,0);
+   assert.equal(f.imports.length,0);assert.equal(f.timers.length,0);assert.equal(f.prints.length,0);assert.equal(f.pdfActions.length,0);assert.equal(f.fiscalLoads.length,0);
    assert.equal(f.navigation.length,0);assert.equal(f.historyChanges.length,0);
    assert.match(f.document.getElementById('error').textContent,/identificador.*no es válido/);
    assert.equal(f.document.getElementById(screen.content).hidden,true);
@@ -127,7 +151,8 @@ for(const screen of screens){
   for(const queryId of['1','42','9007199254740991','%34%32']){
    const id=decodeURIComponent(queryId),f=await execute(screen,'?id='+queryId);
    assert.deepEqual(f.calls.map(call=>call.path),expectedPaths(screen,id));
-   for(const call of f.calls){assert.equal(call.method,'GET');assert.equal(call.body,undefined);assert.equal(call.headers.Authorization,'Bearer synthetic-view-token');assert.equal(call.headers['X-Device-Token'],'synthetic-view-device');}
+   for(const call of f.calls){if(call.path===fiscalEndpoint){assert.equal(call.method,'POST');assert.deepEqual(JSON.parse(call.body),{kind:screen.name==='sales-invoice-view'?'sale':'credit',id});assert.equal(call.headers['Content-Type'],'application/json');}else{assert.equal(call.method,'GET');assert.equal(call.body,undefined);}assert.equal(call.headers.Authorization,'Bearer synthetic-view-token');assert.equal(call.headers['X-Device-Token'],'synthetic-view-device');}
+   assert.equal(f.pdfActions.length,0);assert.equal(f.fiscalLoads.length,['sales-invoice-view','sales-note-view'].includes(screen.name)?1:0);
    assert.equal(f.document.getElementById(screen.output).textContent,screen.value);
    assert.equal(f.document.getElementById(screen.content).hidden,false);
    assert.equal(f.document.getElementById('error').textContent,'');
@@ -138,12 +163,12 @@ for(const screen of screens){
  });
 }
 
-test('bank-check wrapper validates before changing print history and retains one automatic print after main import',async()=>{
+test('bank-check wrapper validates before changing print history and retains one automatic PDF action after main import',async()=>{
  const f=await execute(screens[0],'?id=%34%32&print=1');
  assert.equal(f.imports.length,1);assert.deepEqual(f.historyChanges,['/bank-check-view.html?id=42']);
- assert.equal(f.timers.length,1);assert.equal(f.timers[0].delay,2000);f.timers[0].callback();assert.equal(f.prints.length,1);
+ assert.equal(f.timers.length,0);assert.equal(f.pdfActions.length,1);assert.equal(f.pdfActions[0].id,'42');assert.equal(f.prints.length,0);
  const direct=await execute(screens[1],'?id=42&print=1');
- assert.equal(direct.timers.length,1);assert.equal(direct.timers[0].delay,500);direct.timers[0].callback();assert.equal(direct.prints.length,1);
+ assert.equal(direct.timers.length,1);assert.equal(direct.timers[0].delay,500);assert.equal(direct.pdfActions.length,0);await direct.timers[0].callback();assert.equal(direct.pdfActions.length,1);assert.equal(direct.pdfActions[0].id,'42');assert.equal(direct.prints.length,0);
 });
 
 test('customer payment valid PDF action keeps the checked canonical ID and JWT without producing a real export',async()=>{
@@ -174,14 +199,14 @@ test('sales notes retain CREDIT/DEBIT context and encoded edit navigation for va
   const f=await execute(screens[4],'?kind='+kind+'&id=%34%32');
   assert.deepEqual(f.calls.map(call=>call.path),expectedPaths(screens[4],'42',kind));
   assert.equal(f.document.getElementById('edit').href,'/sales-note-entry.html?kind='+kind+'&id=42');
-  f.document.getElementById('print').onclick();assert.equal(f.prints.length,1);
+  await f.document.getElementById('print').onclick();assert.equal(f.pdfActions.length,1);assert.equal(f.pdfActions[0].id,'42');assert.equal(f.pdfActions[0].kind,kind);assert.equal(f.prints.length,0);
  }
 });
 
 test('all four HTML entries and bank-check dynamic main import use fresh versions while shared P94/media imports remain intact',()=>{
  for(const screen of screens.filter(screen=>!screen.page)){
   const scripts=[...screen.html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"/g)].map(match=>match[1]);
-  assert.deepEqual(scripts.filter(src=>src.split('?')[0]==='/'+screen.name+'.js'),['/'+screen.name+'.js?v='+viewVersion]);
+  assert.deepEqual(scripts.filter(src=>src.split('?')[0]==='/'+screen.name+'.js'),['/'+screen.name+'.js?v='+ownViewVersions[screen.name]]);
  }
  for(const source of sources.values())assert.ok(source.includes("import {readRouteId} from './route-id.js?v="+validatorVersion+"';"));
  assert.ok(sources.get('bank-check-view').includes("import('./bank-check-view-main.js?v="+viewVersion+"')"));

@@ -8,7 +8,12 @@ const academyUrl='https://claude.ai/artifact/5LAvduq98vxVt4h2sZ6ck1';
 const options=manage=>({permissions:{manage,canCreate:true,canReply:true},user:{id:1,name:'Usuario de demostración',email:'demo@example.test'},subsidiaries:[],catalogs:[],assignees:[]});
 async function supportRoutes(page,{manage=true,deny=false}={}){
  const calls=[];await page.route('**/api/support/**',async route=>{
-  const action=new URL(route.request().url()).pathname.split('/').pop();calls.push(action);
+  const request=route.request(),url=new URL(request.url());assert.equal(url.origin,new URL(page.url()).origin);assert.equal(request.method(),'POST');assert.equal(url.search,'');
+  if(url.pathname==='/api/support/quality/settings'){
+   assert.equal(manage,true,'Ordinary support roles must not load management settings');assert.deepEqual(request.postDataJSON(),{});calls.push('quality/settings');
+   await route.fulfill({json:{settings:{updated_at:'2026-12-10T00:00:00Z',targets:{},recipient:'quality@example.invalid',enabled:false},history:[],smtpEnabled:false}});return;
+  }
+  const action=url.pathname.split('/').pop();assert.ok(['/api/support/options','/api/support/academy','/api/support/list'].includes(url.pathname));calls.push(action);
   if(action==='academy'&&deny){await route.fulfill({status:403,json:{error:{message:'Su sesión ya no está disponible.'}}});return;}
   const json=action==='options'?options(manage):action==='academy'?{title:'Academia Gentia',url:academyUrl}:action==='list'?{cases:[],counts:{open:0,progress:0,resolved:0}}:null;
   assert.ok(json,'Unexpected support operation '+action);await route.fulfill({json});
@@ -30,7 +35,7 @@ test('Academia: otros roles acceden desde el enlace directo y las pestañas, sin
  const {page,baseURL}=await bankBrowserFixture(t);await page.addInitScript(()=>localStorage.setItem('nexo_token','synthetic-academy-requester'));const calls=await supportRoutes(page,{manage:false});
  await page.goto(baseURL+'/support.html?view=academy');await expect(page.locator('#openAcademy')).toBeVisible();await page.waitForFunction(()=>document.body.getAttribute('aria-busy')!=='true');
  await expect(page.locator('[data-tab="academy"]')).toBeVisible();await expect(page.locator('#academyView')).toBeVisible();assert.equal(await page.locator('[data-support-staff]:visible').count(),0);assert.equal(calls.filter(action=>action==='academy').length,1);
- await page.locator('[data-tab="mine"]').click();await expect(page.locator('#listTitle')).toHaveText('Mis casos');await page.waitForFunction(()=>document.body.getAttribute('aria-busy')!=='true');await page.locator('[data-tab="academy"]').click();await expect(page.locator('#openAcademy')).toBeVisible();assert.equal(calls.filter(action=>action==='academy').length,2);assert.equal(await page.locator('[data-support-staff]:visible').count(),0);
+ await page.locator('[data-tab="mine"]').click();await expect(page.locator('#listTitle')).toHaveText('Mis casos');await page.waitForFunction(()=>document.body.getAttribute('aria-busy')!=='true');await page.locator('[data-tab="academy"]').click();await expect(page.locator('#openAcademy')).toBeVisible();assert.equal(calls.filter(action=>action==='academy').length,2);assert.equal(calls.includes('quality/settings'),false);assert.equal(await page.locator('[data-support-staff]:visible').count(),0);
 });
 test('Academia: un rechazo del servidor no deja un enlace habilitado',async t=>{
  const {page,baseURL}=await bankBrowserFixture(t);await page.addInitScript(()=>localStorage.setItem('nexo_token','synthetic-academy-denied'));await supportRoutes(page,{deny:true});

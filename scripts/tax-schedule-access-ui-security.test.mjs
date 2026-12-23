@@ -4,7 +4,6 @@ import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
 
 assert.deepEqual(process.argv.slice(2), [], 'This VM fixture accepts no destinations or credentials');
-const version='20261104-tax-schedule-access';
 const uuid='12345678-1234-1234-1234-123456789abc';
 const plain=value=>JSON.parse(JSON.stringify(value));
 const settle=async()=>{for(let i=0;i<8;i++)await new Promise(done=>setImmediate(done));};
@@ -73,8 +72,10 @@ async function fixture(kind,actions,{denied=false}={}){
 }
 
 test('both dedicated HTML scripts carry the exact own cache version',async()=>{
- for(const file of['tax-obligations','scheduled-reports']){
-  const html=await readFile(new URL('../public/'+file+'.html',import.meta.url),'utf8');assert.ok(html.includes('/'+file+'.js?v='+version));
+ for(const [file,version]of[['tax-obligations','20261104-tax-schedule-access'],['scheduled-reports','20261130-scheduled-excel-aging']]){
+  const html=await readFile(new URL('../public/'+file+'.html',import.meta.url),'utf8'),expected='/'+file+'.js?v='+version;
+  const scripts=[...html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"[^>]*>/gi)].map(match=>match[1]).filter(src=>new URL(src,'http://127.0.0.1').pathname==='/'+file+'.js');
+  assert.deepEqual(scripts,[expected]);const url=new URL(scripts[0],'http://127.0.0.1');assert.equal(url.pathname,'/'+file+'.js');assert.deepEqual([...url.searchParams],[['v',version]]);assert.equal(url.hash,'');
  }
 });
 

@@ -9,6 +9,12 @@ const screens={
  customer:{script:'customer-statement-notifications.js',page:'customer-statement-notifications.html',base:'/api/entities/customers/'},
  payment:{script:'payment-notifications.js',page:'supplier-payment-view.html',base:'/api/purchasing/supplier-payments/'}
 };
+const customerImports=[
+ {binding:'createCustomerEmailComposer',file:'customer-email-composer.js',version:'20261210-currency-summary-2'},
+ {binding:'createStatementConversation',file:'statement-conversation.js',version:'20261210-currency-summary-2'},
+ {binding:'statementToday,validStatementCutoff',file:'statement-cutoff.js',version:'20261202-local-cutoff'}
+];
+for(const dependency of customerImports)dependency.source=await readFile(new URL('../public/'+dependency.file,import.meta.url),'utf8');
 for(const screen of Object.values(screens)){
  [screen.source,screen.html]=await Promise.all([screen.script,screen.page].map(file=>readFile(new URL('../public/'+file,import.meta.url),'utf8')));
 }
@@ -19,6 +25,7 @@ class Element{
  get innerHTML(){return this.markup??'';}
  addEventListener(type,callback){const callbacks=this.listeners.get(type)??[];callbacks.push(callback);this.listeners.set(type,callbacks);}
  querySelector(selector){assert.equal(selector,'button');return this.button??=new Element(this.document);}
+ after(...nodes){this.afterElements??=[];for(const node of nodes){assert.equal(node.document,this.document);this.afterElements.push(node);if(node.id)this.document.elements.set(node.id,node);}}
  showModal(){this.open=true;}
  close(){this.open=false;}
  click(){if(!this.disabled)return this.trigger('click');}
@@ -39,7 +46,7 @@ class Document{
   }
  }
  getElementById(id){return this.elements.get(id)??null;}
- createElement(tag){assert.equal(tag,'a');const element=new Element(this);element.click=()=>this.downloads.push({href:element.href,download:element.download});return element;}
+ createElement(tag){assert.ok(['a','p'].includes(tag));const element=new Element(this);element.tagName=tag.toUpperCase();if(tag==='a')element.click=()=>this.downloads.push({href:element.href,download:element.download});return element;}
 }
 
 async function screen(kind,search){
@@ -73,7 +80,16 @@ async function screen(kind,search){
    return{ok:true,async json(){return result;}};
   }
  });
- const runtime=await vm.runInContext('(async()=>{\n'+definition.source+'\nreturn {api,load};\n})()',context,{timeout:1000,filename:definition.script});
+ let runtimeSource=definition.source;
+ if(kind==='customer'){
+  for(const dependency of customerImports){
+   const declaration='import {'+dependency.binding+"} from './"+dependency.file+'?v='+dependency.version+"';";
+   assert.equal(runtimeSource.split(declaration).length,2,'Every actual imported UI dependency must be linked exactly once');runtimeSource=runtimeSource.replace(declaration,'');
+  }
+  // Run the actual reviewed UI modules in the same in-memory DOM, not no-op substitutes.
+  runtimeSource=customerImports.map(dependency=>dependency.source.replace(/^export /gm,'')).join('\n')+'\n'+runtimeSource;
+ }
+ const runtime=await vm.runInContext('(async()=>{\n'+runtimeSource+'\nreturn {api,load};\n})()',context,{timeout:1000,filename:definition.script});
  // payment-notifications intentionally starts its first load without awaiting it.
  for(let count=0;count<10;count++)await Promise.resolve();
  return{runtime,document,calls,storageReads,timers,events};
@@ -138,6 +154,6 @@ test('valid payment IDs retain notification history/resend paths and recipient b
 test('both standalone pages reference the guarded notification assets with the new immutable-cache version',()=>{
  for(const definition of Object.values(screens)){
   const references=[...definition.html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"/g)].map(match=>match[1]).filter(src=>src.split('?')[0]==='/'+definition.script);
-  assert.deepEqual(references,['/'+definition.script+'?v='+(definition.script==='customer-statement-notifications.js'?'20261202-delivery-feedback':'20261103-notification-id-guard')]);
+  assert.deepEqual(references,['/'+definition.script+'?v='+(definition.script==='customer-statement-notifications.js'?'20261210-currency-summary-2':'20261103-notification-id-guard')]);
  }
 });

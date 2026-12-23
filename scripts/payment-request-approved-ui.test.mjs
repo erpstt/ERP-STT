@@ -33,7 +33,7 @@ const vue=async(page,callback,arg)=>{const handle=await page.evaluateHandle(()=>
 test('Tesorería: contacto opcional independiente en Información de la empresa, alta y edición con revisión',{timeout:45000},async t=>{
  const{page,calls}=await companyFixture(t),input=page.locator('[data-field-key="treasury_email"] input');
  assert.equal(await input.isVisible(),true);assert.equal(await input.getAttribute('type'),'email');assert.equal(await input.getAttribute('required'),null);assert.equal(await input.inputValue(),'treasury@example.invalid');
- const order=await page.locator('.modal [data-field-key]').evaluateAll(fields=>fields.map(field=>field.dataset.fieldKey));assert.equal(order.indexOf('treasury_email'),order.indexOf('email')+1);assert.equal(order.indexOf('phone'),order.indexOf('treasury_email')+1);
+ const order=await page.locator('.modal [data-field-key]').evaluateAll(fields=>fields.map(field=>field.dataset.fieldKey));assert.deepEqual(order.slice(order.indexOf('email'),order.indexOf('address')+1),['email','phone','treasury_email','address']);
  assert.match(await page.locator('[data-field-key="treasury_email"]').innerText(),/opcional.*aprobación final/is);
  await page.click('#subsidiary-tab-currency');assert.equal(await input.isHidden(),true);await page.click('#subsidiary-tab-company');
  await input.fill('updated-treasury@example.invalid');await vue(page,async v=>v.submitRecord());

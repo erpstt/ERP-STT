@@ -70,5 +70,5 @@ test('browser exposes distinct treatment totals and labels, escaping unknown val
  const first=source.slice(source.indexOf('const first='),source.indexOf('const number='));
  const helper=source.match(/function treatmentLabel\(row\)\{[^\n]+/)[0];vm.runInContext(first+'\nconst rowAmount=(row,...keys)=>Number(first(row,...keys)||0);\n'+helper,context);
  assert.deepEqual(['EXEMPT','NON_SUBJECT','ZERO_RATE','UNCLASSIFIED'].map(classification=>context.treatmentLabel({classification})),['Exento','No sujeto','Tasa cero','Sin clasificar']);
- assert.ok(source.includes("['NonSubject','No sujeto']"));assert.ok(source.includes("['ZeroRate','Tasa cero']"));
+ assert.ok(source.includes("['No sujetas',source.salesNonSubjectBase,source.purchaseNonSubjectBase]"));assert.ok(source.includes("['Tasa cero',source.salesZeroRateBase,source.purchaseZeroRateBase]"));
 });

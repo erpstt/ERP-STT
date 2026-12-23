@@ -283,6 +283,7 @@ async function serveFile(pathname: string, request: IncomingMessage, response: S
         content=Buffer.from(branded.includes('<head>')?branded.replace('<head>',`<head>${guard}`):guard+branded,'utf8');
       }
       if(extension==='.html'){
+        content=Buffer.from(content.toString('utf8').replaceAll('<link rel="stylesheet" href="/gentia-page-header.css?v=20261201-integrated-navigation-3">','<link rel="stylesheet" href="/gentia-page-header.css?v=20261222-header-hidden">'),'utf8');
         const html=content.toString('utf8'),renewal='<script src="/session-renewal.js?v=20261105-session-renewal"></script>';
         content=Buffer.from(/<head\b[^>]*>/i.test(html)?html.replace(/<head\b[^>]*>/i,head=>head+renewal):renewal+html,'utf8');
       }

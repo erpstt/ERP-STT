@@ -6,7 +6,7 @@ import ts from 'typescript';
 import {assertIsolatedTestArgs} from './lib/migration-preview.mjs';
 import {buildSupplierInvoiceFormOptions} from './lib/supplier-invoice-form-options-fixture.mjs';
 assertIsolatedTestArgs();
-const purchasingVersion='20261105-purchasing-functional-review',invoiceEntryVersion='20261108-supplier-invoice-duplicate',version='20261104-optional-document-route-id-guard',bankVersion='20261105-banking-functional';
+const purchasingVersion='20261105-purchasing-functional-review',invoiceEntryVersion='20261127-cost-center-code',salesInvoiceVersion='20261218-exemption',version='20261104-optional-document-route-id-guard',bankVersion='20261105-banking-functional';
 const mains=['sales-invoice-entry','sales-note-entry','supplier-invoice-entry','supplier-note-entry'];
 const helpers=['sales-invoice-delivery-prefill','supplier-invoice-receipt-prefill'];
 const sources=new Map(await Promise.all([...mains,...helpers].map(async name=>[name,await readFile(new URL('../public/'+name+'.js',import.meta.url),'utf8')])));
@@ -49,6 +49,8 @@ function bootstrap(name){
 }
 class Node{
  constructor(id=''){this.id=id;this.value='';this.textContent='';this.disabled=false;this.hidden=false;this.dataset={};this.children=[];this.listeners=[];this.style={};this.innerHTML='';}
+ // These fixture controls have explicitly configured real label parents.
+ closest(selector){assert.equal(selector,'label');return this.parentElement??null;}
  append(...nodes){this.children.push(...nodes);}addEventListener(type,callback){this.listeners.push({type,callback});}
  dispatchEvent(){}focus(){}setAttribute(name,value){this[name]=value;}removeAttribute(name){delete this[name];}
 }
@@ -56,6 +58,7 @@ async function execute(name,search='',{session={},deny=false,full=false,sourceFa
  const nodes=new Map(),controls=[],reads=[],removes=[],events=[],calls=[],imports=[],timers=[],navigation=[],handlers=[];
  const node=id=>{if(!nodes.has(id)){const element=new Node(id);nodes.set(id,element);controls.push(element);}return nodes.get(id);};
  for(const id of['error','save','add','successModal','lines','customer','supplier','term','date','currency','memo','invoiceNumber','paymentTerm','invoiceDate','period','rate','receiptReference','cancel'])node(id);
+ node('number').parentElement=new Node('number-label');node('period').parentElement=new Node('period-label');
  node('successModal').hidden=true;node('location').options=[{value:'1'}];
  const heading=new Node('heading'),reference=new Node('reference'),back=new Node('back');
  const body=new Node('body');body.append=element=>{nodes.set(element.id,element);};
@@ -175,7 +178,7 @@ for(const name of mains){
    const values={service_country_id:'1',quantity:'1',unit_price:'10',amount:'10',tax_rate:'0',tax_amount:'0',gross_amount:'10',account_id:'1',product_id:'1'};
    const row={querySelectorAll(selector){assert.equal(selector,'[data-k]');return Object.entries(values).map(([key,value])=>({dataset:{k:key},value}));}};
    const context=vm.createContext({$,document:{querySelectorAll(selector){assert.equal(selector,'#lines tr');return[row];}},
-    editId:id,recordId:id,invoiceId:id,deliveryId:null,kind,supportItems:[],parse:Number,parseAmount:Number,money:String,pdfPreferenceSave:Promise.resolve(),defaultUnifiedPdfDescription:'Synthetic',
+    periodInput:$('period'),periodHelp:$('periodHelp'),editId:id,recordId:id,invoiceId:id,deliveryId:null,kind,supportItems:[],parse:Number,parseAmount:Number,money:String,pdfPreferenceSave:Promise.resolve(),defaultUnifiedPdfDescription:'Synthetic',
     viewMode:false,invoiceFormReady:true,invoiceContextInvalid:false,checkInvoiceContext:()=>true,invoiceSaving:false,invoiceUploading:0,savedInvoiceResult:null,noteSaving:false,noteUploading:0,savedNoteResult:null,invoiceSourceReady:()=>true,syncInvoiceControls(){},syncNoteControls(){},pendingSupports:()=>false,originalInvoicePayload:'{}',journalId:8,collectInvoicePayload:()=>({synthetic:'changed'}),hasPendingSupportChanges:()=>false,validateInvoicePayload(){},invoiceAmounts:()=>({gross:10}),
     clearDuplicateInvoiceError(){},syncUnifiedPdfDescription(){},setSupportStatus(){},async syncSupports(){},showSuccess:value=>success.push(value),showSupplierSuccess:value=>success.push(value),
     async api(path,init){calls.push({path,method:init.method,body:JSON.parse(init.body)});return{journalId:8,transactionNumber:'SYNTHETIC',total:10};}});
@@ -187,12 +190,22 @@ for(const name of mains){
 }
 test('real invoice delivery save uses only its checked canonical source route',async()=>{
  const nodes=new Map(),calls=[],$=key=>{if(!nodes.has(key)){const node=new Node(key);node.value='Synthetic';nodes.set(key,node);}return nodes.get(key);};
- const context=vm.createContext({$,document:{querySelectorAll:()=>[]},editId:null,deliveryId:'9007199254740991',supportItems:[],parse:Number,defaultUnifiedPdfDescription:'Synthetic',syncUnifiedPdfDescription(){},showSuccess(){},
+ $('period').value='1';
+ const context=vm.createContext({$,periodInput:$('period'),periodHelp:$('periodHelp'),document:{querySelectorAll:()=>[]},editId:null,deliveryId:'9007199254740991',supportItems:[],parse:Number,defaultUnifiedPdfDescription:'Synthetic',syncUnifiedPdfDescription(){},showSuccess(){},
   async api(path,init){calls.push({path,method:init.method});return{};}});
  await vm.runInContext('('+saveAction('sales-invoice-entry')+')',context,{timeout:1000})();assert.deepEqual(calls,[{path:'/api/sales/workflow/9007199254740991/invoice',method:'POST'}]);
 });
+test('sales invoice retains the open-period guard before create, edit or checked delivery writes',async()=>{
+ for(const [editId,deliveryId]of[[null,null],['42',null],[null,'9007199254740991']]){
+  const nodes=new Map(),calls=[],lineReads=[],$=id=>{if(!nodes.has(id))nodes.set(id,new Node(id));return nodes.get(id);};
+  const periodInput=$('period'),periodHelp=$('periodHelp');periodInput.value='';periodHelp.textContent='Synthetic selected date has no open accounting period.';
+  const context=vm.createContext({$,editId,deliveryId,periodInput,periodHelp,document:{querySelectorAll(selector){lineReads.push(selector);assert.fail('The open-period guard must precede line serialization.');}},async api(...args){calls.push(args);return{};}});
+  await vm.runInContext('('+saveAction('sales-invoice-entry')+')',context,{timeout:1000})();
+  assert.equal(calls.length,0);assert.equal(lineReads.length,0);assert.equal($('error').textContent,periodHelp.textContent);assert.equal($('save').disabled,false);
+ }
+});
 test('four own HTML and helper imports refresh while the real P94 validator and bank P120 caches stay intact',async()=>{
- for(const [name,page]of pages){assert.ok(page.includes('/'+name+'.js?v='+(name==='supplier-invoice-entry'?invoiceEntryVersion:name==='supplier-note-entry'?purchasingVersion:version)));assert.ok(sources.get(name).includes("from './route-id.js?v=20261103-route-id-guard'"));}
+ for(const [name,page]of pages){assert.ok(page.includes('/'+name+'.js?v='+(name==='sales-invoice-entry'?salesInvoiceVersion:name==='supplier-invoice-entry'?invoiceEntryVersion:name==='supplier-note-entry'?purchasingVersion:version)));assert.ok(sources.get(name).includes("from './route-id.js?v=20261103-route-id-guard'"));}
  for(const [name,helper]of[[mains[0],helpers[0]],[mains[2],helpers[1]]])assert.ok(sources.get(name).includes("import('/"+helper+".js?v="+(name==='supplier-invoice-entry'?purchasingVersion:version)+"')"));
  for(const name of['bank-check-entry','bank-deposit-entry']){const page=await readFile(new URL('../public/'+name+'.html',import.meta.url),'utf8');assert.ok(page.includes('/'+name+'.js?v='+(name==='bank-check-entry'?'20261106-bank-check-beneficiary':bankVersion)));}
  for(const source of sources.values())assert.doesNotMatch(source,/\/api\/(?:sales|purchasing)\/[^`]*\$\{(?:editId|recordId|deliveryId|invoiceId)\}/);

@@ -5,13 +5,13 @@ import vm from 'node:vm';
 import {createIndexedLookup} from '../public/frontend-performance.js';
 import {assertIsolatedTestArgs} from './lib/migration-preview.mjs';
 assertIsolatedTestArgs();
-const validatorVersion='20261103-route-id-guard',viewVersion='20261104-catalog-view-route-id-guard';
+const validatorVersion='20261103-route-id-guard',viewVersion='20261104-catalog-view-route-id-guard',journalPdfDependency='./document-pdf-download.js?v=20261111-export-review';
 const handoffKey='nexo_view_supplier_invoice';
 const validator=(await readFile(new URL('../public/route-id.js',import.meta.url),'utf8')).replace(/^export /gm,'');
 const htmlSafety=(await readFile(new URL('../public/html-safety.js',import.meta.url),'utf8')).replace(/^export /gm,'');
 const screens=[
  {name:'supplier-invoice-view',content:'content',output:'title',value:'Factura de proveedor SYN-INVOICE'},
- {name:'journal-view',content:'document',output:'number',value:'ASI_REV_PEN-SYN'},
+ {name:'journal-view',content:'document',output:'number',value:'ASI_REV_PEN-SYN',viewVersion:'20261204-void-zero-values'},
  {name:'supplier-note-view',content:'content',output:'title',value:'Nota de crédito SYN-NOTE'}
 ];
 for(const screen of screens)[screen.source,screen.html]=await Promise.all(['js','html'].map(extension=>readFile(new URL('../public/'+screen.name+'.'+extension,import.meta.url),'utf8')));
@@ -47,15 +47,16 @@ class Document{
  createElement(tag){const node=new Element(this,tag);this.nodes.push(node);return node;}
 }
 const invoicePaths=['/api/purchasing/supplier-invoice-view/42'];
-const journalPaths=['/api/accounting/journals','/api/accounting/journal-lines','/api/accounting/gl-impacts','/api/accounting/chart-accounts','/api/core/currencies','/api/core/countries','/api/organization/accounting-periods','/api/organization/subsidiaries','/api/organization/locations','/api/configuration/tax-codes','/api/organization/departments','/api/organization/classes','/api/organization/cost-centers','/api/entities/customers','/api/entities/suppliers','/api/entities/employees','/api/accounting/journal-supports'];
+const journalPaths=id=>['/api/accounting/journal-view/'+id];
 const notePaths=kind=>['/api/purchasing/supplier-note-access/'+kind,'/api/purchasing/supplier-note-options/'+kind,kind==='CREDIT'?'/api/purchasing/supplier-credit-notes':'/api/purchasing/supplier-debit-notes','/api/purchasing/supplier-note-lines','/api/entities/suppliers','/api/accounting/chart-accounts','/api/configuration/tax-codes','/api/organization/departments','/api/organization/cost-centers','/api/organization/classes','/api/core/currencies','/api/organization/subsidiaries','/api/organization/locations','/api/accounting/gl-impacts','/api/accounting/journal-supports'];
-const paths=(screen,kind='CREDIT',id='42')=>screen.name==='supplier-invoice-view'?invoicePaths.map(p=>p.replace('/42','/'+id)):screen.name==='journal-view'?journalPaths:notePaths(kind);
+const paths=(screen,kind='CREDIT',id='42')=>screen.name==='supplier-invoice-view'?invoicePaths.map(p=>p.replace('/42','/'+id)):screen.name==='journal-view'?journalPaths(id):notePaths(kind);
 function fixture(screen,path,id,kind){
  const journalId=screen.name==='journal-view'?id:8;
  const support=[{journal_id:journalId,support_type:'Archivo',file_name:'synthetic.pdf',file_data:'data:application/pdf;base64,JVBERi0=',display_name:'Synthetic file'},
   {journal_id:journalId,support_type:'Enlace',support_url:'https://synthetic.invalid/support',display_name:'Synthetic link'}];
  const invoices=[{invoice_id:screen.name==='supplier-invoice-view'?id:10,invoice_number:'SYN-INVOICE',supplier_id:1,currency_id:1,subsidiary_id:1,journal_id:8,transaction_id:9,total_amount:25,invoice_date:'2026-11-04'}];
  if(path.startsWith('/api/purchasing/supplier-invoice-view/')){const f=path=>fixture(screen,path,id,kind);return{access:{canEdit:true,canViewSupports:true},invoices,invoiceLines:f('/api/purchasing/supplier-invoice-lines'),accounts:f('/api/accounting/chart-accounts'),suppliers:f('/api/entities/suppliers'),terms:f('/api/configuration/payment-terms'),currencies:f('/api/core/currencies'),departments:f('/api/organization/departments'),costs:f('/api/organization/cost-centers'),classes:f('/api/organization/classes'),taxes:f('/api/configuration/tax-codes'),impacts:f('/api/accounting/gl-impacts'),supports:support,subsidiaries:f('/api/organization/subsidiaries'),locations:f('/api/organization/locations'),withholdings:[]};}
+ if(path.startsWith('/api/accounting/journal-view/')){const f=path=>fixture(screen,path,id,kind);return{access:{canEdit:true},journals:f('/api/accounting/journals'),lines:f('/api/accounting/journal-lines'),impacts:f('/api/accounting/gl-impacts'),accounts:f('/api/accounting/chart-accounts'),currencies:f('/api/core/currencies'),countries:f('/api/core/countries'),periods:f('/api/organization/accounting-periods'),subsidiaries:f('/api/organization/subsidiaries'),locations:f('/api/organization/locations'),taxes:f('/api/configuration/tax-codes'),departments:f('/api/organization/departments'),classes:f('/api/organization/classes'),costs:f('/api/organization/cost-centers'),customers:f('/api/entities/customers'),suppliers:f('/api/entities/suppliers'),employees:f('/api/entities/employees'),otherNames:[],supports:support};}
  if(path.includes('/supplier-note-access/'))return{canView:true,canEdit:true};
  if(path.includes('/supplier-note-options/'))return{invoices};
  if(path==='/api/purchasing/supplier-invoices')return invoices;
@@ -72,16 +73,18 @@ function fixture(screen,path,id,kind){
  return[];
 }
 async function execute(screen,search,{handoff=null,store,canView=true}={}){
- const document=new Document(screen.html),calls=[],reads=[],removes=[],writes=[],events=[],timers=[],prints=[],navigation=[];
+ const document=new Document(screen.html),calls=[],reads=[],removes=[],writes=[],events=[],timers=[],prints=[],pdfActions=[],navigation=[];
  const sessionValues=store??new Map(handoff===null?[]:[[handoffKey,handoff]]);
  const storage=area=>({getItem(key){reads.push({area,key});events.push('read:'+key);if(key===handoffKey)return sessionValues.get(key)??null;return key==='nexo_token'?'synthetic-catalog-token':key==='nexo_device_token'?'synthetic-catalog-device':null;},
   removeItem(key){removes.push({area,key});events.push('remove:'+key);sessionValues.delete(key);},setItem(key,value){writes.push({area,key,value});sessionValues.set(key,value);}});
  const params=new URLSearchParams(search),id=params.get('id')??handoff??'42',kind=params.get('kind')==='DEBIT'?'DEBIT':'CREDIT';
  const location={search,assign:path=>navigation.push(path)},window={print:()=>prints.push(true)};
  const dependencies=[...screen.source.matchAll(/^import[^\r\n]*from\s*'([^']+)';/gm)].map(match=>match[1]);
- assert.ok(dependencies.every(path=>/^\.\/(route-id|html-safety|frontend-performance|bank-ui)\.js\?v=/.test(path)));
+ assert.ok(dependencies.every(path=>/^\.\/(route-id|html-safety|frontend-performance|bank-ui)\.js\?v=/.test(path)||screen.name==='journal-view'&&path===journalPdfDependency));
  const code=screen.source.replace(/^import[^\r\n]*\r?\n/gm,'');
  const context=vm.createContext({document,location,window,URL,URLSearchParams,Intl,Date,Map,WeakMap,
+  // The route guard suite observes the imported PDF action without running an exporter.
+  downloadPagePdf:(...args)=>{assert.equal(screen.name,'journal-view');assert.deepEqual(args,[]);pdfActions.push(true);},
   createIndexedLookup,bankContext:()=>"synthetic-context",watchBankContext:()=>{},
   localStorage:storage('local'),sessionStorage:storage('session'),
   setTimeout(callback,delay){timers.push({callback,delay});return timers.length;},
@@ -95,10 +98,10 @@ async function execute(screen,search,{handoff=null,store,canView=true}={}){
  // Run both actual shared modules in the view's DOM realm; attachment helpers
  // must resolve the synthetic document rather than a host document or a stub.
  await vm.runInContext('(async()=>{"use strict";\n'+validator+'\n'+htmlSafety+'\n'+code+'\n})()',context,{timeout:1000,filename:screen.name+'.js'});
- return{document,calls,reads,removes,writes,events,timers,prints,navigation,store:sessionValues,location};
+ return{document,calls,reads,removes,writes,events,timers,prints,pdfActions,navigation,store:sessionValues,location};
 }
 function assertClosed(screen,f){
- assert.equal(f.calls.length,0);assert.equal(f.timers.length,0);assert.equal(f.prints.length,0);assert.equal(f.navigation.length,0);assert.equal(f.writes.length,0);
+ assert.equal(f.calls.length,0);assert.equal(f.timers.length,0);assert.equal(f.prints.length,0);assert.equal(f.pdfActions.length,0);assert.equal(f.navigation.length,0);assert.equal(f.writes.length,0);
  assert.match(f.document.getElementById('error').textContent,/identificador.*no es válido/);assert.equal(f.document.getElementById(screen.content).hidden,true);
  if(screen.name==='journal-view'){assert.equal(f.document.getElementById('edit').disabled,true);assert.equal(f.document.getElementById('pdf').disabled,true);}
  else assert.equal(f.document.getElementById('edit').hidden,true);
@@ -115,7 +118,7 @@ for(const screen of screens){
    assert.deepEqual(f.calls.map(call=>call.path),paths(screen,undefined,id));
    for(const call of f.calls){assert.equal(call.method,'GET');assert.equal(call.body,undefined);assert.equal(call.headers.Authorization,'Bearer synthetic-catalog-token');assert.equal(call.headers['X-Device-Token'],'synthetic-catalog-device');}
    assert.equal(f.document.getElementById(screen.output).textContent,screen.value);assert.equal(f.document.getElementById('error').textContent,'');
-   assert.equal(f.document.getElementById(screen.content).hidden,false);assert.equal(f.timers.length,0);assert.equal(f.prints.length,0);
+   assert.equal(f.document.getElementById(screen.content).hidden,false);assert.equal(f.timers.length,0);assert.equal(f.prints.length,0);assert.equal(f.pdfActions.length,0);
    assert.equal(f.reads.some(read=>read.key===handoffKey),false);
    if(screen.name==='journal-view'){f.document.getElementById('edit').onclick();assert.equal(f.location.href,'/journal-entry.html?id='+id);}
    else assert.match(f.document.getElementById('edit').href,new RegExp('(?:\\?|&)id='+id+'$'));
@@ -156,10 +159,10 @@ test('supplier invoice edit handoff is written only by its valid ID action and p
  assert.equal(f.writes.length,1);assert.equal(f.writes[0].key,'nexo_edit_supplier_invoice');
  const value=JSON.parse(f.writes[0].value);assert.equal(value.id,'9007199254740991');assert.ok(Number.isFinite(value.createdAt));
 });
-test('journal preserves service dimensions, protected attachments and its existing valid auto-print',async()=>{
+test('journal preserves service dimensions, protected attachments and its existing valid delayed PDF action',async()=>{
  const f=await execute(screens[1],'?id=42&print=1');assert.equal(f.document.getElementById('lineFooterRemainder').colSpan,11);
  for(const selector of['.service-month-dimension-column','.service-country-dimension-column']){const cells=f.document.querySelectorAll(selector);assert.ok(cells.length>0);assert.ok(cells.every(node=>node.hidden===false));}
- assert.equal(f.timers.length,1);assert.equal(f.timers[0].delay,350);f.timers[0].callback();assert.equal(f.prints.length,1);
+ assert.equal(f.timers.length,1);assert.equal(f.timers[0].delay,350);assert.equal(f.pdfActions.length,0);f.timers[0].callback();assert.equal(f.pdfActions.length,1);assert.equal(f.prints.length,0);
 });
 test('supplier note retains CREDIT/DEBIT access and options ordering and never loads data after access denial',async()=>{
  for(const kind of['CREDIT','DEBIT']){
@@ -173,7 +176,7 @@ test('three pages refresh only their own view scripts and preserve shared valida
  for(const screen of screens){
   assert.ok(screen.source.includes("import {readRouteId} from './route-id.js?v="+validatorVersion+"';"));
   const references=[...screen.html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"/g)].map(match=>match[1]).filter(src=>src.split('?')[0]==='/'+screen.name+'.js');
-  assert.deepEqual(references,['/'+screen.name+'.js?v='+(screen.name==='supplier-invoice-view'?'20261120-targeted-view':viewVersion)]);
+  assert.deepEqual(references,['/'+screen.name+'.js?v='+(screen.viewVersion??(screen.name==='supplier-invoice-view'?'20261120-targeted-view':viewVersion))]);
   assert.ok(screen.source.includes("from './html-safety.js?v="+(screen.name==='journal-view'?'20261101-a03-1':'20261102-a03-media')+"';"));
  }
 });

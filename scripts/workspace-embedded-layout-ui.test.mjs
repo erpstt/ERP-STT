@@ -26,9 +26,10 @@ async function fixture(t){
    if(!file.startsWith(resolve(root)+sep)){response.writeHead(403);response.end();return;}
    let content=await readFile(file);
    if(extname(file)==='.html'){
-    content=stripScripts(content.toString('utf8'))
-     .replace(/<html\b[^>]*>/i,'<html class="inside-erp-workspace">')
-     .replace(/<head>/i,'<head>'+guard).replace('</head>',assets+'</head>');
+    const html=stripScripts(content.toString('utf8')).replace(/<html\b[^>]*>/i,'<html class="inside-erp-workspace">');
+    // Match serveFile's prefix fallbacks for valid HTML without explicit head tags.
+    const branded=html.includes('</head>')?html.replace('</head>',assets+'</head>'):assets+html;
+    content=branded.includes('<head>')?branded.replace('<head>','<head>'+guard):guard+branded;
    }
    response.writeHead(200,{'Content-Type':({'.html':'text/html','.css':'text/css','.svg':'image/svg+xml'}[extname(file)]||'application/octet-stream')+'; charset=utf-8','Cache-Control':'no-store'});
    response.end(content);
@@ -66,8 +67,8 @@ async function revealDocument(page){
  });
 }
 
-test('all 67 embedded document templates use the available width at three workspace sizes',{timeout:120000},async t=>{
- assert.equal(documents.length,67,'Review the screen inventory when adding or removing a document template.');
+test('all 79 embedded document templates use the available width at three workspace sizes',{timeout:120000},async t=>{
+ assert.equal(documents.length,79,'Review the screen inventory when adding or removing a document template.');
  assert.ok(guard,'The fixture must use the real server workspace framing.');
  assert.match(assets,/workspace-layout\.css/,'The server must deliver the shared embedded layout stylesheet.');
  const{page,baseURL}=await fixture(t);
@@ -82,7 +83,7 @@ test('all 67 embedded document templates use the available width at three worksp
   }
  }
  assert.deepEqual(failures,[],'Each page should fit the iframe; large tables and paper may scroll within their own containers.');
- t.diagnostic('201 static HTML/CSS layouts checked; business JavaScript and external requests disabled.');
+ t.diagnostic('237 static HTML/CSS layouts checked; business JavaScript and external requests disabled.');
 });
 
 test('wide document detail tables remain keyboard scrollable and printable',{timeout:30000},async t=>{

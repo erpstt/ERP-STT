@@ -169,11 +169,11 @@ unit('all previously compatible download families still reach REST through the g
 
 unit('historical list and delete keep their original behavior and authorization without revalidation',async()=>{
  const historical={support_id:7,journal_id:101,support_type:'Archivo',display_name:'Historical',mime_type:'text/html',file_size:0,file_data:'historical noncanonical bytes'};
- const f=mock({respond:call=>call.method==='GET'?Response.json([historical]):new Response(null,{status:204})}),auth=token();
+ const f=mock({respond:call=>call.method==='GET'?Response.json([historical],{headers:{'Content-Range':'0-0/1'}}):new Response(null,{status:204})}),auth=token();
  assert.deepEqual(await accounting.listAccountingRows(catalog,auth),[historical]);
  assert.equal(await accounting.deleteAccountingRow(catalog,auth,7),null);
  assert.deepEqual(f.data.map(call=>call.method),['GET','DELETE']);
- assert.equal(f.data[0].query,'?select=*&order=support_id.asc');assert.equal(f.data[1].query,'?support_id=eq.7');
+ assert.equal(f.data[0].query,'?select=*&order=support_id.asc&limit=500&offset=0');assert.equal(f.data[0].headers.get('Prefer'),'count=exact');assert.equal(f.data[1].query,'?support_id=eq.7');
  const deniedToken=token();await roles.primeRoleAccessCache(deniedToken,{isAdmin:false,grants:[]});
  await assert.rejects(()=>accounting.listAccountingRows(catalog,deniedToken),rejected(403));
  await assert.rejects(()=>accounting.deleteAccountingRow(catalog,deniedToken,7),rejected(403));

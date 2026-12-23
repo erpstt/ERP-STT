@@ -31,7 +31,7 @@ export async function setupGeneralLedgerExport({apply=true}={}) {
    create table bank_transaction(transaction_id bigint,bank_account_id bigint,tran_type text,amount numeric);
    revoke all on schema report_delivery_private from public,anon,authenticated,service_role;
   `);
-  await db.exec(await read('./general-ledger-export-current-functions.sql'));
+  await db.exec((await read('./general-ledger-export-current-functions.sql')).replace(/\r\n/g,'\n'));
   await db.exec(`revoke all on all functions in schema report_delivery_private from public,anon,authenticated,service_role;
    revoke all on function public.run_accounting_report_before_intercompany_commercial(text,jsonb)from public,anon,authenticated,service_role;
    revoke all on function public.run_accounting_report_before_intercompany_loans(text,jsonb)from public,anon,authenticated,service_role;

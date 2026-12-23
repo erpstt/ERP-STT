@@ -20,9 +20,17 @@ test('autorizacion interna de las ocho operaciones precede a cualquier consulta'
 });
 test('ocho rutas exigen view/create/edit/delete y conservan identidad, parametros y denegaciones SQL', {timeout:25000},async t=>{
  const calls=[];const roles={denied:null,reader:'view',creator:'create',editor:'edit',deleter:'delete',blindWriter:'write-without-view',admin:'admin'};
+ const incompleteReports={genericOnly:{generic:true,specific:false},reportOnly:{generic:false,specific:true}};
  const stub=createServer(async(req,res)=>{
   res.setHeader('Content-Type','application/json');const role=req.headers.authorization?.replace('Bearer fee-http-','');
-  if(req.url==='/rest/v1/rpc/assert_request_access'){res.end(JSON.stringify({allowed:true,roleAccess:{isAdmin:role==='admin',grants:[{resourceKey:resource,canView:Boolean(roles[role])&&role!=='blindWriter',canCreate:role==='blindWriter'||roles[role]==='create',canEdit:role==='blindWriter'||roles[role]==='edit',canDelete:role==='blindWriter'||roles[role]==='delete'}]}}));return;}
+  if(req.url==='/rest/v1/rpc/assert_request_access'){
+   const incomplete=incompleteReports[role],business=incomplete?'create':roles[role],reportView=Boolean(roles[role])&&role!=='blindWriter';
+   res.end(JSON.stringify({allowed:true,roleAccess:{isAdmin:role==='admin',grants:[
+    {resourceKey:resource,canView:Boolean(business)&&role!=='blindWriter',canCreate:role==='blindWriter'||business==='create',canEdit:role==='blindWriter'||business==='edit',canDelete:role==='blindWriter'||business==='delete'},
+    {resourceKey:'reports:accounting-reports',canView:incomplete?incomplete.generic:reportView,canCreate:false,canEdit:false,canDelete:false},
+    {resourceKey:'reports:bank-reconciliation',canView:incomplete?incomplete.specific:reportView,canCreate:false,canEdit:false,canDelete:false}
+   ]}}));return;
+  }
   const chunks=[];for await(const c of req)chunks.push(c);calls.push({path:req.url,auth:req.headers.authorization,key:req.headers.apikey,payload:JSON.parse(Buffer.concat(chunks).toString()||'{}')});
   if(role==='admin'&&req.url.endsWith('/update_bank_fee')){res.writeHead(403);res.end(JSON.stringify({code:'42501',message:'private SQL detail'}));return;}
   res.end(JSON.stringify({fixture:true}));
@@ -44,5 +52,9 @@ test('ocho rutas exigen view/create/edit/delete y conservan identidad, parametro
    if(sqlDenied)assert.doesNotMatch(await response.text(),/private SQL detail/);
   }
   const before=calls.length;const anon=await fetch(url,{method,...(body?{headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})});assert.equal(anon.status,401);assert.equal(calls.length,before);
+ }
+ for(const role of Object.keys(incompleteReports)){
+  const before=calls.length,response=await fetch('http://127.0.0.1:'+port+'/api/reports/accounting/bank-reconciliation/bank-fees',{method:'POST',headers:{Authorization:'Bearer fee-http-'+role,'X-Device-Token':'fee-http-device-fixture','Content-Type':'application/json'},body:JSON.stringify({...statement,p_statement_line_ids:[]})});
+  assert.equal(response.status,403,role+' must satisfy both report view permissions before financial validation');assert.equal(calls.length,before,role+' must not reach a financial provider RPC');
  }
 });

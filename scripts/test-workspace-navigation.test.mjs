@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 import {safeNavigationUrl} from '../public/html-safety.js';
+import {emptyJournalVoid,journalVoidMethods} from '../public/journal-void-ui.js';
+import {collectionsUserName,collectionsUserOptions} from '../public/collections-user-picker.js';
+import {emptyInvoiceFilters,invoiceFilterError,filterInvoiceRows,invoiceEntityOptions,invoiceExportRows} from '../public/invoice-catalog-tools.js';
 const source = (await readFile(new URL('../public/workspace-navigation.js',import.meta.url),'utf8')).replace(/^export (?=function\b)/gm,'');
 function setup({url='https://erp.test/',pending,token='session'}={}) {
   const values = new Map(pending ? [['nexo_workspace_redirect',JSON.stringify(pending)]] : []);
@@ -38,7 +41,9 @@ test('external and malformed handoffs are rejected',()=>{
 });
 
 test('shell links keep working after Vue replaces the session-loading root',async()=>{
-  const appSource=(await readFile(new URL('../public/app.js',import.meta.url),'utf8')).replace(/^import .*;\r?\n/gm,'');
+  const rawAppSource=await readFile(new URL('../public/app.js',import.meta.url),'utf8');
+  for(const dependency of["./journal-void-ui.js?v=20261210-payroll-role-scope-1","./collections-user-picker.js?v=20261202-collections-users-2","./invoice-catalog-tools.js?v=20261124-1"])assert.ok(rawAppSource.includes("from '"+dependency+"';"),'Exact reviewed shell helper import');
+  const appSource=rawAppSource.replace(/^import .*;\r?\n/gm,'');
   let component,listener,restores=0,watchStopped=false;
   const location=new URL('https://erp.test/'),values=new Map(),storage={getItem:key=>values.get(key)??null,removeItem:key=>values.delete(key)},windowListeners=new Map(),mediaQueries=new Map();
   const supportedEvents=new Set(['keydown','nexo:session-ended','nexo:session-revocation-error','gentia:language-changed','storage','pagehide','nexo:open-workspace']);
@@ -58,6 +63,7 @@ test('shell links keep working after Vue replaces the session-loading root',asyn
     open(){throw Error('Internal workspace navigation must not open another window');}
   };
   const context=vm.createContext({URL,URLSearchParams,location,window,navigator:{deviceMemory:4},localStorage:storage,sessionStorage:storage,history:{state:null,replaceState(){throw Error('No redirect is pending');}},
+    emptyJournalVoid,journalVoidMethods,collectionsUserName,collectionsUserOptions,emptyInvoiceFilters,invoiceFilterError,filterInvoiceRows,invoiceEntityOptions,invoiceExportRows,
     safeNavigationUrl:(value,base=location.origin)=>safeNavigationUrl(value,base),render(){},bankContext:()=> 'synthetic-workspace-context',
     fetch:async path=>{assert.equal(path,'/api/security/turnstile/config');return{ok:true,json:async()=>({enabled:false})};},
     document:{createElement:tag=>{assert.equal(tag,'link');return{};},head:{append(){}},getElementById:id=>{assert.equal(id,'app');return container;}},
@@ -84,6 +90,9 @@ test('shell links keep working after Vue replaces the session-loading root',asyn
   assert.equal(app.currentModule,'Fiscal');
   assert.equal(app.currentSection,'Calendario tributario');
   assert.deepEqual(app.expandedModules,['Fiscal']);
+  workspaceListener({detail:{url:'javascript:alert(1)'}});assert.equal(app.workspaceUrl,'/tax-calendar.html?notifications=1');
+  let externalPrevented=false;const externalLink={href:'https://external.test/tax-calendar.html',target:'',hasAttribute:()=>false,getAttribute:()=>'https://external.test/tax-calendar.html'};
+  listener({target:{closest:()=>externalLink},preventDefault(){externalPrevented=true;}});assert.equal(externalPrevented,false);assert.equal(app.workspaceUrl,'/tax-calendar.html?notifications=1');
   assert.equal(restores,1); // La campana tampoco restaura ni recarga la sesión.
   await new Promise(resolve=>setImmediate(resolve)); // Complete the synthetic Turnstile config request.
   component.beforeUnmount.call(app);

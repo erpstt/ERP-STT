@@ -133,10 +133,16 @@ for (const [label, service, resource, expectedName, cases] of [
   }
 });
 
-test('successful reader preview uses synthetic CSV and keeps the current snapshot contract without SMTP',async()=>{
+test('successful reader preview maps the legacy CSV option to real synthetic XLSX and keeps the snapshot contract without SMTP',async()=>{
   const observed=upstream([grant(scheduleResource,['view'])],call=>Response.json(call.name==='scheduled_report_manage'?{company:{id:1}}:{kind:'AR',cutoff:'2026-11-01',company:'Synthetic',currency:'USD',rows:[],summary:{subledger:0,advances:0,netBalance:0}}));
   const result=await schedule(auth,'preview',{cutoff:'SEND_DATE',report:'AR',format:'CSV',periodMode:'MONTH_TO_DATE',reportOptions:{bookId:1}});
-  assert.equal(result.file.mimeType,'text/csv');assert.equal(result.cutoff,'2026-11-01');
+  assert.equal(result.file.mimeType,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');assert.equal(result.file.fileName,'cxc_2026-11-01.xlsx');assert.equal(result.cutoff,'2026-11-01');
+  const bytes=Buffer.from(result.file.base64,'base64');assert.equal(bytes.subarray(0,2).toString(),'PK');
+  const {default:ExcelJS}=await import('exceljs'),workbook=new ExcelJS.Workbook();await workbook.xlsx.load(bytes);
+  assert.deepEqual(workbook.worksheets.map(sheet=>sheet.name),['1 Antigüedad por cliente']);const sheet=workbook.worksheets[0];
+  assert.equal(sheet.getCell('A3').value,'Synthetic');assert.equal(sheet.getCell('A4').value,'Corte: 2026-11-01 · Moneda: USD');
+  for(const cell of['B5','D5','F5']){assert.equal(sheet.getCell(cell).value,0);assert.equal(typeof sheet.getCell(cell).value,'number');}
+  assert.equal(sheet.getCell('A7').value,'Cliente');assert.equal(sheet.getCell('A8').value,'Sin documentos a la fecha de corte.');
   assert.deepEqual(observed.business.map(call=>call.name),['scheduled_report_manage','scheduled_report_snapshot_v2']);
   assert.deepEqual(observed.business[0].payload,{p_action:'list',p:{}});assert.deepEqual(observed.business[1].payload.p_options,{bookId:1,periodMode:'MONTH_TO_DATE'});
   assert.equal(observed.business[1].payload.p_sid,1);assert.equal(observed.business[1].payload.p_kind,'AR');

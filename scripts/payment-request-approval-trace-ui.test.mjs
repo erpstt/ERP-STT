@@ -59,8 +59,8 @@ async function fixture(t,{approvalTrace=trace(),requestState='PENDIENTE_APROBACI
       assert.equal(method,['access','options'].includes(action)?'GET':'POST');
       if(['detail','supports'].includes(action)){assert.deepEqual(Object.keys(body),['id']);assert.equal(String(body.id),'7');}
       if(action==='report'){
-        assert.deepEqual(Object.keys(body).sort(),['dateField','from','requesterId','status','supplierId','to','type'].sort());
-        assert.equal(body.dateField,'request');for(const key of ['requesterId','status','supplierId','type'])assert.equal(body[key],'');
+        assert.deepEqual(Object.keys(body).sort(),['dateField','from','requesterId','status','to','type'].sort());
+        assert.equal(body.dateField,'request');for(const key of ['requesterId','status','type'])assert.equal(body[key],'');
         for(const key of ['from','to'])assert.match(body[key],/^(?:|\d{4}-\d{2}-\d{2})$/);
       }
       if(action===deny){await route.fulfill({status:403,json:{error:{message:'Consulta protegida de trazabilidad.'}}});return;}

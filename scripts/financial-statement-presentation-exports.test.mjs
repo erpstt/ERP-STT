@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
+import ExcelJS from 'exceljs';
 import {reportSections} from '../dist/modules/reports/scheduled-report-renderer.js';
 import {scheduledReportCsv,scheduledReportHtml,scheduledReportFiles} from '../dist/modules/reports/scheduled-reports.service.js';
 import {parseBudgetCsv} from '../dist/modules/budget/budget.service.js';
@@ -12,7 +13,20 @@ test('USD scheduled CSV and PDF identify presentation and functional currencies 
  assert.ok(csv.some(row=>row[0]==='Moneda de presentación'&&row[1]==='USD'));assert.ok(csv.some(row=>row[0]==='Moneda local'&&row[1]==='JMD'));
  assert.ok(csv.some(row=>row[0]==='Resultado neto'&&row[1]==='70'));assert.ok(html.includes('Moneda de presentación: USD'));assert.ok(html.includes('Moneda local: JMD'));
  assert.ok(html.includes('0,006123456789'));assert.ok(csv.flat().includes('0.006123456789'));
- const files=await scheduledReportFiles(report,'CSV');assert.equal(files.length,1);assert.equal(Buffer.from(files[0].base64,'base64').toString(),scheduledReportCsv(report));assert.deepEqual(report,before);
+ // The scheduled producer sets top-level currency to the USD presentation code.
+ const attachmentReport={...structuredClone(report),currency:'USD'},attachmentBefore=structuredClone(attachmentReport);
+ const files=await scheduledReportFiles(attachmentReport,'CSV');assert.equal(files.length,1);
+ assert.equal(files[0].fileName,'income-statement_2026-09-30.xlsx');
+ assert.equal(files[0].mimeType,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+ const bytes=Buffer.from(files[0].base64,'base64');assert.equal(bytes.subarray(0,2).toString(),'PK');
+ const workbook=new ExcelJS.Workbook();await workbook.xlsx.load(bytes);
+ for(const sheet of workbook.worksheets)assert.equal(sheet.getCell('A4').value,'Corte: 2026-09-30 · Moneda: USD');
+ const resultCells=[];workbook.worksheets[0].eachRow(row=>{if(row.getCell(1).value==='Resultado neto')resultCells.push(row.getCell(2));});
+ assert.equal(resultCells.length,1);assert.equal(resultCells[0].type,ExcelJS.ValueType.Number);assert.equal(resultCells[0].value,70);
+ const rateSheet=workbook.worksheets.find(sheet=>sheet.name==='3 Tipos de cambio utilizados');assert.ok(rateSheet);
+ const rateColumn=rateSheet.getRow(6).values.indexOf('Tipo de cambio');assert.ok(rateColumn>0);
+ assert.equal(rateSheet.getRow(7).getCell(rateColumn).type,ExcelJS.ValueType.Number);assert.equal(rateSheet.getRow(7).getCell(rateColumn).value,0.006123456789);
+ assert.deepEqual(attachmentReport,attachmentBefore);assert.deepEqual(report,before);
 });
 
 test('USD balance export keeps the virtual translation adjustment and converted annual result in equity',()=>{

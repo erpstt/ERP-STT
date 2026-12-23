@@ -20,10 +20,10 @@ const workerToken='p157_synthetic_renderer_token_for_local_fixture';
 const providerCanary='P157_SYNTHETIC_PRIVATE_PROVIDER_CONTEXT';
 const hash=value=>createHash('sha256').update(value).digest('hex');
 const encode=value=>Buffer.from(JSON.stringify(value)).toString('base64url');
-const roles=['reader','denied','other','action-without-view','admin','invalid-session'];
+const roles=['reader','generic-only','report-only','denied','other','action-without-view','admin','invalid-session'];
 const tokens=new Map(roles.map(role=>[role,'synthetic.'+encode({sub:'11111111-1111-4111-8111-111111111111',session_id:'22222222-2222-4222-8222-222222222222',exp:Math.floor(Date.now()/1000)+900,fixtureRole:role})+'.synthetic']));
 const claims=new Map([...tokens].map(([role,token])=>['Bearer '+token,role]));
-const roleAccess=role=>({isAdmin:role==='admin',grants:role==='reader'?[{resourceKey:'reports:accounting-reports',canView:true,canCreate:false,canEdit:false,canDelete:false}]:role==='other'?[{resourceKey:'tax:tax-calendar',canView:true,canCreate:false,canEdit:false,canDelete:false}]:role==='action-without-view'?[{resourceKey:'reports:accounting-reports',canView:false,canCreate:true,canEdit:true,canDelete:true}]:[]});
+const roleAccess=role=>({isAdmin:role==='admin',grants:role==='reader'?[{resourceKey:'reports:accounting-reports',canView:true,canCreate:false,canEdit:false,canDelete:false},{resourceKey:'reports:vat-declaration',canView:true,canCreate:false,canEdit:false,canDelete:false}]:role==='generic-only'?[{resourceKey:'reports:accounting-reports',canView:true,canCreate:false,canEdit:false,canDelete:false}]:role==='report-only'?[{resourceKey:'reports:vat-declaration',canView:true,canCreate:false,canEdit:false,canDelete:false}]:role==='other'?[{resourceKey:'tax:tax-calendar',canView:true,canCreate:false,canEdit:false,canDelete:false}]:role==='action-without-view'?[{resourceKey:'reports:accounting-reports',canView:false,canCreate:true,canEdit:true,canDelete:true}]:[]});
 const filters={subsidiaryId:1,periodMonth:'2026-01',includeAdjustments:true,documentStatuses:['APROBADO'],priorPeriodCredit:0};
 const options={subsidiary:{id:1,name:'SYNTHETIC_SUBSIDIARY',currencyCode:'USD'},taxLabel:'SYNTHETIC_TAX',documentStatuses:[{value:'APROBADO',label:'Synthetic approved'}]};
 function report(empty=false){
@@ -99,7 +99,7 @@ test('VAT HTTP fixture uses an empty CWD and an explicit OS/synthetic environmen
 });
 
 test('all four real VAT routes deny anonymous/session/device/resource failures before financial RPC or PDF I/O',async()=>{
- for(const [path,method]of routes)for(const role of[null,'invalid-session','denied','other','action-without-view']){
+ for(const [path,method]of routes)for(const role of[null,'invalid-session','denied','other','action-without-view','generic-only','report-only']){
   const before=fiscal.length,pdfBefore=renders.length,response=await request(path,{method,role,...(method==='POST'?{payload:filters}:{})});
   assert.equal(response.status,role===null||role==='invalid-session'?401:403);assert.equal(fiscal.length,before);assert.equal(renders.length,pdfBefore);
  }

@@ -20,7 +20,8 @@ test('browser displays separate treatment totals and opens each code detail',asy
  return route.fulfill({body:fs.readFileSync(new URL(name,root)),contentType:name.endsWith('.html')?'text/html':name.endsWith('.js')?'text/javascript':'text/css'});
  });
  await page.goto('http://vat.synthetic/vat-declaration-report.html');await page.waitForSelector('.rate-row');
- const text=await page.locator('#summary').innerText();for(const label of ['Exento','No sujeto','Tasa cero','Sin clasificar'])assert.ok(text.includes(label));for(const amount of ['100,00','200,00','300,00','400,00'])assert.ok(text.includes(amount),amount);
+ const text=await page.locator('#summary').innerText();for(const label of ['Exentas','No sujetas','Tasa cero','Sin clasificar / excluidas'])assert.ok(text.includes(label));for(const amount of ['100,00','200,00','300,00','400,00'])assert.ok(text.includes(amount),amount);
+ for(const [label,sales,purchases]of[['Exentas','100,00','50,00'],['No sujetas','200,00','60,00'],['Tasa cero','300,00','70,00'],['Sin clasificar / excluidas','400,00','0,00']]){const row=page.locator('#summary table tbody tr').filter({has:page.getByText(label,{exact:true})});assert.equal(await row.count(),1);assert.deepEqual(await row.locator('td').allTextContents(),[label,'$ '+sales,'$ '+purchases]);}
  assert.equal(await page.locator('.rate-row').count(),4);assert.ok((await page.locator('.rate-row').nth(1).innerText()).includes('No sujeto'));
  await page.locator('.rate-row').nth(1).click();await page.waitForSelector('#detailDialog[open]');assert.ok((await page.locator('#detailRows').innerText()).includes('SYN-1'));await page.locator('#closeDetailFooter').click();
  assert.deepEqual(errors,[]);

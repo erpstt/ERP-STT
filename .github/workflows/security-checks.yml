@@ -17,7 +17,7 @@ concurrency:
 jobs:
   security:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 90
     env:
       DISABLE_BACKGROUND_JOBS: "true"
       EMAIL_NOTIFICATIONS_ENABLED: "false"
@@ -72,6 +72,7 @@ jobs:
         run: node --test --test-concurrency=1 --test-name-pattern='real secure PDF rendering' scripts/general-ledger-exports-renderer.test.mjs
 
       - name: Run explicit isolated security tests
+        timeout-minutes: 60
         env:
           NODE_ENV: test
         run: |

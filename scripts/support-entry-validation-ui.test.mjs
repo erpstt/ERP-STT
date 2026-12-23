@@ -10,8 +10,8 @@ assertIsolatedTestArgs();
 const version='20261104-support-write-validation';
 const bankEntryVersion='20261105-banking-functional';
 const supplierEntryVersion='20261105-purchasing-functional-review';
-const supplierInvoiceEntryVersion='20261108-supplier-invoice-duplicate';
-const journalEntryVersion='20261104-journal-payment-route-id-guard';
+const supplierInvoiceEntryVersion='20261127-cost-center-code';
+const journalEntryVersion='20261216-cost-accounts';
 const screens=[
  {name:'journal-entry'}, {name:'supplier-invoice-entry'}, {name:'supplier-note-entry'},
  {name:'bank-check-entry',script:'bank-check-entry-main'}, {name:'bank-deposit-entry'}

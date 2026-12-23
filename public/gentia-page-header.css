@@ -180,6 +180,9 @@
     .gentia-document-banner.gentia-document-banner { width: calc(100% - 24px); margin: 12px auto; }
   }
 }
+.gentia-page-header > .gentia-header-actions[hidden] {
+  display: none !important;
+}
 @media print {
   .gentia-header-logo,
   [data-gentia-screen-header] { display: none !important; }

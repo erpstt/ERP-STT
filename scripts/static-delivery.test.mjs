@@ -3,6 +3,7 @@ import { spawn } from 'node:child_process';
 import { request as httpRequest } from 'node:http';
 import { createServer } from 'node:net';
 import { test } from 'node:test';
+import { readFileSync } from 'node:fs';
 
 async function freePort() {
   const probe = createServer();
@@ -72,6 +73,15 @@ test('entrega estáticos comprimidos, revalidables y con rango para video', { ti
     assert.equal(report.status, 200);
     const reportHtml = await report.text();
     assert.match(reportHtml, /inside-erp-workspace/);
+    for (const path of ['index.html', 'supplier-payments.html', 'accounting-reports.html']) {
+      const page = await fetch(baseUrl + '/' + path);
+      assert.equal(page.status, 200);assert.match(page.headers.get('content-type') ?? '', /^text\/html; charset=utf-8$/);assert.equal(page.headers.get('cache-control'), 'no-cache, must-revalidate');
+      const bytes = Buffer.from(await page.arrayBuffer()), raw = readFileSync('public/' + path), html = bytes.toString('utf8');
+      assert.equal(bytes.subarray(0,3).equals(Buffer.from([239,187,191])), raw.subarray(0,3).equals(Buffer.from([239,187,191])));
+      const styles = [...html.matchAll(/href="([^"]*gentia-page-header\.css[^"]*)"/g)].map(match => new URL(match[1],baseUrl));
+      assert.equal(styles.length,1);assert.equal(styles[0].origin,baseUrl);assert.equal(styles[0].pathname,'/gentia-page-header.css');assert.equal(styles[0].search,'?v=20261222-header-hidden');assert.equal(styles[0].hash,'');
+      const css = await fetch(styles[0]);assert.equal(css.status,200);assert.equal(css.headers.get('content-type'),'text/css; charset=utf-8');assert.equal(css.headers.get('cache-control'),'public, max-age=604800, immutable');assert.equal(await css.text(),readFileSync('public/gentia-page-header.css','utf8'));assert.ok(css.headers.get('etag'));
+    }
     const i18nPath = reportHtml.match(/src="(\/i18n\.js\?v=[^"]+)"/)?.[1];
     assert.ok(i18nPath);
 

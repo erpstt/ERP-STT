@@ -104,7 +104,8 @@ async function colorMetrics(locator){return locator.evaluate(element=>{
 async function layoutMetrics(frame){return frame.evaluate(()=>{
  const rect=element=>{const box=element.getBoundingClientRect();return{x:box.x,y:box.y,width:box.width,height:box.height,right:box.right,bottom:box.bottom};};
  const title=document.querySelector('.title'),actions=document.querySelector('.title-actions'),buttons=[...actions.children];
- return{viewport:innerWidth,pageWidth:document.documentElement.scrollWidth,title:rect(title),actions:rect(actions),actionFlex:getComputedStyle(actions).flex,gap:parseFloat(getComputedStyle(actions).columnGap)||0,buttons:buttons.map(element=>{const range=document.createRange();range.selectNodeContents(element);return{...rect(element),text:element.textContent.trim(),scrollWidth:element.scrollWidth,clientWidth:element.clientWidth,textBox:rect({getBoundingClientRect:()=>range.getBoundingClientRect()})};})};
+ const titleStyle=getComputedStyle(title),titleInsets={borderRight:parseFloat(titleStyle.borderRightWidth),paddingRight:parseFloat(titleStyle.paddingRight)},titleContentRight=title.getBoundingClientRect().right-titleInsets.borderRight-titleInsets.paddingRight;
+ return{viewport:innerWidth,pageWidth:document.documentElement.scrollWidth,title:rect(title),titleInsets,titleContentRight,actions:rect(actions),actionFlex:getComputedStyle(actions).flex,gap:parseFloat(getComputedStyle(actions).columnGap)||0,buttons:buttons.map(element=>{const range=document.createRange();range.selectNodeContents(element);return{...rect(element),text:element.textContent.trim(),scrollWidth:element.scrollWidth,clientWidth:element.clientWidth,textBox:rect({getBoundingClientRect:()=>range.getBoundingClientRect()})};})};
  });}
 
 for(const kind of ['checks','deposits'])for(const width of [1536,390]){
@@ -143,7 +144,7 @@ for(const kind of ['checks','deposits'])for(const width of [1536,390]){
   const[a,b]=layout.buttons;
   assert.ok(a.right<=b.x+1||b.right<=a.x+1||a.bottom<=b.y+1||b.bottom<=a.y+1,'Las acciones se superponen');
   if(width>650){
-   assert.ok(Math.abs(b.right-layout.title.right)<=2,'Las acciones deben terminar en el borde derecho de la cabecera');
+   assert.ok(Math.abs(b.right-layout.titleContentRight)<=2,'Las acciones deben terminar en el borde derecho del contenido de la cabecera');
    assert.ok(layout.actions.width<=a.width+b.width+layout.gap+3,'El grupo de acciones no debe expandirse dejando una franja vacía');
   }else{
    assert.ok(layout.actions.bottom-layout.title.bottom<=1,'Las acciones deben quedar dentro de la cabecera');

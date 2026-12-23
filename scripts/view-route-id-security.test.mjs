@@ -6,7 +6,9 @@ import {escapeHtml} from '../public/html-safety.js';
 import {assertIsolatedTestArgs} from './lib/migration-preview.mjs';
 
 assertIsolatedTestArgs();
-const version='20261103-route-id-guard';
+const version='20261103-route-id-guard',pdfDependency='./document-pdf-download.js?v=20261111-export-review',routeDependency='./route-id.js?v='+version,htmlDependency='./html-safety.js?v=20261101-a03-1';
+const ownVersions={'supplier-payment-view':version,'purchase-document-view':version,'sales-document-view':'20261111-export-review','fixed-asset-view':'20261111-export-review','bank-deposit-view':'20261111-export-review','bank-fee-view':'20261111-export-review'};
+const reviewedDependencies={'supplier-payment-view':[htmlDependency,routeDependency],'purchase-document-view':[routeDependency],'sales-document-view':[pdfDependency,routeDependency],'fixed-asset-view':[pdfDependency,routeDependency],'bank-deposit-view':[pdfDependency,routeDependency],'bank-fee-view':[pdfDependency,htmlDependency,routeDependency]};
 const validator=await readFile(new URL('../public/route-id.js',import.meta.url),'utf8');
 const validatorCode=validator.replace(/^export /gm,'');
 const screens=[
@@ -54,15 +56,17 @@ function fixtureData(name,path,id){
 }
 
 async function execute(screen,search){
- const document=new Document(screen.html),calls=[],reads=[],timers=[],navigation=[],prints=[];
+ const document=new Document(screen.html),calls=[],reads=[],timers=[],navigation=[],prints=[],pdfActions=[],historyChanges=[];
  const id=new URLSearchParams(search).get('id'),allowed=screen.paths(id);
  const storage={getItem(key){reads.push(key);return key==='nexo_token'?'synthetic-route-id-token':key==='nexo_device_token'?'synthetic-route-id-device':null;}};
  const location={search,pathname:'/'+screen.name+'.html',assign:path=>navigation.push(path),replace:path=>navigation.push(path)};
  const window={location,print:()=>prints.push(true),close:()=>navigation.push('close')};
  const dependencies=[...screen.source.matchAll(/^import[^\r\n]*from '([^']+)';/gm)].map(match=>match[1]);
- assert.ok(dependencies.every(path=>/^\.\/(route-id|html-safety)\.js\?v=/.test(path)),'Unknown dependency must not be silently mocked');
+ assert.deepEqual(dependencies,reviewedDependencies[screen.name],'Unknown dependency must not be silently mocked');
  const code=screen.source.replace(/^import[^\r\n]*\r?\n/gm,'');
- const context=vm.createContext({document,location,window,URLSearchParams,Intl,Date,escapeHtml,print:window.print,history:{length:1,back:()=>navigation.push('back')},localStorage:storage,sessionStorage:storage,
+ const context=vm.createContext({document,location,window,URLSearchParams,Intl,Date,escapeHtml,print:window.print,history:{length:1,back:()=>navigation.push('back'),replaceState(...args){historyChanges.push(args);}},localStorage:storage,sessionStorage:storage,
+  // Route tests observe the real view's PDF action boundary without a renderer.
+  async downloadPagePdf(...args){const checkedId=new URLSearchParams(location.search).get('id');pdfActions.push({id:checkedId,page:screen.name});assert.deepEqual(args,[]);assert.equal(checkedId,id);assert.match(checkedId,/^[1-9][0-9]*$/);assert.equal(Number.isSafeInteger(Number(checkedId)),true);assert.equal(document.getElementById(screen.output).textContent,screen.value);},
   setTimeout(callback,delay){timers.push({callback,delay});return timers.length;},clearTimeout(){},
   async fetch(path,init){
    const call={path:String(path),method:init.method??'GET',headers:JSON.parse(JSON.stringify(init.headers)),body:init.body};calls.push(call);
@@ -74,7 +78,7 @@ async function execute(screen,search){
  // Execute the actual validator dependency in the same strict VM scope as the
  // actual view. Only ESM import declarations are supplied by the harness.
  await vm.runInContext('(async()=>{"use strict";\n'+validatorCode+'\n'+code+'\n})()',context,{timeout:1000,filename:screen.name+'.js'});
- return{document,calls,reads,timers,navigation,prints};
+ return{document,calls,reads,timers,navigation,prints,pdfActions,historyChanges};
 }
 
 test('real shared validator accepts only one exact safe canonical positive decimal ID',()=>{
@@ -88,7 +92,7 @@ for(const screen of screens){
   for(const [index,query]of invalidQueries.entries()){
    const search=query+(query?'&':'?')+'print=1',f=await execute(screen,search);
    assert.equal(f.calls.length,0,'Invalid query '+index+' must not fetch');assert.equal(f.reads.length,0);
-   assert.equal(f.timers.length,0);assert.equal(f.navigation.length,0);assert.equal(f.prints.length,0);
+   assert.equal(f.timers.length,0);assert.equal(f.navigation.length,0);assert.equal(f.prints.length,0);assert.equal(f.pdfActions.length,0);assert.equal(f.historyChanges.length,0);
    assert.match(f.document.getElementById(screen.message).textContent,/identificador.*no es válido/);
    assert.equal(f.document.querySelector(screen.button).disabled,true);
    for(const node of f.document.nodes)assert.notEqual(typeof node.onclick,'function','Invalid views must not bind document actions');
@@ -108,11 +112,23 @@ for(const screen of screens){
  });
 }
 
+test('four reviewed PDF views retain checked manual actions without printing or extra provider requests',async()=>{
+ for(const screen of screens.slice(2))for(const id of['42','9007199254740991']){
+  const f=await execute(screen,'?id='+id),before=f.calls.length;assert.equal(f.pdfActions.length,0);
+  await f.document.querySelector(screen.button).onclick();assert.deepEqual(f.pdfActions,[{id,page:screen.name}]);assert.equal(f.prints.length,0);assert.equal(f.calls.length,before);
+ }
+});
+test('deposit and fee automatic PDFs retain one 500ms checked action after detail loading',async()=>{
+ for(const screen of screens.slice(4)){
+  const f=await execute(screen,'?id=%34%32&print=1'),before=f.calls.length;assert.equal(f.timers.length,1);assert.equal(f.timers[0].delay,500);assert.equal(f.pdfActions.length,0);
+  await f.timers[0].callback();assert.deepEqual(f.pdfActions,[{id:'42',page:screen.name}]);assert.equal(f.prints.length,0);assert.equal(f.calls.length,before);
+ }
+});
 test('six pages and their validator imports use fresh cache versions without changing process90 notification version',()=>{
  for(const screen of screens){
   assert.ok(screen.source.includes("import {readRouteId} from './route-id.js?v="+version+"';"));
   const references=[...screen.html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"/g)].map(match=>match[1]).filter(src=>src.split('?')[0]==='/'+screen.name+'.js');
-  assert.deepEqual(references,['/'+screen.name+'.js?v='+version]);
+  assert.deepEqual(references,['/'+screen.name+'.js?v='+ownVersions[screen.name]]);
  }
  assert.ok(screens[0].html.includes('/payment-notifications.js?v=20261103-notification-id-guard'));
 });
