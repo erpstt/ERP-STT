@@ -2,11 +2,20 @@ import {requireReportAccess,fetchReportSupabase} from './report-access.service.j
 import {getSupabaseConfig} from '../../core/database/supabase.client.js';
 import {createExcelWorkbook} from '../../core/export/excel-workbook.js';
 type Row=Record<string,any>;
+const publicWithholdingValidations=new Set([
+ 'Revise las fechas y el tipo de tercero.',
+ 'El reporte supera 20.000 movimientos. Reduzca el período o los filtros.'
+]);
 export type WithholdingReport={company:string;localCurrency:string;dateFrom:string;dateTo:string;rows:Row[];summary?:Row[];supplierTotal?:number;customerTotal?:number};
 async function rpc(auth:string,name:string,p?:Row){
  await requireReportAccess(auth,'withholdings');const c=getSupabaseConfig();if(!c)throw Error('Base de datos no configurada.');
  const r=await fetchReportSupabase(new URL('/rest/v1/rpc/'+name,c.url),{method:'POST',headers:{apikey:c.anonKey,Authorization:auth,'Content-Type':'application/json'},body:JSON.stringify(p?{p}: {})});
- const result=await r.json();if(!r.ok)throw Object.assign(Error(result?.code==='22023'?result.message:'No fue posible consultar las retenciones.'),{status:result?.code==='22023'?400:500});return result;
+ const result=await r.json();if(!r.ok){
+  const validation=result?.code==='22023',message=result?.message;
+  throw Object.assign(Error(validation
+   ?typeof message==='string'&&publicWithholdingValidations.has(message)?message:'Revise los filtros del informe de retenciones.'
+   :'No fue posible consultar las retenciones.'),{status:validation?400:500});
+ }return result;
 }
 export const withholdingReportOptions=(auth:string)=>rpc(auth,'withholding_report_options');
 export function summarizeWithholdings(report:WithholdingReport){
