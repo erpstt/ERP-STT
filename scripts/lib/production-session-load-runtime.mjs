@@ -2,6 +2,7 @@ import {randomBytes,randomUUID} from 'node:crypto';
 import {mkdir,writeFile} from 'node:fs/promises';
 import {dirname} from 'node:path';
 import {assertPreparedProductionLoadConfiguration} from './production-load-options.mjs';
+import {productionLoadJsonFetch,productionLoadAdminHeaders} from './production-load-http.mjs';
 
 // This module has no startup side effects. Only the explicit CLI invokes it after target validation.
 export async function runProductionSessionLoad(configuration) {
@@ -29,27 +30,12 @@ const sanitizedMessage = value => String(value || 'Error desconocido')
   .replace(/eyJ[A-Za-z0-9._-]{20,}/g, '[JWT REDACTADO]')
   .slice(0, 500);
 
-async function jsonFetch(url, init = {}, requestTimeoutMs = timeoutMs) {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), requestTimeoutMs);
-  try {
-    const response = await fetch(url, { ...init, signal: controller.signal });
-    const text = await response.text();
-    let data = null;
-    try { data = text ? JSON.parse(text) : null; } catch { data = text; }
-    return { response, data };
-  } finally { clearTimeout(timeout); }
-}
+const jsonFetch=(url,init={},requestTimeoutMs=timeoutMs)=>productionLoadJsonFetch(url,init,requestTimeoutMs);
 
 async function adminAuth(path, init = {}) {
   const { response, data } = await jsonFetch(new URL(path, supabaseUrl), {
     ...init,
-    headers: {
-      apikey: serviceRoleKey,
-      Authorization: `Bearer ${serviceRoleKey}`,
-      'Content-Type': 'application/json',
-      ...(init.headers || {}),
-    },
+    headers: productionLoadAdminHeaders(serviceRoleKey,init.headers),
   });
   if (!response.ok) {
     const message = data && typeof data === 'object' ? data.message || data.msg || data.error : data;

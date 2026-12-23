@@ -6,7 +6,7 @@ export const cleanupScenarios=Object.freeze([
  'existing-role','existing-subsidiary','existing-session','existing-device','existing-company-context','existing-role-context',
  'missing-role','missing-company','auth-failure','invalid-auth-id','prepare-update-failure','prepare-insert-failure','claim-race',
  'race-email','race-password','race-first-name','race-last-name','race-timezone',
- 'owned-cleanup','lost-auth-owner','lost-password-owner','lost-email-owner','lost-active-owner','lost-user','commit-reply-lost','forged-configuration'
+ 'owned-cleanup','modern-service-key','lost-auth-owner','lost-password-owner','lost-email-owner','lost-active-owner','lost-user','commit-reply-lost','forged-configuration'
 ]);
 const ownedId='11111111-1111-4111-8111-111111111176',foreignId='22222222-2222-4222-8222-222222222176';
 const ref='abcdefghijklmnopqrst',base='https://cleanup-load.example.invalid',supabase='https://'+ref+'.supabase.co';
@@ -21,6 +21,7 @@ export async function runSyntheticCleanupScenario(scenario){
   tables:{user_roles:[],user_subsidiaries:[],sessions:[],devices:[],user_company_sessions:[],user_role_sessions:[],login_history:['501'],password_history:['601']}};
  if(mapping[scenario])state.tables[mapping[scenario]]=['701'];
  const initial=clone(state);let expected=clone(initial),transaction,phase='prepare',commitLost=false,closed=false;
+ const serviceKey=scenario==='modern-service-key'?'sb_secret_'+'fake':'fake-service';
  const stats={clients:0,connections:0,ended:0,authCreates:0,authDeletes:0,loginAttempts:0,claims:0,claimedRows:0,preparationDml:0,cleanupDml:0,cleanupDeletes:0,ownershipLocks:0,unexpectedIo:0,claimGuardsPresent:false,secretConfigurationFrozen:false};
  process.on('exit',()=>{if(stats.unexpectedIo){process.stderr.write('P176_LOAD_CLEANUP_BLOCKED:unexpected-collaborator\n');process.exitCode=86;}});
  const reject=()=>{stats.unexpectedIo++;throw Error('SYNTHETIC_UNEXPECTED_IO');};
@@ -102,15 +103,16 @@ export async function runSyntheticCleanupScenario(scenario){
  globalThis.fetch=async(url,init={})=>{
   const target=new URL(String(url));if(target.username||target.password||target.search||target.hash)return reject();
   const method=init.method??'GET',headers=new Headers(init.headers);
+  assert.equal(init.redirect,'error','The actual runtime must prohibit redirects on every request');
   if(target.origin===base&&target.pathname==='/api/health'&&method==='GET')return Response.json({status:'ok'});
   if(target.origin===supabase&&target.pathname==='/auth/v1/admin/users'&&method==='POST'){
-   assert.equal(headers.get('Authorization'),'Bearer fake-service');assert.equal(headers.get('apikey'),'fake-service');
+   assert.equal(headers.get('Authorization'),scenario==='modern-service-key'?null:'Bearer fake-service');assert.equal(headers.get('apikey'),serviceKey);
    const payload=JSON.parse(init.body);assert.equal(payload.email,email);assert.equal(payload.email_confirm,true);assert.equal(payload.user_metadata.technical_load_test,true);
    stats.authCreates++;
    return scenario==='auth-failure'?Response.json({message:'Synthetic Auth creation failure'},{status:500}):Response.json({id:scenario==='invalid-auth-id'?'00000000-0000-0000-0000-000000000000':ownedId});
   }
   if(target.origin===supabase&&target.pathname==='/auth/v1/admin/users/'+ownedId&&method==='DELETE'){
-   assert.equal(headers.get('Authorization'),'Bearer fake-service');assert.equal(headers.get('apikey'),'fake-service');stats.authDeletes++;return Response.json({});
+   assert.equal(headers.get('Authorization'),scenario==='modern-service-key'?null:'Bearer fake-service');assert.equal(headers.get('apikey'),serviceKey);stats.authDeletes++;return Response.json({});
   }
   if(target.origin===base&&target.pathname==='/api/auth/login'&&method==='POST'){
    stats.loginAttempts++;assert.equal(headers.has('Authorization'),false);assert.equal(JSON.parse(init.body).email,email);
@@ -128,7 +130,7 @@ export async function runSyntheticCleanupScenario(scenario){
   return reject();
  };
  const args=['--confirm-production-load','--base-url='+base,'--confirm-base-url='+base,'--project-ref='+ref,'--confirm-project-ref='+ref,'--database-host=db.'+ref+'.supabase.co','--confirm-database-host=db.'+ref+'.supabase.co','--technical-email='+email,'--sessions=2','--duration-seconds=30'];
- const options=parseProductionLoadArguments(args),configuration=prepareProductionLoadEnvironment(options,{SUPABASE_URL:supabase,SUPABASE_ANON_KEY:'fake-public',SUPABASE_SERVICE_ROLE_KEY:'fake-service',SUPABASE_DB_PASSWORD:'fake-database'});
+ const options=parseProductionLoadArguments(args),configuration=prepareProductionLoadEnvironment(options,{SUPABASE_URL:supabase,SUPABASE_ANON_KEY:'fake-public',SUPABASE_SERVICE_ROLE_KEY:serviceKey,SUPABASE_DB_PASSWORD:'fake-database'});
  let stopped=false;
  try{
   const {runProductionSessionLoad}=await import('../lib/production-session-load-runtime.mjs');

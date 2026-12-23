@@ -45,9 +45,10 @@ for(const scenario of cleanupScenarios)test('actual production runtime cleanup p
   assert.equal(result.authCreates,1);assert.equal(result.authDeletes,1);assert.equal(result.claims,1);assert.equal(result.claimGuardsPresent,true);assert.equal(result.cleanupDml,0);assert.equal(result.cleanupDeletes,0);
   assert.equal(result.claimedRows,scenario==='prepare-insert-failure'?1:0);
  }
- if(scenario==='owned-cleanup'||scenario==='commit-reply-lost'){
+ if(['owned-cleanup','modern-service-key','commit-reply-lost'].includes(scenario)){
+  assert.equal(result.authCreates,1);
   assert.equal(result.claimedRows,1);assert.equal(result.authDeletes,1);assert.equal(result.ownershipLocks,1);assert.equal(result.cleanupDeletes,8);assert.equal(result.cleanupDml,9);
-  assert.equal(result.loginAttempts,scenario==='owned-cleanup'?1:0);
+  assert.equal(result.loginAttempts,scenario==='commit-reply-lost'?0:1);
  }
  if(scenario.startsWith('lost-')){
   assert.equal(result.claimedRows,1);assert.equal(result.authDeletes,1);assert.equal(result.ownershipLocks,1);assert.equal(result.cleanupDeletes,0);assert.equal(result.cleanupDml,0);

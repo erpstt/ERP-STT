@@ -388,7 +388,11 @@ jobs:
             scripts/production-120-session-load.test.mjs \
             scripts/production-load-startup-safety.test.mjs \
             scripts/production-load-cleanup-safety.test.mjs \
-            scripts/production-load-claim-sql.test.mjs
+            scripts/production-load-claim-sql.test.mjs \
+            scripts/legacy-combined-operator-guards.test.mjs \
+            scripts/test-supplier-invoice-quantities-db.mjs \
+            scripts/invoice-quantity-entrypoint-safety.test.mjs \
+            scripts/production-load-http-safety.test.mjs
 
       - name: Reject high and critical dependency advisories
         run: npm audit --audit-level=high

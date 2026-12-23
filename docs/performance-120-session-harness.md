@@ -8,6 +8,7 @@ El arnés `scripts/production-120-session-load.mjs` valida el inicio de sesión 
 - Sin argumentos, con `--dry-run` o con `--help` solo muestra un plan fijo: no carga `.env`, no consulta credenciales ni importa el cliente PG.
 - Ejecutar exige `--confirm-production-load`, origen HTTPS y confirmación exacta de origen, proyecto Supabase y host PG. HTTP solo se admite para loopback explícito. Opciones desconocidas, duplicadas o contradictorias se rechazan antes de leer el entorno.
 - Verifica certificado y hostname TLS de PG; una CA adicional puede suministrarse con `SUPABASE_DB_CA`. No existe opción para omitir verificación.
+- HTTP rechaza redirecciones en todas las solicitudes para no reenviar cuerpos o claves API a otro destino. Las claves modernas `sb_secret_` se envían mediante `apikey`; las claves heredadas mantienen su protocolo Bearer. Las escrituras no se reintentan automáticamente.
 - Nunca escribe facturas, pagos, asientos ni solicitudes.
 - Después del bootstrap no vuelve a consultar por separado los endpoints legacy de idiomas, roles, empresas o acceso del rol, porque esa información ya forma parte del bootstrap de la interfaz.
 - Las credenciales se leen del entorno y no aparecen en el resultado.
