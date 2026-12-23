@@ -1,6 +1,7 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { fetchSupabase, getSupabaseConfig } from '../../../core/database/supabase.client.js';
 import { BoundedRateLimitState, BoundedRateLimitStateError } from '../../../core/security/bounded-rate-limit-state.js';
+import { admitRecoveryRequest, RecoveryRequestAdmissionLimitError } from '../../../core/security/recovery-request-admission.js';
 import { hashPassword, validateNewPassword, verifyPassword } from '../../../shared/services/password.service.js';
 import { PublicAppUrlConfigurationError, publicAppUrl } from '../../../shared/services/public-app-url.js';
 
@@ -179,6 +180,13 @@ export async function requestPasswordRecovery(input: RecoveryRequestInput, ipAdd
   const email = normalizeEmail(input.email);
   recordAttempt(requestAttempts, `${ipAddress || 'unknown'}|${sha256(email)}`);
   const config = serviceConfiguration();
+  try { await admitRecoveryRequest(`${ipAddress || 'unknown'}|${sha256(email)}`); }
+  catch (cause) {
+    if (cause instanceof RecoveryRequestAdmissionLimitError) throw new PasswordRecoveryError(
+      `Se realizaron demasiados intentos. Intente nuevamente en ${Math.ceil(cause.retryAfterSeconds / 60)} minuto(s).`, 429, cause.retryAfterSeconds
+    );
+    throw new PasswordRecoveryError('El servicio de recuperación no está disponible. Intente nuevamente.', 503);
+  }
   const state = randomBytes(32).toString('base64url');
   const stateHash = sha256(state);
   const emailHash = sha256(email);

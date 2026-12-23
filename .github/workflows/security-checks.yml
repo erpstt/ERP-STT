@@ -415,7 +415,13 @@ jobs:
             scripts/distributed-login-response-body-http.test.mjs \
             scripts/professional-services-public-errors.test.mjs \
             scripts/opening-ar-ap-aging-report-db.test.mjs \
-            scripts/opening-ar-ap-aging-entrypoint-safety.test.mjs
+            scripts/opening-ar-ap-aging-entrypoint-safety.test.mjs \
+            scripts/recovery-request-admission-sql.test.mjs \
+            scripts/recovery-request-admission-api.test.mjs \
+            scripts/recovery-request-admission-http.test.mjs \
+            scripts/recovery-request-admission-isolation.test.mjs \
+            scripts/test-pending-reversal-invoice-subtotal-limit.mjs \
+            scripts/pending-subtotal-entrypoint-safety.test.mjs
 
       - name: Reject high and critical dependency advisories
         run: npm audit --audit-level=high

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import test from 'node:test';
+import { recoveryRequestControlReply } from './fixtures/recovery-request-control.mjs';
 
 const recovery = await import('../dist/modules/auth/services/password-recovery.service.js');
 const passwords = await import('../dist/shared/services/password.service.js');
@@ -46,6 +47,7 @@ test('solicita un correo con estado opaco sin exponer si el usuario existe', asy
   let redirect;
   globalThis.fetch = async (input, init = {}) => {
     const url = new URL(String(input));
+    const admission = recoveryRequestControlReply(url, init); if (admission) return json(admission);
     if (url.pathname === '/rest/v1/password_recovery_grants' && init.method === 'DELETE') return new Response(null, { status: 204 });
     if (url.pathname === '/rest/v1/password_recovery_grants' && init.method === 'POST') {
       storedGrant = JSON.parse(String(init.body));
@@ -79,6 +81,7 @@ test('solicita un correo con estado opaco sin exponer si el usuario existe', asy
 test('mantiene la misma respuesta neutra cuando Supabase rechaza un correo desconocido', async () => {
   globalThis.fetch = async (input, init = {}) => {
     const url = new URL(String(input));
+    const admission = recoveryRequestControlReply(url, init); if (admission) return json(admission);
     if (url.pathname === '/rest/v1/password_recovery_grants' && init.method === 'DELETE') return new Response(null, { status: 204 });
     if (url.pathname === '/rest/v1/password_recovery_grants' && init.method === 'POST') return new Response(null, { status: 201 });
     if (url.pathname === '/auth/v1/recover') return json({ message: 'User not found' }, 422);
