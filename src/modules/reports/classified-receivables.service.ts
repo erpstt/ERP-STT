@@ -11,10 +11,20 @@ const esc=(value:unknown)=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;'
 export const receivableBlock=(row:Row)=>row.discounted?'DISCOUNTED':row.intercompany?'INTERCOMPANY':'CUSTOMER';
 const number=(value:unknown)=>Number(value||0);
 export function receivableCells(row:Row){return [row.entity_name,row.document_number,row.issue_date,row.due_date,row.report_currency,number(row.original_amount),number(row.applied_amount),number(row.pending),...receivableBuckets.map(b=>row.bucket===b?number(row.pending):0),row.discounted?'Sí':'No',row.discounted?row.financial_creditor_name||'Sin registrar':'',row.discounted?row.operation_number||'':'',row.discounted?row.operation_due_date||'':''];}
+const publicReceivableMessages=new Map<string,ReadonlySet<string>>([
+ ['22023',new Set(['Seleccione una marca válida.','Complete acreedor financiero, número de operación y vencimiento.'])],
+ ['40001',new Set(['Otro usuario cambió esta marca. Consulte nuevamente el informe.','Otro usuario cambió los datos. Consulte nuevamente el informe.'])],
+ ['P0001',new Set(['No tiene acceso a la subsidiaria seleccionada.','La fecha de corte es obligatoria.','Configure la moneda USD para generar el consolidado.','La subsidiaria y la fecha de corte son obligatorias.'])]
+]);
+function receivableErrorMessage(code:unknown,message:unknown,status:number){
+ return typeof code==='string'&&typeof message==='string'&&publicReceivableMessages.get(code)?.has(message)?message:status===409
+  ?'Los datos cambiaron. Consulte nuevamente el informe.'
+  :'No fue posible procesar el informe.';
+}
 async function rpc<T>(auth:string,name:string,input:Row):Promise<T>{
  await requireReportAccess(auth);const config=getSupabaseConfig();if(!config)throw Error('Base de datos no configurada.');
  const response=await fetchReportSupabase(new URL(`/rest/v1/rpc/${name}`,config.url),{method:'POST',headers:{apikey:config.anonKey,Authorization:auth,'Content-Type':'application/json'},body:JSON.stringify(input)});
- const data=await response.json();if(!response.ok)throw Object.assign(Error(data.message||'No fue posible procesar el informe.'),{status:response.status===403?403:response.status===409?409:400});return data as T;
+ const data=await response.json();if(!response.ok)throw Object.assign(Error(receivableErrorMessage(data.code,data.message,response.status)),{status:response.status===403?403:response.status===409?409:400});return data as T;
 }
 export async function runClassifiedReceivables(auth:string,input:Row):Promise<Report>{
  await requireReportAccess(auth);

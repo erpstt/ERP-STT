@@ -402,7 +402,11 @@ jobs:
             scripts/pending-cost-public-errors.test.mjs \
             scripts/pending-cost-public-errors-sql.test.mjs \
             scripts/searchpath-security-sql.test.mjs \
-            scripts/searchpath-entrypoint-safety.test.mjs
+            scripts/searchpath-entrypoint-safety.test.mjs \
+            scripts/classified-receivables-public-errors.test.mjs \
+            scripts/intercompany-loan-report-db.test.mjs \
+            scripts/intercompany-commercial-report-db.test.mjs \
+            scripts/intercompany-report-entrypoint-safety.test.mjs
 
       - name: Reject high and critical dependency advisories
         run: npm audit --audit-level=high
