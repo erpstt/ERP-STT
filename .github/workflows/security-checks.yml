@@ -388,6 +388,8 @@ jobs:
             scripts/test-payment-notifications-db.mjs \
             scripts/test-expense-approval-email-db.mjs \
             scripts/expense-approval-email-entrypoint-safety.test.mjs \
+            scripts/tax-withholding-base-tests.mjs \
+            scripts/tax-withholding-base-entrypoint-safety.test.mjs \
             scripts/test-statement-schedule-db.mjs \
             scripts/statement-schedule-entrypoint-safety.test.mjs \
             scripts/test-payment-request-approval-routing.mjs \
