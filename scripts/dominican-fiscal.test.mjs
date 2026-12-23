@@ -1,0 +1,14 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { validateDominicanFiscal, validateDominicanSettlement, validateSubsidiaryDominicanFiscal, requiresDominicanFiscalCapture } from '../dist/modules/reports/dominican-fiscal.js';
+const invoice = { format:'607',identityType:1,identity:'123456789',ncf:'E310000000001',documentDate:'2026-12-01',category:1,goods:10000,services:0,itbis:1800,itbisCost:0,itbisProportional:0,selectiveTax:0,otherTax:0,legalTip:0,saleMethods:{cash:3000,credit:8800} };
+test('country scope uses DO ISO code',()=>{assert.equal(requiresDominicanFiscalCapture('DO'),true);assert.equal(requiresDominicanFiscalCapture('CR'),false);assert.equal(requiresDominicanFiscalCapture(null),false);});
+test('other subsidiaries have no capture requirement',()=>assert.deepEqual(validateSubsidiaryDominicanFiscal('CR'),[]));
+test('other subsidiaries reject Dominican fiscal payload',()=>assert.equal(validateSubsidiaryDominicanFiscal('CR',invoice).length,1));
+test('Dominican subsidiary requires fiscal data',()=>assert.equal(validateSubsidiaryDominicanFiscal('DO').length,1));
+test('mixed sale reconciles inclusive of taxes',()=>assert.deepEqual(validateDominicanFiscal(invoice),[]));
+test('unallocated tax is rejected',()=>assert.match(validateDominicanFiscal({...invoice,saleMethods:{cash:10000}}).join(),/total con impuestos/));
+test('invalid calendar dates rejected',()=>assert.match(validateDominicanFiscal({...invoice,documentDate:'2026-02-30'}).join(),/Fecha/));
+test('fractional centavos rejected',()=>assert.match(validateDominicanFiscal({...invoice,goods:0.1}).join(),/centavos/));
+test('later withholding retains separate event date',()=>assert.deepEqual(validateDominicanSettlement({sourceId:'invoice-1',eventId:'payment-2',date:'2027-01-15',amount:11800,itbisWithheld:540,isrWithheld:1000,isrType:2},'606'),[]));
+test('purchase ISR requires classification',()=>assert.match(validateDominicanSettlement({sourceId:'1',eventId:'2',date:'2027-01-15',amount:11800,itbisWithheld:0,isrWithheld:1000},'606').join(),/tipo de retención/));

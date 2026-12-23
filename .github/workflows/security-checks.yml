@@ -431,6 +431,9 @@ jobs:
             scripts/test-pending-reversal-invoice-subtotal-limit.mjs \
             scripts/pending-subtotal-entrypoint-safety.test.mjs
 
+      - name: Verify Dominican fiscal capture
+        run: node --test --test-concurrency=1 scripts/dominican-fiscal.test.mjs scripts/dominican-fiscal-sql.test.mjs scripts/dominican-fiscal-ui.test.mjs
+
       - name: Reject high and critical dependency advisories
         run: npm audit --audit-level=high
 

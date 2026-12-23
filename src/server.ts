@@ -1,3 +1,4 @@
+import {dominicanFiscalAction} from './modules/reports/dominican-fiscal.service.js';
 import {pendingCostControl} from './modules/reports/pending-cost-control.service.js';
 import {publicCsat} from './modules/support/support-csat.service.js';
 import {enqueueCustomerEmail,customerEmailFile} from './modules/notifications/customer-personal-email.js';
@@ -796,6 +797,9 @@ const server = createServer((request, response) => {
     }
     const supportFileRoute=accessUrl.pathname.match(/^\/api\/support\/cases\/([1-9][0-9]*)\/files\/([1-9][0-9]*)$/);
     if(supportFileRoute&&request.method==='GET')return download(response,await supportFile(request.headers.authorization!,Number(supportFileRoute[1]),Number(supportFileRoute[2])));
+    const dominicanFiscalRoute=request.url?.split('?')[0].match(/^\/api\/dominican-fiscal\/(get|save)$/);
+    if(dominicanFiscalRoute?.[1]==='get'&&request.method==='GET'){const params=new URL(request.url!,'http://localhost').searchParams;return json(response,200,await dominicanFiscalAction(request.headers.authorization!,'get',{kind:params.get('kind'),id:Number(params.get('id')),invoiceId:Number(params.get('invoiceId')||0)}));}
+    if(dominicanFiscalRoute&&request.method==='POST')return json(response,200,await dominicanFiscalAction(request.headers.authorization!,dominicanFiscalRoute[1],await body(request)as Record<string,unknown>));
     const taxCalendarActionRoute=request.url?.split('?')[0].match(/^\/api\/tax-calendar\/(options|list|get|save|delete|mark-read)$/);
     if(taxCalendarActionRoute&&request.method==='POST')return json(response,200,await taxCalendarAction(request.headers.authorization!,taxCalendarActionRoute[1],await body(request)as Record<string,unknown>));
     const taxObligationCatalogRoute=request.url?.split('?')[0].match(/^\/api\/tax-obligations\/(options|list|save|delete|save-template)$/);

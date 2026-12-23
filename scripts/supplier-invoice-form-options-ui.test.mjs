@@ -30,6 +30,7 @@ async function fixture(t,{query='',access={canView:true,canCreate:true,canEdit:f
   if(!url.pathname.startsWith('/api/')){await route.fallback();return;}
   if(url.pathname.startsWith('/api/audit/')){await route.fulfill({json:{events:[]}});return;}
   const call={path:url.pathname,query:url.search,method:request.method(),payload:request.postData()?request.postDataJSON():null};calls.push(call);
+  if(url.pathname==='/api/dominican-fiscal/get'){assert.equal(request.method(),'GET');await route.fulfill({json:{applicable:false}});return;}
   if(url.pathname==='/api/purchasing/supplier-invoice-access'){await route.fulfill({json:access});return;}
   if(url.pathname==='/api/purchasing/supplier-invoice-form-options'){
    if(gate)await gate.promise;
