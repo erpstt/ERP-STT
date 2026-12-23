@@ -210,6 +210,7 @@ jobs:
             scripts/support-entry-validation-ui.test.mjs \
             scripts/retired-branding-operator.test.mjs \
             scripts/retired-pdf-template-operator.test.mjs \
+            scripts/validate-migration-rollback-preview.test.mjs \
             scripts/test-sales-invoice-pdf-unification-db.mjs \
             scripts/sales-pdf-unification-entrypoint-safety.test.mjs \
             scripts/asset-disposal-public-errors.test.mjs \
