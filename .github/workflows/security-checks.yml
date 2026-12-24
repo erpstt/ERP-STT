@@ -77,6 +77,16 @@ jobs:
           NODE_ENV: test
         run: |
           node --test --test-concurrency=1 \
+            scripts/test-depreciation-period-assignment.mjs \
+            scripts/depreciation-period-assignment-entrypoint-safety.test.mjs \
+            scripts/test-fixed-asset-reports.mjs \
+            scripts/fixed-asset-reports-entrypoint-safety.test.mjs \
+            scripts/test-auto-asset-category-code.mjs \
+            scripts/auto-asset-category-code-entrypoint-safety.test.mjs \
+            scripts/test-asset-categories.mjs \
+            scripts/asset-categories-entrypoint-safety.test.mjs \
+            scripts/test-fixed-assets-workflow.mjs \
+            scripts/fixed-assets-workflow-entrypoint-safety.test.mjs \
             scripts/p176-retired-live-tests.test.mjs \
             scripts/test-exchange-rate-failure-alert.mjs \
             scripts/test-peru-exchange-rate-update.mjs \
