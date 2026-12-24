@@ -17,7 +17,7 @@ const sourceTables=['journal','journal_line','gl_impact','transaction','pending_
 
 
 async function installCurrencySnapshotGuard(base){
- const db=base.db,name='20261224053731_guard_pending_reclassification_currency_snapshots.sql';
+ const db=base.db,name='20261224071301_guard_pending_reclassification_currency_snapshots.sql';
  const canonicalSha256='7cfc11e2ed2aa70596c5b2d02a71e29216dc0de78038c69ef53629168a9f9ea0';
  const sql=await read(name,canonicalSha256);
  const snapshot=async()=>(await db.query("select to_jsonb(p)-'prosrc' metadata,md5(replace(p.prosrc,chr(13)||chr(10),chr(10)))body from pg_proc p where p.oid='pending_invoice_private.check_journal(bigint)'::regprocedure")).rows[0];

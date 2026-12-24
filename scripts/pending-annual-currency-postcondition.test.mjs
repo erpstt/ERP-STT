@@ -5,9 +5,12 @@ import {readFile} from 'node:fs/promises';
 import {assertIsolatedTestArgs} from './lib/migration-preview.mjs';
 try{assertIsolatedTestArgs();}catch{process.stderr.write('Isolated pending annual currency regressions accept no arguments.\n');process.exit(2);}
 const {setupPendingInvoiceReclassificationIsolated}=await import('./fixtures/setup-pending-invoice-reclassification-isolated.mjs');
-const migrationName='20261224053731_guard_pending_reclassification_currency_snapshots.sql';
-const migration=await readFile(new URL('../supabase/migrations/'+migrationName,import.meta.url),'utf8');
-assert.equal(createHash('sha256').update(migration.replace(/\r\n/g,'\n')).digest('hex'),'7cfc11e2ed2aa70596c5b2d02a71e29216dc0de78038c69ef53629168a9f9ea0');
+const migrationName='20261224071301_guard_pending_reclassification_currency_snapshots.sql';
+const migrationBytes=await readFile(new URL('../supabase/migrations/'+migrationName,import.meta.url));
+const migrationText=migrationBytes.toString('utf8');
+assert.ok(Buffer.from(migrationText,'utf8').equals(migrationBytes),'Reviewed SQL must round-trip UTF-8');
+const migration=migrationText.replace(/\r\n/g,'\n');
+assert.equal(createHash('sha256').update(migration).digest('hex'),'7cfc11e2ed2aa70596c5b2d02a71e29216dc0de78038c69ef53629168a9f9ea0');
 let f;
 const evidence=[];
 before(async()=>{f=await setupPendingInvoiceReclassificationIsolated();await assertRateTypes();});
