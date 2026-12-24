@@ -390,6 +390,8 @@ jobs:
             scripts/test-payment-notifications-db.mjs \
             scripts/test-expense-approval-email-db.mjs \
             scripts/expense-approval-email-entrypoint-safety.test.mjs \
+            scripts/test-chart-account-subsidiaries-db.mjs \
+            scripts/chart-account-subsidiaries-entrypoint-safety.test.mjs \
             scripts/test-bank-deposit-rollback.mjs \
             scripts/bank-deposit-rollback-entrypoint-safety.test.mjs \
             scripts/test-consolidated-rate-trigger.mjs \

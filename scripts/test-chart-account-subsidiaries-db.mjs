@@ -1,498 +1,177 @@
 import assert from 'node:assert/strict';
-import { randomUUID } from 'node:crypto';
-import fs from 'node:fs';
-import pg from 'pg';
+import {test,before,after} from 'node:test';
+import {assertIsolatedTestArgs} from './lib/migration-preview.mjs';
+try{assertIsolatedTestArgs();}catch{process.stderr.write('Isolated chart account subsidiary tests accept no arguments.\n');process.exit(2);}
+const {setupChartAccountSubsidiariesIsolated}=await import('./fixtures/setup-chart-account-subsidiaries-isolated.mjs');
+let f;
+before(async()=>{f=await setupChartAccountSubsidiariesIsolated();});
+after(async()=>{if(f)await f.close();});
+async function tx(t){await f.owner();await f.db.exec('begin');t.after(()=>f.db.exec('rollback;reset role'));await f.assume();}
+async function rejected(run,code='42501'){
+ await f.db.exec('savepoint expected_rejection');
+ try{await assert.rejects(run,error=>{assert.equal(error.code,code);return true;});}
+ finally{await f.db.exec('rollback to expected_rejection;release expected_rejection');}
+}
+async function atomicDenial(run,code='42501'){
+ const before=await f.state();await f.assume();await rejected(run,code);assert.deepEqual(await f.state(),before);
+}
+const links=rows=>rows.map(row=>row.subsidiary_id);
+const readAccount=async id=>(await f.catalog()).find(row=>row.account_id===id);
 
-process.loadEnvFile('.env');
-
-const projectRef = new URL(process.env.SUPABASE_URL).hostname.split('.')[0];
-const client = new pg.Client({
-  host: process.env.SUPABASE_DB_HOST || 'aws-0-us-east-1.pooler.supabase.com',
-  port: Number(process.env.SUPABASE_DB_PORT || 6543),
-  database: process.env.SUPABASE_DB_NAME || 'postgres',
-  user: process.env.SUPABASE_DB_USER || `postgres.${projectRef}`,
-  password: process.env.SUPABASE_DB_PASSWORD,
-  ssl: { rejectUnauthorized: false },
-  connectionTimeoutMillis: 15000
+test('current chart RPCs numbering native identity and A06 remain protected while actual scope triggers preserve stored history',async t=>{
+ await tx(t);assert.ok(f.protectedFunctions.length>20);assert.ok(f.protectedTriggers.length>5);
+ assert.equal(await f.value("select count(*)::int value from role_access_matrix where resource_key='legacy:all'"),0);
+ assert.equal(await f.value("select position('legacy:all'in prosrc)=0 value from pg_proc where oid='public.security_assert_role_access(text,text)'::regprocedure"),true);
+ const account=await readAccount(3501);assert.equal(account.pending_fx_revaluation,true);assert.equal(account.pending_fx_revaluation_override,null);assert.deepEqual(account.subsidiary_ids,[1]);
+ await f.owner();assert.equal(await f.value("select(snapshot->0->>'signedAdjustment')::int value from fx_revaluation_runs where run_id=9001"),100);
+ assert.deepEqual(await f.state(f.historyTables),f.historyBefore);
 });
 
-const migration = fs.readFileSync(
-  'supabase/migrations/20261010110000_optimize_chart_account_subsidiaries.sql',
-  'utf8'
-);
+test('an active global administrator with one user company may manage and read selected links in another synthetic company',async t=>{
+ await tx(t);await f.owner();
+ assert.equal(await f.value('select count(*)::int value from user_subsidiaries where user_id=3'),1);await f.assume(3,1,1);
+ const initial=await f.catalog();assert.ok(Array.isArray(initial));assert.ok(initial.length>=7);
+ assert.deepEqual(await f.assign(3501,[2]),[2]);const account=await readAccount(3501);assert.deepEqual(account.subsidiary_ids,[2]);
+ assert.deepEqual(links(await f.assignments(3501)),[2]);assert.deepEqual(await f.state(f.historyTables),f.historyBefore);
+});
 
-const auditSubjects=new Map();
+test('a native non-administrator reads the global account list with only assigned user-company links and cannot save',async t=>{
+ await tx(t);await f.owner();await f.db.exec('delete from user_subsidiaries where user_id=1 and subsidiary_id=2');
+ const count=await f.value('select count(*)::int value from chart_accounts');await f.assume(1,3,1);
+ const catalog=await f.catalog();assert.equal(catalog.length,count);assert.ok(catalog.every(account=>account.subsidiary_ids.every(id=>id===1)));assert.deepEqual((await readAccount(3501)).subsidiary_ids,[1]);
+ const raw=(await f.db.query('select subsidiary_id from account_subsidiaries')).rows;assert.ok(raw.length>0);assert.ok(raw.every(row=>row.subsidiary_id===1));
+ await rejected(()=>f.assign(3501,[1]));await rejected(()=>f.save());
+});
 
-async function useActor(email,sessionId) {
-  const subject=auditSubjects.get(email);
-  assert.ok(subject,`No existe una identidad de auditoría para ${email}.`);
-  await client.query(
-    "select set_config('request.jwt.claims',$1,true)",
-    [JSON.stringify({
-      email,
-      session_id: sessionId,
-      role: 'authenticated',
-      sub: subject
-    })]
-  );
-}
+test('creation uses real account numbering and saves exact sorted unique non-null scope with no unselected inactive links',async t=>{
+ await tx(t);const created=await f.save(null,{account_name:'Synthetic exact selected account',pending_fx_revaluation_override:false},[2,1,2,null]);
+ assert.ok(created.account_id>=4000);assert.match(created.account_number,/^125[0-9]+$/);assert.deepEqual(created.subsidiary_ids,[1,2]);assert.equal(created.pending_fx_revaluation_override,false);assert.equal(created.pending_fx_revaluation,false);
+ const rows=await f.assignments(created.account_id);assert.deepEqual(links(rows),[1,2]);assert.ok(rows.every(row=>row.is_active));
+ assert.deepEqual(await f.state(f.historyTables),f.historyBefore);
+});
 
-async function expectDatabaseError(label,callback,pattern) {
-  await client.query('savepoint expected_error');
-  let received;
-  try {
-    await callback();
-  } catch (cause) {
-    received = cause;
-  }
-  await client.query('rollback to savepoint expected_error');
-  await client.query('release savepoint expected_error');
-  assert.ok(received,`${label}: se esperaba un error.`);
-  assert.match(String(received.message),pattern,`${label}: mensaje inesperado.`);
-}
+test('an assignment or minimal catalog edit preserves existing accounting flags including the current FX override',async t=>{
+ await tx(t);const source=await f.save(3501,{full_ifrs_only:true,cash_flow_activity:'OPERACION',pending_fx_revaluation_override:false});
+ await f.assign(3501,[1,2]);
+ const saved=await f.value('select public.save_chart_account_catalog($1,$2::jsonb,$3::bigint[])value',[3501,{account_group_id:8501,account_name:'Synthetic minimal catalog edit',accepts_entries:true},[2]]);
+ for(const field of['nature','financial_statement','category','full_ifrs_only','pending_fx_revaluation','pending_fx_revaluation_override','cash_flow_activity'])assert.deepEqual(saved[field],source[field],field);
+ assert.deepEqual(saved.subsidiary_ids,[2]);assert.deepEqual(await f.state(f.historyTables),f.historyBefore);
+});
 
-await client.connect();
-try {
-  await client.query('begin');
-  await client.query("set local lock_timeout='10s'; set local statement_timeout='120s'");
-  await client.query(migration);
+test('repeated selected-scope RPCs retain exact physical absence without reconstructing the historical full matrix',async t=>{
+ await tx(t);for(let repeat=0;repeat<3;repeat++){await f.assume();assert.deepEqual(await f.assign(3501,[2]),[2]);const rows=await f.assignments(3501);assert.deepEqual(rows,[{subsidiary_id:2,is_active:true}]);}
+ await f.assume();assert.deepEqual(await f.assign(3501,[1]),[1]);assert.deepEqual(await f.assignments(3501),[{subsidiary_id:1,is_active:true}]);
+});
 
-  const subsidiaries = (await client.query(
-    'select subsidiary_id from public.subsidiaries order by subsidiary_id'
-  )).rows.map(row=>Number(row.subsidiary_id));
-  const accountCount = Number((await client.query(
-    'select count(*) count from public.chart_accounts'
-  )).rows[0].count);
-  assert.ok(subsidiaries.length>=2,'La prueba requiere al menos dos subsidiarias.');
-  assert.ok(accountCount>0,'La prueba requiere al menos una cuenta contable.');
-  const referencingForeignKeys=Number((await client.query(`
-    select count(*) count
-      from pg_constraint
-     where contype='f'
-       and confrelid='public.account_subsidiaries'::regclass
-  `)).rows[0].count);
-  assert.equal(referencingForeignKeys,0,'No es seguro eliminar asignaciones: otra tabla referencia sus filas.');
 
-  const allLinked = Number((await client.query(`
-    select count(*) count
-      from public.chart_accounts account
-     cross join public.subsidiaries subsidiary
-     where exists(
-       select 1 from public.account_subsidiaries assignment
-        where assignment.account_id=account.account_id
-          and assignment.subsidiary_id=subsidiary.subsidiary_id
-          and assignment.is_active
-     )
-  `)).rows[0].count);
-  assert.equal(allLinked,accountCount*subsidiaries.length,'El backfill no cubrió toda la matriz.');
+test('invalid empty missing or unknown selection and master input reject atomically without account assignment audit or history residue',async t=>{
+ await tx(t);
+ for(const selected of[null,[],[null,null]]){
+  await atomicDenial(()=>f.assign(3501,selected),'23514');
+  await atomicDenial(()=>f.save(null,{account_name:'Synthetic must not persist'},selected),'23514');
+ }
+ await atomicDenial(()=>f.assign(3501,[999999]),'42501');
+ await atomicDenial(()=>f.save(3501,{account_name:'Synthetic forbidden partial edit'},[999999]),'23503');
+ await atomicDenial(()=>f.assign(999999,[1]),'P0002');
+ await atomicDenial(()=>f.save(999999,{},[1]),'P0002');
+ await atomicDenial(()=>f.save(null,{account_name:'   '},[1]),'23514');
+ await atomicDenial(()=>f.save(null,{account_group_id:999999},[1]),'23503');
+ await atomicDenial(()=>f.save(null,{accepts_entries:false},[1]),'23514');
+});
 
-  const adminRole = (await client.query(`
-    select role_id from public.roles
-     where lower(role_name) in('administrador','administrator','admin')
-     order by role_id limit 1
-  `)).rows[0];
-  assert.ok(adminRole,'No existe un rol administrador para probar la autorización.');
+test('a deliberate failure after real account numbering and a subsidiary insert rolls back account links and actual audit rows',async t=>{
+ await tx(t);await f.owner();
+ await f.db.exec("create function isolated_chart_assignment_failure()returns trigger language plpgsql as $$begin if new.account_id>=4000 then if not exists(select 1 from chart_accounts where account_id=new.account_id and account_number~'^125[0-9]+$')or not exists(select 1 from account_subsidiaries where account_id=new.account_id and subsidiary_id=new.subsidiary_id)then raise exception using errcode='P1767',message='Synthetic numbered account and link not reached';end if;raise exception using errcode='P1766',message='Synthetic late chart assignment failure';end if;return new;end$$;create trigger zzzzzz_chart_assignment_failure after insert on account_subsidiaries for each row execute function isolated_chart_assignment_failure()");
+ await atomicDenial(()=>f.save(null,{account_name:'Synthetic late rollback'},[1,2]),'P1766');
+ await f.db.exec('drop trigger zzzzzz_chart_assignment_failure on account_subsidiaries;drop function isolated_chart_assignment_failure()');
+ await f.assume();const saved=await f.save(null,{account_name:'Synthetic after fault removal'},[1]);assert.match(saved.account_number,/^125[0-9]+$/);assert.deepEqual(saved.subsidiary_ids,[1]);
+});
 
-  const suffix=`${Date.now()}-${Math.floor(Math.random()*1e6)}`;
-  const fullEmail=`coa-full-${suffix}@example.test`;
-  const scopedEmail=`coa-scoped-${suffix}@example.test`;
-  const basicEmail=`coa-basic-${suffix}@example.test`;
-  const fullSession=`coa-full-${suffix}`;
-  const scopedSession=`coa-scoped-${suffix}`;
-  const basicSession=`coa-basic-${suffix}`;
+test('native Auth identity session device user and active role revocation cannot borrow administrator rights',async t=>{
+ await tx(t);
+ const attempts=[
+  {catalog:true,prepare:()=>f.assume(1,1,1,2)},
+  {catalog:true,prepare:async()=>{await f.assume();await f.db.query("select set_config('request.jwt.claims','{}',false)");}},
+  {catalog:true,prepare:async()=>{await f.assume();await f.db.exec('reset role;update sessions set revoked_at=now()where user_id=1;set role authenticated');}},
+  {catalog:true,prepare:async()=>{await f.assume();await f.db.exec('reset role;delete from auth.sessions where user_id=(select auth_user_id from users where user_id=1);set role authenticated');}},
+  {catalog:true,prepare:async()=>{await f.assume();await f.db.exec('reset role;update users set is_active=false where user_id=1;set role authenticated');}},
+  {catalog:false,prepare:async()=>{await f.assume();await f.db.exec('reset role;delete from user_roles where user_id=1 and role_id=1;set role authenticated');}},
+  {catalog:false,prepare:()=>f.assume(1,3,1)},
+  {catalog:false,prepare:()=>f.assume(2,1,1)}
+ ];
+ for(const attempt of attempts){
+  await f.owner();await f.db.exec('savepoint actor_attempt');await attempt.prepare();
+  const before=await f.state();await f.db.exec('set role authenticated');
+  if(attempt.catalog)await rejected(()=>f.catalog());
+  await rejected(()=>f.assign(3501,[2]));await rejected(()=>f.save());
+  assert.deepEqual(await f.state(),before);await f.db.exec('rollback to actor_attempt;release actor_attempt');
+ }
+});
 
-  for(const email of[fullEmail,scopedEmail,basicEmail]){
-    const subject=randomUUID();
-    auditSubjects.set(email,subject);
-    await client.query(
-      'insert into auth.users(id,email,raw_app_meta_data) values($1,$2,$3::jsonb)',
-      [subject,email,JSON.stringify({actor_type:'HUMAN',actor_name:'Prueba Plan de Cuentas',actor_source:'Prueba con rollback'})]
-    );
-  }
+test('exposed SQL roles need a native administrator and raw assignment writes remain filtered even for that administrator',async t=>{
+ await tx(t);
+ for(const role of['anon','service_role']){
+  await f.assumeSqlRole(role);await rejected(()=>f.catalog());await rejected(()=>f.assign(3501,[1]));await rejected(()=>f.save());
+ }
+ await f.assume(1,3);let result=await f.db.query('update chart_accounts set account_name=account_name where account_id=3501 returning account_id');assert.equal(result.rows.length,0);
+ result=await f.db.query('update account_subsidiaries set is_active=is_active where account_id=3501 returning account_id');assert.equal(result.rows.length,0);
+ await f.assume();result=await f.db.query('update account_subsidiaries set is_active=is_active where account_id=3501 returning account_id');assert.equal(result.rows.length,0);
+ await rejected(()=>f.db.query('select public.account_enabled_for_subsidiary(3501,1)'));
+ await rejected(()=>f.db.query('select public.reversal_source_has_account(1,3501,1)'));
+ const policies=(await f.db.query("select policyname,cmd from pg_policies where schemaname='public'and tablename='account_subsidiaries'order by policyname")).rows;
+ assert.deepEqual(policies,[{policyname:'account_subsidiaries_select',cmd:'SELECT'}]);
+});
 
-  const users = (await client.query(`
-    insert into public.users(email,password_hash,first_name,last_name,is_active)
-    values
-      ($1,'test:rollback','Prueba','Administrador total',true),
-      ($2,'test:rollback','Prueba','Administrador limitado',true),
-      ($3,'test:rollback','Prueba','Usuario estándar',true)
-    returning user_id,email
-  `,[fullEmail,scopedEmail,basicEmail])).rows;
-  const idFor=email=>Number(users.find(user=>user.email===email).user_id);
-  const fullUser=idFor(fullEmail),scopedUser=idFor(scopedEmail),basicUser=idFor(basicEmail);
 
-  const basicRole = Number((await client.query(`
-    insert into public.roles(role_name,description,is_system_role)
-    values($1,'Rol temporal para prueba con rollback',false)
-    returning role_id
-  `,[`Consulta plan ${suffix}`])).rows[0].role_id);
+test('actual journal-line scope triggers permit enabled accounts and reject new inserts and updates after physical unassignment',async t=>{
+ await tx(t);const jid=await f.journal();const existingLine=await f.line(jid,3502);
+ await f.assume();await f.assign(3501,[2]);await f.owner();
+ assert.equal(await f.value('select public.account_enabled_for_subsidiary(3501,1)value'),false);assert.equal(await f.value('select public.account_enabled_for_subsidiary(3502,1)value'),true);
+ const before=await f.state();await rejected(()=>f.line(jid,3501),'23514');
+ await rejected(()=>f.db.query('update journal_line set account_id=3501 where journal_line_id=$1',[existingLine]),'23514');
+ assert.deepEqual(await f.state(),before);
+});
 
-  await client.query(`
-    insert into public.user_roles(user_id,role_id)
-    values($1,$4),($2,$4),($3,$5)
-  `,[fullUser,scopedUser,basicUser,adminRole.role_id,basicRole]);
-  await client.query(`
-    insert into public.user_role_sessions(session_id,user_id,role_id)
-    values($1,$2,$3),($4,$5,$3),($6,$7,$8)
-  `,[fullSession,fullUser,adminRole.role_id,scopedSession,scopedUser,basicSession,basicUser,basicRole]);
-  await client.query(`
-    insert into public.user_subsidiaries(user_id,subsidiary_id)
-    select $1::bigint,subsidiary_id from public.subsidiaries
-    union all select $2::bigint,$4::bigint
-    union all select $3::bigint,$4::bigint
-  `,[fullUser,scopedUser,basicUser,subsidiaries[0]]);
+test('actual GL scope rejects unassigned inactive and summary accounts while the master constraint rejects non-posting accounts',async t=>{
+ await tx(t);const tid=await f.transaction('SYN-CHART-GL');const existingImpact=await f.impact(tid,3502);
+ await f.assume();await f.assign(3501,[2]);await f.owner();let before=await f.state();
+ await rejected(()=>f.impact(tid,3501),'23514');await rejected(()=>f.db.query('update gl_impact set account_id=3501 where gl_impact_id=$1',[existingImpact]),'23514');assert.deepEqual(await f.state(),before);
+ for(const[field,blocked,restored]of[['is_inactive',true,false],['is_summary',true,false]]){
+  await f.db.query('update chart_accounts set '+field+'=$1 where account_id=3502',[blocked]);before=await f.state();
+  await rejected(()=>f.impact(tid,3502),'23514');assert.deepEqual(await f.state(),before);
+  await f.db.query('update chart_accounts set '+field+'=$1 where account_id=3502',[restored]);
+ }
+ const beforeMaster=await f.state();await rejected(()=>f.db.query('update chart_accounts set accepts_entries=false where account_id=3502'),'23514');assert.deepEqual(await f.state(),beforeMaster);
+});
 
-  await client.query('set local role authenticated');
-  await useActor(fullEmail,fullSession);
+test('the journal-line tax-account guard checks real debit and credit tax counterpart assignments',async t=>{
+ await tx(t);const jid=await f.journal({number:'SYN-CHART-TAX'});assert.ok(await f.line(jid,3502,{tax:8601,rate:13}));
+ await f.assume();await f.assign(3501,[2]);await f.owner();
+ await f.db.exec('update tax_types set asset_account_id=3501 where tax_type_id=8601');let before=await f.state();
+ await rejected(()=>f.line(jid,3502,{tax:8601,rate:13}),'23514');assert.deepEqual(await f.state(),before);
+ await f.db.exec('update tax_types set asset_account_id=3502,liability_account_id=3501 where tax_type_id=8601');before=await f.state();
+ await rejected(()=>f.line(jid,3502,{debit:0,credit:1,tax:8601,rate:13}),'23514');assert.deepEqual(await f.state(),before);
+});
 
-  const started=performance.now();
-  const catalog=(await client.query('select public.chart_accounts_catalog() result')).rows[0].result;
-  const catalogMilliseconds=performance.now()-started;
-  assert.ok(Array.isArray(catalog),'El RPC debe devolver un arreglo JSON directo.');
-  assert.equal(catalog.length,accountCount,'El RPC no devolvió todas las cuentas.');
-  assert.ok(catalog.every(account=>account.subsidiary_ids.length===subsidiaries.length),'Faltan subsidiarias en el catálogo inicial.');
-  assert.ok(catalogMilliseconds<1000,`El catálogo tardó ${catalogMilliseconds.toFixed(1)} ms.`);
+test('only linked same-company reversals may use unassigned original line or GL accounts; unrelated self and foreign links reject',async t=>{
+ await tx(t);const originalTid=await f.transaction('SYN-CHART-ORIGINAL'),original=await f.journal({number:'SYN-CHART-ORIGINAL',transaction:originalTid});
+ await f.line(original,3501);await f.impact(originalTid,3502);
+ const reverseTid=await f.transaction('SYN-CHART-REVERSE'),reversal=await f.journal({number:'SYN-CHART-REVERSE',transaction:reverseTid,reversedFrom:original});
+ const self=await f.journal({number:'SYN-CHART-SELF'});await f.line(self,3501);await f.db.query('update journal set reversed_from_journal_id=journal_id where journal_id=$1',[self]);
+ const unlinked=await f.journal({number:'SYN-CHART-UNLINKED'});
+ const foreign=await f.journal({number:'SYN-CHART-FOREIGN',company:2,reversedFrom:original});
+ await f.assume();for(const id of[3501,3502,3503])await f.assign(id,[3]);await f.owner();
+ assert.equal(await f.value('select public.account_enabled_for_subsidiary(3501,1)value'),false);
+ assert.ok(await f.line(reversal,3501));assert.ok(await f.line(reversal,3502));
+ assert.ok(await f.impact(reverseTid,3501));assert.ok(await f.impact(reverseTid,3502));
+ const before=await f.state();await rejected(()=>f.line(reversal,3503),'23514');await rejected(()=>f.impact(reverseTid,3503),'23514');
+ for(const jid of[self,unlinked,foreign])await rejected(()=>f.line(jid,3501),'23514');
+ assert.deepEqual(await f.state(),before);
+});
 
-  const source=catalog[0];
-  const writePolicySource=catalog.find(account=>Number(account.account_id)!==Number(source.account_id));
-  assert.ok(writePolicySource,'La prueba requiere una segunda cuenta para verificar RLS de escritura.');
-  const payload={
-    account_group_id:source.account_group_id,
-    account_name:source.account_name,
-    accepts_entries:true,
-    payment_request_enabled:Boolean(source.payment_request_enabled),
-    is_inactive:Boolean(source.is_inactive)
-  };
-  const selected=subsidiaries.slice(0,2);
-  const updated=(await client.query(
-    'select public.save_chart_account_catalog($1,$2::jsonb,$3::bigint[]) result',
-    [source.account_id,JSON.stringify(payload),selected]
-  )).rows[0].result;
-  assert.deepEqual(updated.subsidiary_ids.map(Number),selected,'La edición no sincronizó el subconjunto.');
-  for(const field of['nature','financial_statement','category','full_ifrs_only','pending_fx_revaluation','cash_flow_activity']){
-    assert.deepEqual(updated[field],source[field],`La edición de subsidiarias alteró ${field}.`);
-  }
-
-  const activeAfterUpdate=(await client.query(`
-    select subsidiary_id from public.account_subsidiaries
-     where account_id=$1 and is_active order by subsidiary_id
-  `,[source.account_id])).rows.map(row=>Number(row.subsidiary_id));
-  assert.deepEqual(activeAfterUpdate,selected,'Persistieron asignaciones activas no seleccionadas.');
-  const assignmentsAfterUpdate=(await client.query(`
-    select subsidiary_id,is_active from public.account_subsidiaries
-     where account_id=$1 order by subsidiary_id
-  `,[source.account_id])).rows;
-  assert.equal(assignmentsAfterUpdate.length,selected.length,'Las subsidiarias desmarcadas deben eliminarse físicamente.');
-  assert.ok(assignmentsAfterUpdate.every(row=>row.is_active),'No deben persistir asignaciones inactivas.');
-  const legacyVisible=Number((await client.query(`
-    select count(*) count
-      from public.account_subsidiaries
-     where account_id=$1 and subsidiary_id<>all($2::bigint[])
-  `,[source.account_id,selected])).rows[0].count);
-  assert.equal(legacyVisible,0,'Una consulta histórica sin filtro is_active todavía ve subsidiarias desmarcadas.');
-
-  // Reaplicar el archivo no debe reconstruir la matriz completa ni reactivar
-  // subsidiarias que el administrador ya desmarcó.
-  await client.query('reset role');
-  await client.query(migration);
-  await client.query('set local role authenticated');
-  await useActor(fullEmail,fullSession);
-  const assignmentsAfterRerun=(await client.query(`
-    select subsidiary_id,is_active from public.account_subsidiaries
-     where account_id=$1 order by subsidiary_id
-  `,[source.account_id])).rows;
-  assert.deepEqual(
-    assignmentsAfterRerun.map(row=>Number(row.subsidiary_id)),
-    selected,
-    'Reejecutar la migración reactivó subsidiarias que ya estaban desmarcadas.'
-  );
-  assert.ok(assignmentsAfterRerun.every(row=>row.is_active),'La reejecución dejó asignaciones inactivas.');
-
-  const beforeInvalid=Number((await client.query('select count(*) count from public.chart_accounts')).rows[0].count);
-  await expectDatabaseError('Alta sin subsidiarias',()=>client.query(
-    'select public.save_chart_account_catalog(null,$1::jsonb,$2::bigint[])',
-    [JSON.stringify({...payload,account_name:'Cuenta inválida'}),[]]
-  ),/Seleccione al menos una subsidiaria/i);
-  const afterInvalid=Number((await client.query('select count(*) count from public.chart_accounts')).rows[0].count);
-  assert.equal(afterInvalid,beforeInvalid,'El alta fallida dejó una cuenta parcial.');
-
-  const created=(await client.query(
-    'select public.save_chart_account_catalog(null,$1::jsonb,$2::bigint[]) result',
-    [JSON.stringify({...payload,account_name:`Cuenta prueba rollback ${suffix}`}),selected]
-  )).rows[0].result;
-  assert.ok(created.account_id,'El alta atómica no devolvió la cuenta.');
-  assert.deepEqual(created.subsidiary_ids.map(Number),selected,'El alta atómica no guardó el alcance seleccionado.');
-
-  // El trigger contable debe rechazar tanto altas como cambios hacia una
-  // cuenta que no esté asignada a la subsidiaria del asiento.
-  await client.query('reset role');
-  const postingTarget=(await client.query(`
-    select line.journal_line_id,line.account_id,entry.journal_id,
-           entry.transaction_id,entry.subsidiary_id,entry.currency_id,
-           entry.fiscal_period_id,entry.exchange_rate
-      from public.journal_line line
-      join public.journal entry using(journal_id)
-     where entry.transaction_id is not null
-     order by line.journal_line_id
-     limit 1
-  `)).rows[0];
-  assert.ok(postingTarget,'La prueba requiere al menos una línea contable existente.');
-  await client.query('set local role authenticated');
-  await useActor(fullEmail,fullSession);
-  const alternateSubsidiary=subsidiaries.find(id=>id!==Number(postingTarget.subsidiary_id));
-  assert.ok(alternateSubsidiary,'La prueba requiere una subsidiaria distinta a la del asiento.');
-  await client.query(
-    'select public.save_chart_account_subsidiaries($1,$2::bigint[])',
-    [created.account_id,[alternateSubsidiary]]
-  );
-  await client.query('reset role');
-  await expectDatabaseError('INSERT contable con cuenta desasignada',()=>client.query(`
-    insert into public.journal_line(
-      journal_id,account_id,debit,credit,debit_fx,credit_fx,note
-    ) values($1,$2,1,0,1,0,'Prueba de alcance con rollback')
-  `,[postingTarget.journal_id,created.account_id]),/no está activa y habilitada/i);
-  await expectDatabaseError('UPDATE contable con cuenta desasignada',()=>client.query(`
-    update public.journal_line
-       set account_id=$1
-     where journal_line_id=$2
-  `,[created.account_id,postingTarget.journal_line_id]),/no está activa y habilitada/i);
-
-  const impactTarget=(await client.query(`
-    select impact.gl_impact_id,impact.accounting_book_id
-      from public.gl_impact impact
-     where impact.transaction_id=$1
-       and impact.subsidiary_id=$2
-     order by impact.gl_impact_id
-     limit 1
-  `,[postingTarget.transaction_id,postingTarget.subsidiary_id])).rows[0];
-  assert.ok(impactTarget,'La prueba requiere un impacto contable existente.');
-  await expectDatabaseError('INSERT directo en GL con cuenta desasignada',()=>client.query(`
-    insert into public.gl_impact(
-      transaction_id,account_id,subsidiary_id,fiscal_period_id,
-      accounting_book_id,debit_amount,credit_amount,debit_fx,credit_fx,posting_date
-    ) values($1,$2,$3,$4,$5,1,0,1,0,current_date)
-  `,[postingTarget.transaction_id,created.account_id,postingTarget.subsidiary_id,
-      postingTarget.fiscal_period_id,impactTarget.accounting_book_id]),/no está activa y habilitada/i);
-  await expectDatabaseError('UPDATE directo en GL con cuenta desasignada',()=>client.query(`
-    update public.gl_impact
-       set account_id=$1
-     where gl_impact_id=$2
-  `,[created.account_id,impactTarget.gl_impact_id]),/no está activa y habilitada/i);
-
-  // Una reversión enlazada conserva el derecho a usar una cuenta que estaba
-  // vigente en el asiento original, aunque se desasigne posteriormente.
-  await client.query('set local role authenticated');
-  await useActor(fullEmail,fullSession);
-  await client.query(
-    'select public.save_chart_account_subsidiaries($1,$2::bigint[])',
-    [created.account_id,[Number(postingTarget.subsidiary_id),alternateSubsidiary]]
-  );
-  await client.query('reset role');
-  const originalTransaction=Number((await client.query(`
-    insert into public."transaction"(
-      tran_number,tran_date,transaction_type_id,subsidiary_id,currency_id,
-      exchange_rate,fiscal_period_id,total_amount,status_id
-    )
-    select $1,current_date,transaction_type_id,subsidiary_id,currency_id,
-           exchange_rate,fiscal_period_id,1,status_id
-      from public."transaction"
-     where transaction_id=$2
-    returning transaction_id
-  `,[`COA-ORIG-${suffix}`,postingTarget.transaction_id])).rows[0].transaction_id);
-  const originalJournal=Number((await client.query(`
-    insert into public.journal(
-      journal_number,journal_date,transaction_id,subsidiary_id,currency_id,
-      fiscal_period_id,exchange_rate,memo,journal_type,total_debit,total_credit,status
-    ) values($1,current_date,$2,$3,$4,$5,$6,'Prueba original con rollback',
-             'Estándar',1,1,'CONTABILIZADO')
-    returning journal_id
-  `,[`ASI-COA-ORIG-${suffix}`,originalTransaction,postingTarget.subsidiary_id,
-      postingTarget.currency_id,postingTarget.fiscal_period_id,postingTarget.exchange_rate])).rows[0].journal_id);
-  await client.query(`
-    insert into public.journal_line(
-      journal_id,account_id,debit,credit,debit_fx,credit_fx,note
-    ) values($1,$2,1,0,1,0,'Movimiento original de prueba')
-  `,[originalJournal,created.account_id]);
-  const originalImpactCount=Number((await client.query(`
-    select count(*) count from public.gl_impact
-     where transaction_id=$1 and account_id=$2
-  `,[originalTransaction,created.account_id])).rows[0].count);
-  assert.ok(originalImpactCount>0,'El asiento original no generó su impacto contable.');
-
-  const reversalTransaction=Number((await client.query(`
-    insert into public."transaction"(
-      tran_number,tran_date,transaction_type_id,subsidiary_id,currency_id,
-      exchange_rate,fiscal_period_id,total_amount,status_id
-    )
-    select $1,current_date,transaction_type_id,subsidiary_id,currency_id,
-           exchange_rate,fiscal_period_id,1,status_id
-      from public."transaction"
-     where transaction_id=$2
-    returning transaction_id
-  `,[`COA-REV-${suffix}`,originalTransaction])).rows[0].transaction_id);
-  const reversalJournal=Number((await client.query(`
-    insert into public.journal(
-      journal_number,journal_date,transaction_id,subsidiary_id,currency_id,
-      fiscal_period_id,exchange_rate,memo,journal_type,total_debit,total_credit,
-      status,reversed_from_journal_id
-    ) values($1,current_date,$2,$3,$4,$5,$6,'Reversión de prueba con rollback',
-             'Reversión',1,1,'CONTABILIZADO',$7)
-    returning journal_id
-  `,[`ASI-COA-REV-${suffix}`,reversalTransaction,postingTarget.subsidiary_id,
-      postingTarget.currency_id,postingTarget.fiscal_period_id,
-      postingTarget.exchange_rate,originalJournal])).rows[0].journal_id);
-
-  await client.query('set local role authenticated');
-  await useActor(fullEmail,fullSession);
-  await client.query(
-    'select public.save_chart_account_subsidiaries($1,$2::bigint[])',
-    [created.account_id,[alternateSubsidiary]]
-  );
-  await client.query('reset role');
-  await client.query(`
-    insert into public.journal_line(
-      journal_id,account_id,debit,credit,debit_fx,credit_fx,note
-    ) values($1,$2,0,1,0,1,'Reversión histórica permitida')
-  `,[reversalJournal,created.account_id]);
-  const reversalImpactCount=Number((await client.query(`
-    select count(*) count from public.gl_impact
-     where transaction_id=$1 and account_id=$2
-  `,[reversalTransaction,created.account_id])).rows[0].count);
-  assert.ok(reversalImpactCount>0,'La reversión enlazada no generó su impacto contable.');
-  await client.query(`
-    insert into public.gl_impact(
-      transaction_id,account_id,subsidiary_id,fiscal_period_id,
-      accounting_book_id,debit_amount,credit_amount,debit_fx,credit_fx,posting_date
-    ) values($1,$2,$3,$4,$5,0,1,0,1,current_date)
-  `,[reversalTransaction,created.account_id,postingTarget.subsidiary_id,
-      postingTarget.fiscal_period_id,impactTarget.accounting_book_id]);
-
-  const unrelatedAccount=Number((await client.query(`
-    select account_id from public.chart_accounts
-     where account_id<>$1
-     order by account_id desc limit 1
-  `,[created.account_id])).rows[0].account_id);
-  await client.query('set local role authenticated');
-  await useActor(fullEmail,fullSession);
-  await client.query(
-    'select public.save_chart_account_subsidiaries($1,$2::bigint[])',
-    [unrelatedAccount,[alternateSubsidiary]]
-  );
-  await client.query('reset role');
-  await expectDatabaseError('Línea de reversión con cuenta ajena al origen',()=>client.query(`
-    insert into public.journal_line(
-      journal_id,account_id,debit,credit,debit_fx,credit_fx,note
-    ) values($1,$2,0,1,0,1,'Cuenta ajena al asiento original')
-  `,[reversalJournal,unrelatedAccount]),/no está activa y habilitada/i);
-  await expectDatabaseError('Reversión con cuenta ajena al origen',()=>client.query(`
-    insert into public.gl_impact(
-      transaction_id,account_id,subsidiary_id,fiscal_period_id,
-      accounting_book_id,debit_amount,credit_amount,debit_fx,credit_fx,posting_date
-    ) values($1,$2,$3,$4,$5,0,1,0,1,current_date)
-  `,[reversalTransaction,unrelatedAccount,postingTarget.subsidiary_id,
-      postingTarget.fiscal_period_id,impactTarget.accounting_book_id]),/no está activa y habilitada/i);
-  await client.query('set local role authenticated');
-  await useActor(fullEmail,fullSession);
-
-  await useActor(scopedEmail,scopedSession);
-  const scopedIdentity=(await client.query('select public.app_user_id() user_id,public.app_session_id() session_id')).rows[0];
-  assert.equal(Number(scopedIdentity.user_id),scopedUser,'No se activó el usuario administrador limitado.');
-  assert.equal(scopedIdentity.session_id,scopedSession,'No se activó la sesión del administrador limitado.');
-  const scopedCatalog=(await client.query('select public.chart_accounts_catalog() result')).rows[0].result;
-  assert.equal(scopedCatalog.length,accountCount+1,'La lectura global de cuentas se restringió indebidamente.');
-  const scopedSource=scopedCatalog.find(account=>Number(account.account_id)===Number(source.account_id));
-  assert.deepEqual(scopedSource.subsidiary_ids.map(Number),selected,'El selector administrador y el RPC no comparten el mismo alcance global.');
-  const scopedSave=(await client.query(
-    'select public.save_chart_account_subsidiaries($1,$2::bigint[])',
-    [source.account_id,[subsidiaries[1]]]
-  )).rows[0].save_chart_account_subsidiaries;
-  assert.deepEqual(scopedSave.map(Number),[subsidiaries[1]],'El administrador no pudo gestionar una subsidiaria visible en el selector.');
-  const nameBeforeUnauthorized=(await client.query(
-    'select account_name from public.chart_accounts where account_id=$1',
-    [source.account_id]
-  )).rows[0].account_name;
-  const nonexistentSubsidiary=Math.max(...subsidiaries)+999999;
-  await expectDatabaseError('Guardado atómico con subsidiaria inexistente',()=>client.query(
-    'select public.save_chart_account_catalog($1,$2::jsonb,$3::bigint[])',
-    [source.account_id,JSON.stringify({...payload,account_name:'Cambio que debe revertirse'}),[nonexistentSubsidiary]]
-  ),/no existen/i);
-  const nameAfterUnauthorized=(await client.query(
-    'select account_name from public.chart_accounts where account_id=$1',
-    [source.account_id]
-  )).rows[0].account_name;
-  assert.equal(nameAfterUnauthorized,nameBeforeUnauthorized,'El rechazo por alcance dejó cambios parciales en la cuenta.');
-
-  await useActor(basicEmail,basicSession);
-  const basicCatalog=(await client.query('select public.chart_accounts_catalog() result')).rows[0].result;
-  assert.equal(basicCatalog.length,accountCount+1,'El usuario no administrador no pudo leer el catálogo global.');
-  assert.ok(basicCatalog.every(account=>account.subsidiary_ids.every(id=>Number(id)===subsidiaries[0])),'El catálogo expuso asignaciones fuera del vector del usuario no administrador.');
-  assert.ok(basicCatalog.some(account=>account.subsidiary_ids.map(Number).includes(subsidiaries[0])),'El catálogo ocultó las asignaciones autorizadas del usuario.');
-  await expectDatabaseError('Usuario sin rol administrador',()=>client.query(
-    'select public.save_chart_account_subsidiaries($1,$2::bigint[])',
-    [source.account_id,[subsidiaries[0]]]
-  ),/Solo un administrador/i);
-  const blockedUpdate=await client.query(`
-    update public.account_subsidiaries set is_active=is_active
-     where account_id=$1 and subsidiary_id=$2
-     returning id
-  `,[writePolicySource.account_id,subsidiaries[0]]);
-  assert.equal(blockedUpdate.rowCount,0,'RLS permitió escribir a un usuario no administrador.');
-  const blockedAccountUpdate=await client.query(`
-    update public.chart_accounts set account_name=account_name
-     where account_id=$1
-     returning account_id
-  `,[source.account_id]);
-  assert.equal(blockedAccountUpdate.rowCount,0,'RLS permitió modificar una cuenta a un usuario no administrador.');
-
-  await useActor(fullEmail,fullSession);
-  const blockedDirectAssignment=await client.query(`
-    update public.account_subsidiaries set is_active=is_active
-     where account_id=$1 and subsidiary_id=$2
-     returning id
-  `,[writePolicySource.account_id,subsidiaries[0]]);
-  assert.equal(blockedDirectAssignment.rowCount,0,'La matriz permitió una escritura directa fuera del RPC.');
-
-  const assignmentPolicies=(await client.query(`
-    select policyname,cmd from pg_policies
-     where schemaname='public' and tablename='account_subsidiaries'
-     order by policyname
-  `)).rows;
-  assert.deepEqual(assignmentPolicies,[{policyname:'account_subsidiaries_select',cmd:'SELECT'}],'La matriz solo debe permitir lectura directa; las escrituras pasan por RPC.');
-  const accountPolicies=(await client.query(`
-    select policyname,cmd from pg_policies
-     where schemaname='public' and tablename='chart_accounts'
-     order by policyname
-  `)).rows;
-  assert.deepEqual(accountPolicies.map(row=>row.cmd).sort(),['DELETE','INSERT','SELECT','UPDATE'],'El Plan de Cuentas debe tener una política por operación.');
-
-  console.log(JSON.stringify({
-    migration:true,
-    fullMatrix:true,
-    accounts:accountCount,
-    subsidiaries:subsidiaries.length,
-    assignments:allLinked,
-    associationRowsNotReferenced:true,
-    catalogMilliseconds:Number(catalogMilliseconds.toFixed(1)),
-    directJsonArray:true,
-    atomicCreateUpdate:true,
-    migrationRerunPreservesScope:true,
-    journalLineScopeTrigger:true,
-    glImpactScopeTrigger:true,
-    linkedHistoricalReversalAllowed:true,
-    unrelatedReversalAccountRejected:true,
-    unselectedAssignmentsDeleted:true,
-    legacyQueriesRespectScope:true,
-    emptyRejected:true,
-    nonexistentSubsidiaryRejected:true,
-    adminSelectorScopeConsistent:true,
-    nonAdminAssignmentScope:true,
-    nonAdminWriteRejected:true,
-    directAssignmentWritesBlocked:true,
-    assignmentRlsPolicies:assignmentPolicies.length,
-    accountRlsPolicies:accountPolicies.length,
-    rollback:true
-  }));
-} finally {
-  await client.query('rollback').catch(()=>{});
-  await client.end();
-}
+test('an explicit full rollback restores chosen master assignment audit and stored-history relation snapshots',async t=>{
+ await f.owner();const before=await f.state();let open=false;
+ t.after(async()=>{if(open)await f.db.exec('rollback;reset role');});
+ await f.db.exec('begin');open=true;await f.assume();await f.save(null,{account_name:'Synthetic full rollback',pending_fx_revaluation_override:false},[1,2]);await f.assign(3501,[2]);
+ assert.notDeepEqual(await f.state(),before);await f.db.exec('rollback');open=false;assert.deepEqual(await f.state(),before);
+});
