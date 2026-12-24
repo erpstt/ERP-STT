@@ -390,6 +390,9 @@ jobs:
             scripts/test-payment-notifications-db.mjs \
             scripts/test-expense-approval-email-db.mjs \
             scripts/expense-approval-email-entrypoint-safety.test.mjs \
+            scripts/test-pending-invoice-reclassification-db.mjs \
+            scripts/pending-invoice-reclassification-entrypoint-safety.test.mjs \
+            scripts/pending-annual-currency-postcondition.test.mjs \
             scripts/test-opening-fixed-assets-db.mjs \
             scripts/opening-fixed-assets-db-entrypoint-safety.test.mjs \
             scripts/budget-schema-entrypoint-safety.test.mjs \
