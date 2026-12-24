@@ -390,6 +390,7 @@ jobs:
             scripts/test-payment-notifications-db.mjs \
             scripts/test-expense-approval-email-db.mjs \
             scripts/expense-approval-email-entrypoint-safety.test.mjs \
+            scripts/budget-schema-entrypoint-safety.test.mjs \
             scripts/test-journal-service-month-auto-db.mjs \
             scripts/journal-service-month-auto-entrypoint-safety.test.mjs \
             scripts/test-chart-account-subsidiaries-db.mjs \
