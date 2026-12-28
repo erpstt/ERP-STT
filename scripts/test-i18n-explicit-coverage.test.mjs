@@ -71,7 +71,7 @@ test('catalog titles, field labels and descriptions have translations in every l
   const spanish = new Map([...dictionaries.es].map(([key, value]) => [value.trim().toLowerCase(), key]));
   const source = await readFile(join(publicRoot, 'app.js'), 'utf8');
   let count = 0;
-  for (const match of source.matchAll(/(?:title|label|description|singular):\s*'([^']+)'/gu)) {
+  for (const match of source.matchAll(/(?:title|label|description|singular|help|caption|eyebrow):\s*'([^']+)'/gu)) {
     const text = match[1].replace(/\\u([\da-f]{4})/giu, (_, code) => String.fromCharCode(parseInt(code, 16)));
     const key = spanish.get(text.trim().toLowerCase());
     assert.ok(key, `Missing catalog text: ${text}`);

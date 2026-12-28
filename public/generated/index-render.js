@@ -234,19 +234,23 @@ const _hoisted_120 = { class: "eyebrow" }
 const _hoisted_121 = { class: "dashboard-copy" }
 const _hoisted_122 = {
   key: 0,
-  class: "dashboard-copy"
+  class: "dashboard-copy",
+  "data-i18n": "sharedNotices.text2"
 }
 const _hoisted_123 = {
   key: 1,
-  class: "dashboard-copy"
+  class: "dashboard-copy",
+  "data-i18n": "sharedNotices.text3"
 }
 const _hoisted_124 = {
   key: 2,
-  class: "dashboard-copy"
+  class: "dashboard-copy",
+  "data-i18n": "sharedNotices.text4"
 }
 const _hoisted_125 = {
   key: 3,
-  class: "dashboard-copy"
+  class: "dashboard-copy",
+  "data-i18n": "sharedNotices.text5"
 }
 const _hoisted_126 = { class: "records-head-actions gentia-header-actions" }
 const _hoisted_127 = ["aria-label"]
@@ -3181,7 +3185,7 @@ export function render(_ctx, _cache) {
                                         _createElementVNode("span", _hoisted_298, _toDisplayString(tab.step), 1 /* TEXT */),
                                         _createElementVNode("span", null, [
                                           _createElementVNode("strong", null, _toDisplayString(tab.label), 1 /* TEXT */),
-                                          _createElementVNode("small", null, _toDisplayString(tab.caption), 1 /* TEXT */)
+                                          _createElementVNode("small", null, _toDisplayString(_ctx.uiText(tab.caption)), 1 /* TEXT */)
                                         ])
                                       ], 10 /* CLASS, PROPS */, _hoisted_297))
                                     }), 128 /* KEYED_FRAGMENT */))
@@ -3195,9 +3199,9 @@ export function render(_ctx, _cache) {
                                     role: "tabpanel",
                                     "aria-labelledby": `subsidiary-tab-${_ctx.subsidiaryFormTab}`
                                   }, [
-                                    _createElementVNode("span", null, _toDisplayString(_ctx.subsidiaryActiveTab().eyebrow), 1 /* TEXT */),
-                                    _createElementVNode("h3", null, _toDisplayString(_ctx.subsidiaryActiveTab().title), 1 /* TEXT */),
-                                    _createElementVNode("p", null, _toDisplayString(_ctx.subsidiaryActiveTab().description), 1 /* TEXT */)
+                                    _createElementVNode("span", null, _toDisplayString(_ctx.uiText(_ctx.subsidiaryActiveTab().eyebrow)), 1 /* TEXT */),
+                                    _createElementVNode("h3", null, _toDisplayString(_ctx.uiText(_ctx.subsidiaryActiveTab().title)), 1 /* TEXT */),
+                                    _createElementVNode("p", null, _toDisplayString(_ctx.uiText(_ctx.subsidiaryActiveTab().description)), 1 /* TEXT */)
                                   ], 8 /* PROPS */, _hoisted_299))
                                 : _createCommentVNode("v-if", true),
                               (_ctx.isEntitySectioned())
@@ -3219,7 +3223,7 @@ export function render(_ctx, _cache) {
                                         _createElementVNode("span", _hoisted_302, _toDisplayString(tab.step), 1 /* TEXT */),
                                         _createElementVNode("span", null, [
                                           _createElementVNode("strong", null, _toDisplayString(tab.label), 1 /* TEXT */),
-                                          _createElementVNode("small", null, _toDisplayString(tab.caption), 1 /* TEXT */)
+                                          _createElementVNode("small", null, _toDisplayString(_ctx.uiText(tab.caption)), 1 /* TEXT */)
                                         ])
                                       ], 42 /* CLASS, PROPS, NEED_HYDRATION */, _hoisted_301))
                                     }), 128 /* KEYED_FRAGMENT */))
@@ -3233,9 +3237,9 @@ export function render(_ctx, _cache) {
                                     role: "tabpanel",
                                     "aria-labelledby": `entity-tab-${_ctx.entityFormTab}`
                                   }, [
-                                    _createElementVNode("span", null, _toDisplayString(_ctx.entityActiveTab().eyebrow), 1 /* TEXT */),
-                                    _createElementVNode("h3", null, _toDisplayString(_ctx.entityActiveTab().title), 1 /* TEXT */),
-                                    _createElementVNode("p", null, _toDisplayString(_ctx.entityActiveTab().description), 1 /* TEXT */)
+                                    _createElementVNode("span", null, _toDisplayString(_ctx.uiText(_ctx.entityActiveTab().eyebrow)), 1 /* TEXT */),
+                                    _createElementVNode("h3", null, _toDisplayString(_ctx.uiText(_ctx.entityActiveTab().title)), 1 /* TEXT */),
+                                    _createElementVNode("p", null, _toDisplayString(_ctx.uiText(_ctx.entityActiveTab().description)), 1 /* TEXT */)
                                   ], 8 /* PROPS */, _hoisted_303))
                                 : _createCommentVNode("v-if", true),
                               (_ctx.activeCatalog.slug==='bank-statements')
@@ -3336,7 +3340,7 @@ export function render(_ctx, _cache) {
                                             _createElementVNode("p", {
                                               id: 'fiscalPeriodHelp-'+field.key,
                                               class: "fiscal-period-field-help"
-                                            }, _toDisplayString(field.help), 9 /* TEXT, PROPS */, _hoisted_319)
+                                            }, _toDisplayString(_ctx.uiText(field.help)), 9 /* TEXT, PROPS */, _hoisted_319)
                                           ], 10 /* CLASS, PROPS */, _hoisted_313))
                                         : (_ctx.activeCatalog.slug==='chart-accounts' && field.key==='pending_fx_revaluation')
                                           ? _withDirectives((_openBlock(), _createElementBlock("div", _hoisted_320, [
@@ -3382,7 +3386,7 @@ export function render(_ctx, _cache) {
                                                     id: "subsidiaryLogoTitle",
                                                     "data-i18n": "catalogFields.text274"
                                                   }, "Logo de la empresa"),
-                                                  _createElementVNode("p", null, "Personalice la identidad visual de esta subsidiaria.")
+                                                  _createElementVNode("p", { "data-i18n": "sharedNotices.text12" }, "Personalice la identidad visual de esta subsidiaria.")
                                                 ], -1 /* CACHED */)),
                                                 _createElementVNode("div", _hoisted_328, [
                                                   _createElementVNode("div", _hoisted_329, [
@@ -3401,23 +3405,7 @@ export function render(_ctx, _cache) {
                                                     onDragover: _cache[85] || (_cache[85] = _withModifiers(() => {}, ["prevent"])),
                                                     onDrop: _cache[86] || (_cache[86] = _withModifiers($event => (_ctx.loadSubsidiaryLogo($event.dataTransfer.files)), ["prevent"]))
                                                   }, [
-                                                    _cache[261] || (_cache[261] = _createElementVNode("div", { class: "subsidiary-logo-copy" }, [
-                                                      _createElementVNode("svg", {
-                                                        viewBox: "0 0 24 24",
-                                                        fill: "none",
-                                                        stroke: "currentColor",
-                                                        "stroke-width": "1.7",
-                                                        "stroke-linecap": "round",
-                                                        "stroke-linejoin": "round",
-                                                        "aria-hidden": "true"
-                                                      }, [
-                                                        _createElementVNode("path", { d: "M12 16V3m-5 5 5-5 5 5M4 14v7h16v-7" })
-                                                      ]),
-                                                      _createElementVNode("div", null, [
-                                                        _createElementVNode("strong", null, "Arrastre el logo de la empresa aquí"),
-                                                        _createElementVNode("small", null, "o selecciónelo desde su equipo")
-                                                      ])
-                                                    ], -1 /* CACHED */)),
+                                                    _cache[261] || (_cache[261] = _createStaticVNode("<div class=\"subsidiary-logo-copy\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 16V3m-5 5 5-5 5 5M4 14v7h16v-7\"></path></svg><div><strong data-i18n=\"sharedNotices.text9\">Arrastre el logo de la empresa aquí</strong><small data-i18n=\"sharedNotices.text10\">o selecciónelo desde su equipo</small></div></div>", 1)),
                                                     _createElementVNode("input", {
                                                       id: "subsidiaryLogoFile",
                                                       class: "subsidiary-logo-native",
@@ -3440,7 +3428,8 @@ export function render(_ctx, _cache) {
                                                             type: "button",
                                                             class: "subsidiary-logo-remove",
                                                             disabled: _ctx.dialogSaving || _ctx.subsidiaryLogoBusy,
-                                                            onClick: _cache[84] || (_cache[84] = (...args) => (_ctx.removeSubsidiaryLogo && _ctx.removeSubsidiaryLogo(...args)))
+                                                            onClick: _cache[84] || (_cache[84] = (...args) => (_ctx.removeSubsidiaryLogo && _ctx.removeSubsidiaryLogo(...args))),
+                                                            "data-i18n": "sharedNotices.text8"
                                                           }, "Quitar logo", 8 /* PROPS */, _hoisted_335))
                                                         : _createCommentVNode("v-if", true)
                                                     ]),
@@ -3723,7 +3712,7 @@ export function render(_ctx, _cache) {
                                                     ? (_openBlock(), _createElementBlock("small", _hoisted_372, "Las cuentas nuevas se habilitan inicialmente para todas las subsidiarias. Puede ajustar esta selección al editar la cuenta."))
                                                     : _createCommentVNode("v-if", true),
                                                   (field.help)
-                                                    ? (_openBlock(), _createElementBlock("small", _hoisted_373, _toDisplayString(field.help), 1 /* TEXT */))
+                                                    ? (_openBlock(), _createElementBlock("small", _hoisted_373, _toDisplayString(_ctx.uiText(field.help)), 1 /* TEXT */))
                                                     : _createCommentVNode("v-if", true),
                                                   (_ctx.activeCatalog.slug==='users' && field.key==='notify_user' && _ctx.recordDialog.values.is_active && !_ctx.recordDialog.values.notify_user)
                                                     ? (_openBlock(), _createElementBlock("small", _hoisted_374, _toDisplayString(_ctx.recordDialog.id ? 'No se enviará ningún correo. El usuario también puede recuperar su acceso con «¿Olvidaste tu contraseña?».' : 'Sin correo automático: el usuario deberá utilizar «¿Olvidaste tu contraseña?» o recibir una invitación posteriormente.'), 1 /* TEXT */))
@@ -3757,8 +3746,8 @@ export function render(_ctx, _cache) {
                                           _createElementVNode("div", null, [
                                             _createElementVNode("h4", {
                                               id: `entity-bank-title-${slot.id}`
-                                            }, _toDisplayString(slot.label), 9 /* TEXT, PROPS */, _hoisted_379),
-                                            _createElementVNode("p", null, _toDisplayString(slot.caption), 1 /* TEXT */)
+                                            }, _toDisplayString(_ctx.uiText(slot.label)), 9 /* TEXT, PROPS */, _hoisted_379),
+                                            _createElementVNode("p", null, _toDisplayString(_ctx.uiText(slot.caption)), 1 /* TEXT */)
                                           ]),
                                           (slot.optional)
                                             ? (_openBlock(), _createElementBlock("span", _hoisted_380, "Opcional"))
@@ -3831,7 +3820,7 @@ export function render(_ctx, _cache) {
                                 ? (_openBlock(), _createElementBlock("section", _hoisted_388, [
                                     _cache[283] || (_cache[283] = _createElementVNode("div", { class: "autorent-heading" }, [
                                       _createElementVNode("div", null, [
-                                        _createElementVNode("span", null, "CONFIGURACIÓN TRIBUTARIA · COLOMBIA"),
+                                        _createElementVNode("span", { "data-i18n": "catalogHelp.text20" }, "CONFIGURACIÓN TRIBUTARIA · COLOMBIA"),
                                         _createElementVNode("h3", { id: "autorent-title" }, "Autorretención a título de renta"),
                                         _createElementVNode("p", null, "Registre las cuentas de balance y la tarifa que se aplicará internamente. Esta configuración no modifica el saldo por cobrar al cliente.")
                                       ]),

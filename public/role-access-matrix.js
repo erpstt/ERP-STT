@@ -1,4 +1,4 @@
-import {render} from '/generated/role-access-matrix-render.js?v=20261228-complete-ui-translations-6';
+import {render} from '/generated/role-access-matrix-render.js?v=20261228-complete-ui-translations-7';
 import {createApp} from "/assets/vue.js?v=20261102-a03-csp";
 
 const actionField={view:'canView',create:'canCreate',edit:'canEdit',delete:'canDelete'};
