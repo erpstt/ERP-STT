@@ -2029,7 +2029,8 @@ export function render(_ctx, _cache) {
                                     _withDirectives(_createElementVNode("input", {
                                       "onUpdate:modelValue": _cache[37] || (_cache[37] = $event => ((_ctx.search) = $event)),
                                       placeholder: _ctx.bankStatementCatalog?'Buscar fecha, cuenta o banco':_ctx.activeCatalog?.slug==='exchange-rates'?'Buscar moneda destino o fecha efectiva':'Buscar en el catálogo',
-                                      "aria-label": "Buscar registros"
+                                      "aria-label": "Buscar registros",
+                                      "data-i18n-aria-label": "actions.searchCatalog"
                                     }, null, 8 /* PROPS */, _hoisted_146), [
                                       [_vModelText, _ctx.search]
                                     ])
@@ -2696,7 +2697,7 @@ export function render(_ctx, _cache) {
                                   : _createCommentVNode("v-if", true),
                             (!_ctx.activeCatalog.auditRawRestricted)
                               ? (_openBlock(), _createElementBlock("footer", _hoisted_231, [
-                                  _createElementVNode("span", null, "Catálogo de " + _toDisplayString(_ctx.uiText(_ctx.currentModule)), 1 /* TEXT */),
+                                  _createElementVNode("span", null, _toDisplayString(_ctx.t('shell.catalogHeading',{module:_ctx.uiText(_ctx.currentModule)},'Catálogo de '+_ctx.currentModule)), 1 /* TEXT */),
                                   _cache[239] || (_cache[239] = _createElementVNode("span", { "data-i18n": "common.updatedRealtime" }, "Actualizado en tiempo real", -1 /* CACHED */))
                                 ]))
                               : _createCommentVNode("v-if", true)

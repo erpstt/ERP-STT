@@ -448,7 +448,7 @@
             <div v-if="!activeCatalog.auditRawRestricted" class="table-tools">
 <div class="search-box">
 <span>⌕</span>
-<input v-model="search" :placeholder="bankStatementCatalog?'Buscar fecha, cuenta o banco':activeCatalog?.slug==='exchange-rates'?'Buscar moneda destino o fecha efectiva':'Buscar en el catálogo'" aria-label="Buscar registros">
+<input v-model="search" :placeholder="bankStatementCatalog?'Buscar fecha, cuenta o banco':activeCatalog?.slug==='exchange-rates'?'Buscar moneda destino o fecha efectiva':'Buscar en el catálogo'" aria-label="Buscar registros" data-i18n-aria-label="actions.searchCatalog">
 </div>
 <span class="record-count">{{ t(filteredRows.length === 1 ? 'common.record' : 'common.records',{count:filteredRows.length},filteredRows.length+' '+(filteredRows.length===1?'registro':'registros')) }}</span>
 </div>
@@ -574,7 +574,7 @@
 </table>
 </div>
             <footer v-if="!activeCatalog.auditRawRestricted" class="table-footer">
-<span>Catálogo de {{ uiText(currentModule) }}</span>
+<span>{{ t('shell.catalogHeading',{module:uiText(currentModule)},'Catálogo de '+currentModule) }}</span>
 <span data-i18n="common.updatedRealtime">Actualizado en tiempo real</span>
 </footer>
           </div>
@@ -977,7 +977,7 @@
 </div>
 <script defer src="/gentia-brand.js?v=20260929"></script>
 <script type="module" src="/i18n.js?v=20261228-complete-ui-translations-7"></script>
-<script type="module" src="/app.js?v=20261228-complete-ui-translations-7">
+<script type="module" src="/app.js?v=20261228-complete-ui-translations-8">
 </script>
 <script src="/approval-notifications.js?v=20261228-complete-ui-translations-7"></script></body>
 </html>
