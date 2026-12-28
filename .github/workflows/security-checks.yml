@@ -221,6 +221,7 @@ jobs:
             scripts/journal-support-payload-api.test.mjs \
             scripts/support-entry-validation-ui.test.mjs \
             scripts/customer-payment-application-precision-ui.test.mjs \
+            scripts/customer-payment-pending-balances-ui.test.mjs \
             scripts/retired-branding-operator.test.mjs \
             scripts/retired-pdf-template-operator.test.mjs \
             scripts/validate-migration-rollback-preview.test.mjs \
