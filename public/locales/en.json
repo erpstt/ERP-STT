@@ -451,7 +451,22 @@
     "authorship": "Authorship: {name}",
     "editCompanies": "Edit authorized companies",
     "assignCompanies": "Assign companies to a user",
-    "catalogHeading": "{module} · CATALOGS"
+    "catalogHeading": "{module} · CATALOGS",
+    "recordCreate": "Create record",
+    "saving": "Saving…",
+    "saveAssignment": "Save assignment",
+    "saveStatement": "Save statement",
+    "createStatement": "Create statement",
+    "recordControl": "RECORD CONTROL",
+    "confirmAction": "CONFIRM ACTION",
+    "companyAccess": "SECURITY · COMPANY ACCESS",
+    "organizationConfiguration": "ORGANIZATION SETTINGS",
+    "statementControl": "BANKING · STATEMENT CONTROL",
+    "entityCatalogs": "ENTITIES · CATALOGS",
+    "coreCatalog": "CORE CATALOG",
+    "pagination": "Record pagination",
+    "catalogRange": "{from}–{to} of {total} records",
+    "emptyRecords": "No records found."
   },
   "salesReview": {
     "text1": "Price lists",

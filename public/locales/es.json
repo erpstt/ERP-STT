@@ -451,7 +451,22 @@
     "authorship": "Autoría: {name}",
     "editCompanies": "Editar empresas autorizadas",
     "assignCompanies": "Asignar empresas a un usuario",
-    "catalogHeading": "{module} · CATÁLOGOS"
+    "catalogHeading": "{module} · CATÁLOGOS",
+    "recordCreate": "Crear registro",
+    "saving": "Guardando…",
+    "saveAssignment": "Guardar asignación",
+    "saveStatement": "Guardar extracto",
+    "createStatement": "Crear extracto",
+    "recordControl": "CONTROL DEL REGISTRO",
+    "confirmAction": "CONFIRMAR ACCIÓN",
+    "companyAccess": "SEGURIDAD · ACCESO POR EMPRESA",
+    "organizationConfiguration": "CONFIGURACIÓN ORGANIZACIONAL",
+    "statementControl": "BANCOS · CONTROL DE EXTRACTOS",
+    "entityCatalogs": "ENTIDADES · CATÁLOGOS",
+    "coreCatalog": "CATÁLOGO DE CORE",
+    "pagination": "Paginación de registros",
+    "catalogRange": "{from}–{to} de {total} registros",
+    "emptyRecords": "No se encontraron registros."
   },
   "salesReview": {
     "text1": "Listas de precios",

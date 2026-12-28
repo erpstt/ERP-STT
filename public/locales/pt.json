@@ -451,7 +451,22 @@
     "authorship": "Autoria: {name}",
     "editCompanies": "Editar empresas autorizadas",
     "assignCompanies": "Atribuir empresas a um usuário",
-    "catalogHeading": "{module} · CADASTROS"
+    "catalogHeading": "{module} · CADASTROS",
+    "recordCreate": "Criar registro",
+    "saving": "Salvando…",
+    "saveAssignment": "Salvar atribuição",
+    "saveStatement": "Salvar extrato",
+    "createStatement": "Criar extrato",
+    "recordControl": "CONTROLE DO REGISTRO",
+    "confirmAction": "CONFIRMAR AÇÃO",
+    "companyAccess": "SEGURANÇA · ACESSO POR EMPRESA",
+    "organizationConfiguration": "CONFIGURAÇÃO ORGANIZACIONAL",
+    "statementControl": "BANCOS · CONTROLE DE EXTRATOS",
+    "entityCatalogs": "ENTIDADES · CADASTROS",
+    "coreCatalog": "CADASTRO DO CORE",
+    "pagination": "Paginação de registros",
+    "catalogRange": "{from}–{to} de {total} registros",
+    "emptyRecords": "Nenhum registro encontrado."
   },
   "salesReview": {
     "text1": "Listas de preços",

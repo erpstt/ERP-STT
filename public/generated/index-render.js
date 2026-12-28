@@ -351,7 +351,8 @@ const _hoisted_172 = {
   key: 4,
   id: "catalogPagination",
   class: "list-pagination",
-  "aria-label": "Paginación de registros"
+  "aria-label": "Paginación de registros",
+  "data-i18n-aria-label": "shell.pagination"
 }
 const _hoisted_173 = {
   id: "catalogPageRange",
@@ -2029,7 +2030,7 @@ export function render(_ctx, _cache) {
                                       [_vModelText, _ctx.search]
                                     ])
                                   ]),
-                                  _createElementVNode("span", _hoisted_147, _toDisplayString(_ctx.filteredRows.length) + " " + _toDisplayString(_ctx.filteredRows.length === 1 ? 'registro' : 'registros'), 1 /* TEXT */)
+                                  _createElementVNode("span", _hoisted_147, _toDisplayString(_ctx.t(_ctx.filteredRows.length === 1 ? 'common.record' : 'common.records',{count:_ctx.filteredRows.length},_ctx.filteredRows.length+' '+(_ctx.filteredRows.length===1?'registro':'registros'))), 1 /* TEXT */)
                                 ]))
                               : _createCommentVNode("v-if", true),
                             (_ctx.activeCatalog?.slug==='journals')
@@ -2221,7 +2222,7 @@ export function render(_ctx, _cache) {
                               : _createCommentVNode("v-if", true),
                             (!_ctx.activeCatalog.auditRawRestricted && (_ctx.rows.length>10 || _ctx.catalogPageSize!==10))
                               ? (_openBlock(), _createElementBlock("nav", _hoisted_172, [
-                                  _createElementVNode("p", _hoisted_173, _toDisplayString(_ctx.catalogPagination.from) + "–" + _toDisplayString(_ctx.catalogPagination.to) + " de " + _toDisplayString(_ctx.catalogPagination.total) + " registros", 1 /* TEXT */),
+                                  _createElementVNode("p", _hoisted_173, _toDisplayString(_ctx.t('shell.catalogRange',{from:_ctx.catalogPagination.from,to:_ctx.catalogPagination.to,total:_ctx.catalogPagination.total},_ctx.catalogPagination.from+'–'+_ctx.catalogPagination.to+' de '+_ctx.catalogPagination.total+' registros')), 1 /* TEXT */),
                                   _createElementVNode("label", _hoisted_174, [
                                     _cache[216] || (_cache[216] = _createTextVNode("Registros por página", -1 /* CACHED */)),
                                     _withDirectives(_createElementVNode("select", {
@@ -2260,7 +2261,7 @@ export function render(_ctx, _cache) {
                                       disabled: _ctx.tableLoading || !!_ctx.tableError || _ctx.catalogPagination.page<=1,
                                       onClick: _cache[53] || (_cache[53] = $event => (_ctx.setCatalogPage(_ctx.catalogPagination.page-1)))
                                     }, "‹", 8 /* PROPS */, _hoisted_178),
-                                    _createElementVNode("span", _hoisted_179, "Página " + _toDisplayString(_ctx.catalogPagination.page) + " de " + _toDisplayString(_ctx.catalogPagination.pageCount), 1 /* TEXT */),
+                                    _createElementVNode("span", _hoisted_179, _toDisplayString(_ctx.t('sharedReview.text17',{page:_ctx.catalogPagination.page,pages:_ctx.catalogPagination.pageCount},'Página '+_ctx.catalogPagination.page+' de '+_ctx.catalogPagination.pageCount)), 1 /* TEXT */),
                                     _createElementVNode("button", {
                                       type: "button",
                                       "data-pagination-action": "next",
@@ -2680,7 +2681,8 @@ export function render(_ctx, _cache) {
                                             ? (_openBlock(), _createElementBlock("tr", _hoisted_229, [
                                                 _createElementVNode("td", {
                                                   colspan: _ctx.tableFields.length + 2,
-                                                  class: "empty-row"
+                                                  class: "empty-row",
+                                                  "data-i18n": "shell.emptyRecords"
                                                 }, "No se encontraron registros.", 8 /* PROPS */, _hoisted_230)
                                               ]))
                                             : _createCommentVNode("v-if", true)
@@ -3062,7 +3064,7 @@ export function render(_ctx, _cache) {
                           _createElementVNode("span", _hoisted_279, _toDisplayString(_ctx.recordDialog.mode === 'audit' ? '◉' : _ctx.recordDialog.mode === 'delete' ? '!' : (_ctx.recordDialog.id ? '✎' : '+')), 1 /* TEXT */),
                           _createElementVNode("div", null, [
                             (!_ctx.productEditor && !_ctx.customerEditor && !_ctx.taxCodeEditor)
-                              ? (_openBlock(), _createElementBlock("p", _hoisted_280, _toDisplayString(_ctx.recordDialog.mode === 'audit' ? 'CONTROL DEL REGISTRO' : _ctx.recordDialog.mode === 'delete' ? 'CONFIRMAR ACCIÓN' : (_ctx.activeCatalog.slug==='user-subsidiaries' ? 'SEGURIDAD · ACCESO POR EMPRESA' : (_ctx.activeCatalog.slug==='subsidiaries' ? 'CONFIGURACIÓN ORGANIZACIONAL' : (_ctx.activeCatalog.slug==='bank-statements' ? 'BANCOS · CONTROL DE EXTRACTOS' : (_ctx.activeCatalog.apiRoot==='entities' ? 'ENTIDADES · CATÁLOGOS' : 'CATÁLOGO DE CORE'))))), 1 /* TEXT */))
+                              ? (_openBlock(), _createElementBlock("p", _hoisted_280, _toDisplayString(_ctx.uiText(_ctx.recordDialog.mode === 'audit' ? 'CONTROL DEL REGISTRO' : _ctx.recordDialog.mode === 'delete' ? 'CONFIRMAR ACCIÓN' : (_ctx.activeCatalog.slug==='user-subsidiaries' ? 'SEGURIDAD · ACCESO POR EMPRESA' : (_ctx.activeCatalog.slug==='subsidiaries' ? 'CONFIGURACIÓN ORGANIZACIONAL' : (_ctx.activeCatalog.slug==='bank-statements' ? 'BANCOS · CONTROL DE EXTRACTOS' : (_ctx.activeCatalog.apiRoot==='entities' ? 'ENTIDADES · CATÁLOGOS' : 'CATÁLOGO DE CORE')))))), 1 /* TEXT */))
                               : _createCommentVNode("v-if", true),
                             _createElementVNode("h2", _hoisted_281, _toDisplayString(_ctx.recordDialog.mode === 'audit' ? _ctx.t('shell.authorship',{name:_ctx.recordDialog.label}) : _ctx.recordDialog.mode === 'delete' ? _ctx.t('shell.deleteRecord',{item:_ctx.uiText(_ctx.activeCatalog.singular)}) : _ctx.recordDialog.mode === 'view' ? _ctx.t('shell.viewRecord',{item:_ctx.uiText(_ctx.activeCatalog.singular)}) : _ctx.activeCatalog.slug === 'user-subsidiaries' ? _ctx.t(_ctx.recordDialog.id ? 'shell.editCompanies' : 'shell.assignCompanies') : _ctx.t(_ctx.recordDialog.id ? 'shell.editRecord' : 'shell.createRecord',{item:_ctx.uiText(_ctx.activeCatalog.singular)})), 1 /* TEXT */),
                             (_ctx.productEditor)
@@ -4121,7 +4123,7 @@ export function render(_ctx, _cache) {
                               _createElementVNode("button", {
                                 class: "button-primary",
                                 disabled: _ctx.dialogSaving || (_ctx.activeCatalog.slug==='subsidiaries' && _ctx.subsidiaryLogoBusy)
-                              }, _toDisplayString(_ctx.dialogSaving ? 'Guardando…' : (_ctx.activeCatalog.slug==='user-subsidiaries' ? 'Guardar asignación' : (_ctx.activeCatalog.slug==='bank-statements' ? (_ctx.recordDialog.id ? 'Guardar extracto' : 'Crear extracto') : (_ctx.recordDialog.id ? 'Guardar cambios' : 'Crear registro')))), 9 /* TEXT, PROPS */, _hoisted_424)
+                              }, _toDisplayString(_ctx.uiText(_ctx.dialogSaving ? 'Guardando…' : (_ctx.activeCatalog.slug==='user-subsidiaries' ? 'Guardar asignación' : (_ctx.activeCatalog.slug==='bank-statements' ? (_ctx.recordDialog.id ? 'Guardar extracto' : 'Crear extracto') : (_ctx.recordDialog.id ? 'Guardar cambios' : 'Crear registro'))))), 9 /* TEXT, PROPS */, _hoisted_424)
                             ])
                           ], 40 /* PROPS, NEED_HYDRATION */, _hoisted_294)), [
                             [_vShow, !_ctx.customerEditor || _ctx.customerEditorTab==='details']
