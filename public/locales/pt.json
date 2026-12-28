@@ -22,7 +22,8 @@
     "unassigned": "Não atribuído",
     "notAvailable": "Não disponível",
     "required": "Obrigatório",
-    "optional": "Opcional"
+    "optional": "Opcional",
+    "retry": "Tentar novamente"
   },
   "actions": {
     "create": "Criar",
@@ -421,5 +422,27 @@
     "invalidAmount": "Insira um valor válido.",
     "networkError": "Não foi possível conectar ao servidor.",
     "unexpectedError": "Ocorreu um erro inesperado."
+  },
+  "shell": {
+    "support": "Suporte",
+    "reports": "Relatórios",
+    "module": "MÓDULO",
+    "start": "Selecione uma opção do módulo para começar a trabalhar.",
+    "openApprovals": "Abrir minhas aprovações",
+    "openTaxes": "Abrir alertas do calendário fiscal",
+    "taxAlerts": "Alertas do calendário fiscal",
+    "loadingRecords": "Carregando registros…",
+    "hideMenu": "Ocultar menu de módulos",
+    "menu": "Menu de módulos",
+    "hide": "Ocultar menu",
+    "showPassword": "Mostrar senha",
+    "hidePassword": "Ocultar senha",
+    "showMenu": "Mostrar menu de módulos",
+    "show": "Mostrar menu",
+    "breadcrumb": "Caminho de navegação",
+    "goModule": "Ir para o módulo {module}",
+    "closeMenu": "Fechar menu de módulos",
+    "erpModules": "Módulos do ERP",
+    "user": "Usuário: {name}"
   }
 }

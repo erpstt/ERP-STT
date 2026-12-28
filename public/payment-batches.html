@@ -17,13 +17,13 @@
       <p>Genere archivos bancarios y liquide lotes con trazabilidad desde la solicitud aprobada hasta el pago.</p>
     </div>
     <div class="heading-actions gentia-header-actions">
-      <button id="refreshView" type="button" class="button secondary">Actualizar</button>
+      <button id="refreshView" type="button" class="button secondary" data-i18n="business.budget.refresh">Actualizar</button>
     </div>
   </header>
 
   <div class="company-strip">
-    <span>SUBSIDIARIA ACTIVA</span>
-    <strong id="company">Cargando…</strong>
+    <span data-i18n="admin.documents.activeSubsidiary">SUBSIDIARIA ACTIVA</span>
+    <strong id="company" data-i18n="common.loading">Cargando…</strong>
     <span class="module-code">PAG_MAS</span>
   </div>
 
@@ -35,7 +35,7 @@
     </button>
     <button id="historyViewTab" type="button" data-view="history" aria-selected="false">
       <span class="tab-step">2</span>
-      <span><b>Historial de lotes</b><small>Descargue, envíe y aplique la respuesta del banco.</small></span>
+      <span><b data-i18n="treasury.batchHistory">Historial de lotes</b><small>Descargue, envíe y aplique la respuesta del banco.</small></span>
       <strong id="historyTabCount">0</strong>
     </button>
   </nav>
@@ -91,13 +91,13 @@
           <thead>
             <tr>
               <th class="check-column"><input id="selectAllCandidates" type="checkbox" aria-label="Seleccionar todas las solicitudes válidas"></th>
-              <th>Solicitud</th>
-              <th>Proveedor</th>
+              <th data-i18n="business.budget.request">Solicitud</th>
+              <th data-i18n="ui.supplier">Proveedor</th>
               <th>Facturas</th>
-              <th>Programación</th>
+              <th data-i18n="admin.treasury.scheduling">Programación</th>
               <th>Cuenta destino</th>
-              <th>Validación</th>
-              <th class="num">Monto</th>
+              <th data-i18n="operations.openingBalances.validation">Validación</th>
+              <th class="num" data-i18n="ui.amount">Monto</th>
             </tr>
           </thead>
           <tbody id="candidateRows" data-list-pagination data-pagination-label="Solicitudes para lote de pago" data-pagination-selection="all">
@@ -161,7 +161,7 @@
 
     <section class="card history-card">
       <div class="section-heading history-heading">
-        <div><span class="eyebrow">CONTROL Y LIQUIDACIÓN</span><h2>Historial de lotes</h2><p id="historyDescription">Lotes generados para la subsidiaria activa.</p></div>
+        <div><span class="eyebrow">CONTROL Y LIQUIDACIÓN</span><h2 data-i18n="treasury.batchHistory">Historial de lotes</h2><p id="historyDescription">Lotes generados para la subsidiaria activa.</p></div>
         <span id="historyCount" class="record-count">0 lotes</span>
       </div>
       <div class="history-summary" id="historySummary" hidden>
@@ -172,7 +172,7 @@
       </div>
       <div class="table-scroll history-table-wrap">
         <table class="history-table">
-          <thead><tr><th>Lote</th><th>Ejecución</th><th>Banco / Cuenta</th><th>Moneda</th><th class="num">Solicitudes</th><th class="num">Total</th><th>Estado</th><th>Creado por</th><th>Acciones</th></tr></thead>
+          <thead><tr><th>Lote</th><th>Ejecución</th><th>Banco / Cuenta</th><th data-i18n="ui.currency">Moneda</th><th class="num">Solicitudes</th><th class="num" data-i18n="ui.total">Total</th><th data-i18n="ui.status">Estado</th><th data-i18n="catalog.createdBy">Creado por</th><th data-i18n="catalog.actions">Acciones</th></tr></thead>
           <tbody id="historyRows" data-list-pagination data-pagination-label="Historial de lotes"><tr><td colspan="9"><div class="empty-state"><span>≡</span><b>Aún no se ha consultado el historial</b><small>Use los filtros para cargar los lotes.</small></div></td></tr></tbody>
         </table>
       </div>
@@ -188,7 +188,7 @@
     </div>
     <div id="generatePreview" class="generate-preview"></div>
     <div id="generateNotice" class="dialog-notice"><b>Al confirmar</b><span>Las solicitudes quedarán asociadas al lote y no podrán pagarse por otra vía mientras permanezcan bloqueadas.</span></div>
-    <footer class="dialog-actions"><button type="button" class="button secondary" data-close="generateDialog">Volver</button><button id="confirmGenerate" type="submit" class="button primary">Confirmar y generar</button></footer>
+    <footer class="dialog-actions"><button type="button" class="button secondary" data-close="generateDialog" data-i18n="actions.back">Volver</button><button id="confirmGenerate" type="submit" class="button primary">Confirmar y generar</button></footer>
   </form>
 </dialog>
 
@@ -201,9 +201,9 @@
     <div id="detailSummary" class="detail-summary"></div>
     <div class="detail-content">
       <div class="detail-section-heading"><div><span class="eyebrow">SOLICITUDES INCLUIDAS</span><h3>Detalle de transferencias</h3></div><span id="detailItemCount"></span></div>
-      <div class="table-scroll detail-table-wrap"><table><thead><tr><th>Solicitud</th><th>Proveedor</th><th>Identificación / IBAN</th><th class="num">Importe solicitado</th><th>Estado / Referencia</th><th class="num">Transferencia</th></tr></thead><tbody id="detailRows"></tbody></table></div>
+      <div class="table-scroll detail-table-wrap"><table><thead><tr><th data-i18n="business.budget.request">Solicitud</th><th data-i18n="ui.supplier">Proveedor</th><th>Identificación / IBAN</th><th class="num">Importe solicitado</th><th>Estado / Referencia</th><th class="num" data-i18n="admin.fixedAssets.transfer">Transferencia</th></tr></thead><tbody id="detailRows"></tbody></table></div>
     </div>
-    <footer id="detailActions" class="dialog-actions"><button type="button" class="button secondary" data-close="detailDialog">Cerrar</button></footer>
+    <footer id="detailActions" class="dialog-actions"><button type="button" class="button secondary" data-close="detailDialog" data-i18n="actions.close">Cerrar</button></footer>
   </div>
 </dialog>
 
@@ -235,7 +235,7 @@
       <p class="settlement-help">Esta opción confirma como pagadas todas las solicitudes vigentes del lote con la misma referencia.</p>
     </section>
     <p id="settlementError" class="inline-error" role="alert"></p>
-    <footer class="dialog-actions"><button type="button" class="button secondary" data-close="settlementDialog">Cancelar</button><button id="applySettlement" type="submit" class="button primary">Procesar y aplicar pagos</button></footer>
+    <footer class="dialog-actions"><button type="button" class="button secondary" data-close="settlementDialog" data-i18n="actions.cancel">Cancelar</button><button id="applySettlement" type="submit" class="button primary">Procesar y aplicar pagos</button></footer>
   </form>
 </dialog>
 
@@ -244,7 +244,7 @@
     <div class="dialog-heading"><div><span class="eyebrow">CONFIRMACIÓN</span><h2 id="actionTitle">Confirmar acción</h2><p id="actionDescription"></p></div><button type="button" class="close-button" data-close="actionDialog" aria-label="Cerrar">×</button></div>
     <div id="actionNotice" class="dialog-notice"></div>
     <label id="cancelReasonField" hidden>Motivo de cancelación<textarea id="cancelReason" maxlength="1000"></textarea></label>
-    <footer class="dialog-actions"><button type="button" class="button secondary" data-close="actionDialog">Volver</button><button id="confirmAction" type="submit" class="button primary">Confirmar</button></footer>
+    <footer class="dialog-actions"><button type="button" class="button secondary" data-close="actionDialog" data-i18n="actions.back">Volver</button><button id="confirmAction" type="submit" class="button primary" data-i18n="actions.confirm">Confirmar</button></footer>
   </form>
 </dialog>
 
@@ -255,7 +255,7 @@
 <label>Identificación SAT para RUC *<select id="satRucType" required><option value="">Seleccione el valor confirmado</option><option value="R">R · RUC</option><option value="C">C · Según configuración SAT</option></select><small>Use el tipo confirmado para el RUC de trece dígitos.</small></label>
 <label class="sat-wide">Submotivo de pago<select id="satPaymentReason"><option value="RPA">RPA · Orden de pago</option><option value="VIA">VIA · Viáticos</option><option value="COM">COM · Comisiones</option><option value="HON">HON · Honorarios</option><option value="DTE">DTE · Décimo tercero</option><option value="DQU">DQU · Décimo quinto</option><option value="AUT">AUT · Anticipo de utilidades</option><option value="ANT">ANT · Anticipo</option><option value="PRE">PRE · Préstamo</option><option value="UTI">UTI · Utilidades</option><option value="REE">REE · Reembolso</option><option value="BON">BON · Bono</option><option value="DCU">DCU · Décimo cuarto</option></select></label>
 <label class="sat-wide sat-check"><input id="satExtendedCodes" type="checkbox" required><span>La empresa tiene habilitado con el banco el formato vigente con códigos ampliados (AMPINSTFIN).</span></label>
-<p class="sat-wide sat-settings-error" id="satSettingsError" role="alert"></p></div><footer class="sat-settings-footer"><button type="button" class="button secondary" data-close="bolivarianoSettingsDialog">Cancelar</button><button id="saveSatSettings" class="button primary">Guardar configuración</button></footer></form></dialog>
+<p class="sat-wide sat-settings-error" id="satSettingsError" role="alert"></p></div><footer class="sat-settings-footer"><button type="button" class="button secondary" data-close="bolivarianoSettingsDialog" data-i18n="actions.cancel">Cancelar</button><button id="saveSatSettings" class="button primary" data-i18n="business.fx.saveSettings">Guardar configuración</button></footer></form></dialog>
   <script type="module" src="/payment-batches.js?v=20261202-approved-requests"></script>
 </body>
 </html>

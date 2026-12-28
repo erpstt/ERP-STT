@@ -13,7 +13,7 @@
   <header class="report-heading gentia-page-header"><div class="gentia-header-logo" aria-hidden="true"><img src="/gentia-logo-reversed.svg" alt="" width="128" height="56"></div>
     <div class="gentia-header-copy">
       <p class="eyebrow">AUDITORÍA · CONTROL DE TRANSACCIONES</p>
-      <h1>Transacciones modificadas y eliminadas</h1>
+      <h1 data-i18n="audit.changedRecords">Transacciones modificadas y eliminadas</h1>
       <p class="lead">Consulte qué facturas, asientos y otros documentos fueron modificados o eliminados durante el mes, quién realizó el cambio y qué información cambió.</p>
     </div>
     <div class="export-actions gentia-header-actions" aria-label="Descargar reporte">
@@ -25,7 +25,7 @@
   <form id="filters" class="panel filters">
     <div class="panel-title">
       <div><span class="step">1</span><div><b>Consulta de documentos</b><small>Seleccione el mes y, si lo necesita, limite el resultado por usuario o tipo de transacción.</small></div></div>
-      <button id="resetFilters" class="button quiet" type="button">Restablecer</button>
+      <button id="resetFilters" class="button quiet" type="button" data-i18n="actions.reset">Restablecer</button>
     </div>
     <div class="filter-grid">
       <label>Subsidiaria
@@ -54,7 +54,7 @@
       <label class="search-field">Buscar documento
         <input id="search" type="search" maxlength="120" placeholder="Número, usuario o dato modificado">
       </label>
-      <button id="generate" class="button primary" type="submit">Generar reporte</button>
+      <button id="generate" class="button primary" type="submit" data-i18n="actions.generateReport">Generar reporte</button>
     </div>
     <p class="filter-note">Se incluyen únicamente documentos transaccionales dentro de su acceso autorizado. Los datos confidenciales permanecen protegidos.</p>
   </form>
@@ -77,9 +77,9 @@
       <label>Filas por página
         <select id="pageSize"><option>25</option><option selected>50</option><option>100</option><option>200</option></select>
       </label>
-      <button id="previousPage" type="button">Anterior</button>
+      <button id="previousPage" type="button" data-i18n="reports.common.previous">Anterior</button>
       <span id="pageCaption">Página 1 de 1</span>
-      <button id="nextPage" type="button">Siguiente</button>
+      <button id="nextPage" type="button" data-i18n="reports.common.next">Siguiente</button>
     </footer>
   </section>
 </main>

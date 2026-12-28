@@ -27,13 +27,13 @@
 
     <section id="accessDenied" class="state-card access-denied" hidden>
       <span class="state-icon" aria-hidden="true">×</span>
-      <h2>Acceso restringido</h2>
+      <h2 data-i18n="admin.security.restrictedAccess">Acceso restringido</h2>
       <p>No tiene el permiso <code>tax_calendar.view</code> para consultar este módulo.</p>
     </section>
 
     <section id="workspace" hidden>
       <section id="metrics" class="metrics" aria-label="Resumen de obligaciones">
-        <article class="metric pending"><span>Pendientes</span><strong id="metricPending">0</strong><small>Por preparar</small></article>
+        <article class="metric pending"><span data-i18n="admin.fixedAssets.pending">Pendientes</span><strong id="metricPending">0</strong><small>Por preparar</small></article>
         <article class="metric review"><span>En revisión</span><strong id="metricReview">0</strong><small>En validación</small></article>
         <article class="metric upcoming"><span>Próximas 7 días</span><strong id="metricUpcoming">0</strong><small>Requieren atención</small></article>
         <article class="metric overdue"><span>Vencidas</span><strong id="metricOverdue">0</strong><small>Prioridad alta</small></article>
@@ -46,8 +46,8 @@
         </label>
         <label>Estado
           <select id="filterStatus">
-            <option value="">Todos</option>
-            <option value="pending">Pendiente</option>
+            <option value="" data-i18n="common.all">Todos</option>
+            <option value="pending" data-i18n="workflow.pending">Pendiente</option>
             <option value="in_review">En revisión</option>
             <option value="filed">Presentada</option>
             <option value="overdue">Vencida</option>
@@ -61,24 +61,24 @@
           <input id="filterTo" type="date">
         </label>
         <label>Tipo de impuesto
-          <select id="filterTaxType"><option value="">Todos</option></select>
+          <select id="filterTaxType"><option value="" data-i18n="common.all">Todos</option></select>
         </label>
         <div class="filter-actions">
-          <button id="resetFilters" class="button ghost" type="button">Restablecer</button>
-          <button class="button secondary" type="submit">Aplicar filtros</button>
+          <button id="resetFilters" class="button ghost" type="button" data-i18n="actions.reset">Restablecer</button>
+          <button class="button secondary" type="submit" data-i18n="business.common.applyFilters">Aplicar filtros</button>
         </div>
       </form>
 
       <section class="card calendar-shell">
         <div class="view-toolbar">
           <nav class="view-tabs" role="tablist" aria-label="Vista del calendario">
-            <button id="monthTab" type="button" role="tab" aria-selected="true" aria-controls="monthView" data-view="month" class="active">Mes</button>
-            <button id="weekTab" type="button" role="tab" aria-selected="false" aria-controls="weekView" data-view="week">Semana</button>
-            <button id="tableTab" type="button" role="tab" aria-selected="false" aria-controls="tableView" data-view="table">Tabla</button>
+            <button id="monthTab" type="button" role="tab" aria-selected="true" aria-controls="monthView" data-view="month" class="active" data-i18n="admin.tax.month">Mes</button>
+            <button id="weekTab" type="button" role="tab" aria-selected="false" aria-controls="weekView" data-view="week" data-i18n="admin.tax.week">Semana</button>
+            <button id="tableTab" type="button" role="tab" aria-selected="false" aria-controls="tableView" data-view="table" data-i18n="admin.tax.table">Tabla</button>
           </nav>
           <div id="dateNavigator" class="date-navigator" aria-label="Navegación por fechas">
             <button id="previousPeriod" class="icon-button" type="button" aria-label="Período anterior">‹</button>
-            <button id="today" class="button ghost" type="button">Hoy</button>
+            <button id="today" class="button ghost" type="button" data-i18n="admin.tax.today">Hoy</button>
             <strong id="periodLabel"></strong>
             <button id="nextPeriod" class="icon-button" type="button" aria-label="Período siguiente">›</button>
           </div>
@@ -108,14 +108,14 @@
             <table>
               <thead>
                 <tr>
-                  <th>Vencimiento</th>
-                  <th>Subsidiaria</th>
+                  <th data-i18n="operations.common.dueDate">Vencimiento</th>
+                  <th data-i18n="ui.subsidiary">Subsidiaria</th>
                   <th>Obligación</th>
-                  <th>Período</th>
+                  <th data-i18n="reports.period">Período</th>
                   <th>Responsable</th>
-                  <th>Estado</th>
+                  <th data-i18n="ui.status">Estado</th>
                   <th>Respaldo</th>
-                  <th>Acciones</th>
+                  <th data-i18n="catalog.actions">Acciones</th>
                 </tr>
               </thead>
               <tbody id="eventRows" data-list-pagination data-pagination-label="Calendario tributario"></tbody>
@@ -125,7 +125,7 @@
 
         <div id="emptyState" class="empty-state" hidden>
           <span aria-hidden="true">□</span>
-          <h2>No hay obligaciones en este período</h2>
+          <h2 data-i18n="admin.tax.noObligations">No hay obligaciones en este período</h2>
           <p>Ajuste los filtros o registre una nueva obligación tributaria.</p>
         </div>
       </section>
@@ -137,7 +137,7 @@
       <header class="dialog-header">
         <div>
           <p class="eyebrow">OBLIGACIÓN TRIBUTARIA</p>
-          <h2 id="editorTitle">Nueva obligación</h2>
+          <h2 id="editorTitle" data-i18n="admin.tax.newObligation">Nueva obligación</h2>
           <p id="editorSubtitle" class="dialog-subtitle">Complete los datos de la declaración y su seguimiento.</p>
         </div>
         <button id="closeEditor" class="dialog-close" type="button" aria-label="Cerrar">×</button>
@@ -149,7 +149,7 @@
         <section class="form-section">
           <div class="section-title">
             <span class="section-number">1</span>
-            <div><h3>Datos de la obligación</h3><p>Subsidiaria, impuesto, período y vencimiento.</p></div>
+            <div><h3 data-i18n="admin.tax.obligationData">Datos de la obligación</h3><p>Subsidiaria, impuesto, período y vencimiento.</p></div>
           </div>
           <div class="form-grid">
             <label>Subsidiaria *
@@ -166,7 +166,7 @@
               <input id="eventDueDate" class="manage-field" type="date" required>
             </label>
             <label>Contador responsable
-              <select id="eventAssignee" class="manage-field"><option value="">Sin asignar</option></select>
+              <select id="eventAssignee" class="manage-field"><option value="" data-i18n="common.unassigned">Sin asignar</option></select>
             </label>
             <label>Estado *
               <select id="eventStatus" required></select>
@@ -179,7 +179,7 @@
 
         <section class="form-section">
           <div class="section-title with-action">
-            <div class="section-title-copy"><span class="section-number">2</span><div><h3>Seguimiento y recordatorios</h3><p>Usuarios que recibirán copia de las alertas.</p></div></div>
+            <div class="section-title-copy"><span class="section-number">2</span><div><h3 data-i18n="admin.tax.trackingReminders">Seguimiento y recordatorios</h3><p>Usuarios que recibirán copia de las alertas.</p></div></div>
             <button id="addFollower" class="button ghost manage-field" type="button">＋ Agregar seguidor</button>
           </div>
           <div id="followers" class="followers-list"></div>
@@ -198,7 +198,7 @@
         <section class="form-section">
           <div class="section-title">
             <span class="section-number">3</span>
-            <div><h3>Respaldo y presentación</h3><p>Adjunte el comprobante o registre el enlace oficial.</p></div>
+            <div><h3 data-i18n="admin.tax.supportFiling">Respaldo y presentación</h3><p>Adjunte el comprobante o registre el enlace oficial.</p></div>
           </div>
           <div id="existingDocument" class="existing-document" hidden></div>
           <div class="form-grid">
@@ -234,23 +234,23 @@
       </div>
 
       <footer class="dialog-footer">
-        <button id="requestDelete" class="button danger" type="button" hidden>Eliminar obligación</button>
+        <button id="requestDelete" class="button danger" type="button" hidden data-i18n="admin.tax.deleteObligation">Eliminar obligación</button>
         <span class="footer-spacer"></span>
-        <button id="cancelEditor" class="button secondary" type="button">Cancelar</button>
-        <button id="saveEvent" class="button primary" type="submit">Guardar obligación</button>
+        <button id="cancelEditor" class="button secondary" type="button" data-i18n="actions.cancel">Cancelar</button>
+        <button id="saveEvent" class="button primary" type="submit" data-i18n="admin.tax.saveObligation">Guardar obligación</button>
       </footer>
     </form>
   </dialog>
 
   <dialog id="deleteDialog" class="confirm-dialog" aria-labelledby="deleteTitle">
     <div class="confirm-icon" aria-hidden="true">!</div>
-    <h2 id="deleteTitle">Eliminar obligación</h2>
+    <h2 id="deleteTitle" data-i18n="admin.tax.deleteObligation">Eliminar obligación</h2>
     <p id="deleteText"></p>
     <p>Se eliminarán también sus seguidores y recordatorios. Esta acción no se puede deshacer.</p>
     <p id="deleteError" class="form-error" role="alert"></p>
     <div class="dialog-actions">
-      <button id="cancelDelete" class="button secondary" type="button">Volver</button>
-      <button id="confirmDelete" class="button danger" type="button">Eliminar definitivamente</button>
+      <button id="cancelDelete" class="button secondary" type="button" data-i18n="actions.back">Volver</button>
+      <button id="confirmDelete" class="button danger" type="button" data-i18n="admin.tax.deletePermanently">Eliminar definitivamente</button>
     </div>
   </dialog>
 
@@ -258,13 +258,13 @@
     <header class="dialog-header compact">
       <div>
         <p class="eyebrow">CENTRO DE ALERTAS</p>
-        <h2 id="notificationsTitle">Notificaciones tributarias</h2>
+        <h2 id="notificationsTitle" data-i18n="admin.tax.notifications">Notificaciones tributarias</h2>
       </div>
       <button id="closeNotifications" class="dialog-close" type="button" aria-label="Cerrar">×</button>
     </header>
     <div class="notifications-toolbar">
       <p id="notificationsSummary">No hay alertas pendientes.</p>
-      <button id="markAllRead" class="button ghost" type="button">Marcar todas como leídas</button>
+      <button id="markAllRead" class="button ghost" type="button" data-i18n="admin.tax.markAllRead">Marcar todas como leídas</button>
     </div>
     <div id="notificationList" class="notification-list"></div>
   </dialog>

@@ -6,7 +6,7 @@ import {emptyInvoiceFilters,invoiceFilterError,filterInvoiceRows,invoiceEntityOp
 import {salesFiscalCatalogRows} from './electronic-invoicing-status.js?v=20261208-sales-fiscal-catalog';
 import {paginationWindow} from './pagination-window.js?v=20261110-list-pagination';
 import {bankContext} from './bank-ui.js?v=20261105-banking-functional';
-import {render} from '/generated/index-render.js?v=20261222-global-financial-master-access';
+import {render} from '/generated/index-render.js?v=20261228-complete-ui-translations';
 import {safeNavigationUrl,safeImageUrl,configureImage} from './html-safety.js?v=20261102-a03-media';
 import {csvCell as protectedCsvCell} from '/spreadsheet-safety.js?v=20261102-a03-spreadsheet';
 import { createApp } from "/assets/vue.js?v=20261102-a03-csp";
@@ -627,6 +627,7 @@ const app = createApp({render,
       if(!menu.contains(active)){event.preventDefault();first.focus();}else if(event.shiftKey&&active===first){event.preventDefault();last.focus();}else if(!event.shiftKey&&active===last){event.preventDefault();first.focus();}
     },
     t(key,params={},fallback=''){const translated=window.GentiaI18n?.t?.(key,params,fallback);return translated&&translated!==key?translated:(fallback||key);},
+    uiText(value){void this.currentLocale;const engine=window.GentiaI18n,binding=engine?.bindingFor?.(value);return binding?engine.t(binding.key,binding.parameters,value):value;},
     normalizeLanguageLocale(value){const normalized=String(value??'').trim().toLowerCase().replace('_','-'),base=normalized.split('-')[0],aliases={spa:'es',esp:'es',espanol:'es','español':'es',eng:'en',ingles:'en','inglés':'en',english:'en',por:'pt',ptb:'pt',portugues:'pt','portugués':'pt',portuguese:'pt'};return['es','en','pt'].includes(base)?base:(aliases[normalized]??aliases[base]??'');},
     languageFromRow(row){const locale=this.normalizeLanguageLocale(row?.locale??row?.language_code??row?.isoCode??row?.iso_code??row?.code??row?.name);if(!locale)return null;const nativeNames={es:'Español',en:'English',pt:'Português'},codes={es:'SPA',en:'ENG',pt:'POR'};return{languageId:Number(row?.languageId??row?.language_id)||null,locale,code:String(row?.isoCode??row?.iso_code??codes[locale]).toUpperCase(),name:nativeNames[locale],catalogName:String(row?.name??nativeNames[locale])};},
     syncLanguageOptions(rows){const mapped=(Array.isArray(rows)?rows:[]).filter(row=>row?.isActive!==false&&row?.is_active!==false).map(row=>this.languageFromRow(row)).filter(Boolean),unique=[...new Map(mapped.map(option=>[option.locale,option])).values()];if(unique.length)this.languageOptions=unique;const fallback=this.languageOptions.find(option=>option.locale==='es')??this.languageOptions[0];if(!this.languageOptions.some(option=>option.locale===this.currentLocale)&&fallback)void this.applyLanguage(fallback.locale,{persistRemote:this.authenticated});},

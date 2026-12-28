@@ -25,14 +25,14 @@
 
     <section id="accessDenied" class="state-card access-denied" hidden>
       <span class="state-icon" aria-hidden="true">×</span>
-      <h2>Acceso restringido</h2>
+      <h2 data-i18n="admin.security.restrictedAccess">Acceso restringido</h2>
       <p>No tiene permiso para consultar la configuración tributaria.</p>
     </section>
 
     <section id="workspace" hidden>
       <section class="card country-toolbar" aria-labelledby="countryTitle">
         <div>
-          <h2 id="countryTitle">País de aplicación</h2>
+          <h2 id="countryTitle" data-i18n="admin.tax.applicationCountry">País de aplicación</h2>
           <p>Las subsidiarias utilizarán únicamente las obligaciones configuradas para su país.</p>
         </div>
         <label>País
@@ -42,14 +42,14 @@
       </section>
 
       <nav class="config-tabs" role="tablist" aria-label="Configuración de obligaciones tributarias">
-        <button id="catalogTab" class="active" type="button" role="tab" aria-selected="true" aria-controls="catalogPanel" data-panel="catalogPanel">Catálogo de obligaciones</button>
-        <button id="templatesTab" type="button" role="tab" aria-selected="false" aria-controls="templatesPanel" data-panel="templatesPanel">Plantillas de correo</button>
+        <button id="catalogTab" class="active" type="button" role="tab" aria-selected="true" aria-controls="catalogPanel" data-panel="catalogPanel" data-i18n="admin.tax.obligationCatalog">Catálogo de obligaciones</button>
+        <button id="templatesTab" type="button" role="tab" aria-selected="false" aria-controls="templatesPanel" data-panel="templatesPanel" data-i18n="admin.tax.emailTemplates">Plantillas de correo</button>
       </nav>
 
       <section id="catalogPanel" class="card config-panel" role="tabpanel" aria-labelledby="catalogTab">
         <header class="panel-heading">
           <div>
-            <h2>Obligaciones disponibles</h2>
+            <h2 data-i18n="admin.tax.availableObligations">Obligaciones disponibles</h2>
             <p>Esta lista alimenta el campo Tipo de impuesto al registrar una obligación en el calendario.</p>
           </div>
           <span id="obligationCount" class="result-count">0 obligaciones</span>
@@ -62,12 +62,12 @@
           <table>
             <thead>
               <tr>
-                <th>Código</th>
+                <th data-i18n="core.languages.code">Código</th>
                 <th>Obligación</th>
                 <th>Periodicidad</th>
-                <th>Descripción</th>
-                <th>Estado</th>
-                <th>Acciones</th>
+                <th data-i18n="ui.description">Descripción</th>
+                <th data-i18n="ui.status">Estado</th>
+                <th data-i18n="catalog.actions">Acciones</th>
               </tr>
             </thead>
             <tbody id="obligationRows" data-list-pagination data-pagination-label="Obligaciones tributarias"></tbody>
@@ -75,7 +75,7 @@
         </div>
         <div id="catalogEmpty" class="empty-state compact" hidden>
           <span aria-hidden="true">□</span>
-          <h2>Aún no hay obligaciones para este país</h2>
+          <h2 data-i18n="admin.tax.noCountryObligations">Aún no hay obligaciones para este país</h2>
           <p>Registre la primera para habilitarla en el calendario tributario.</p>
         </div>
       </section>
@@ -85,7 +85,7 @@
           <form id="templateForm" class="card template-editor">
             <header class="panel-heading template-heading">
               <div>
-                <h2>Plantilla del correo</h2>
+                <h2 data-i18n="admin.tax.emailTemplate">Plantilla del correo</h2>
                 <p>Se guardará para el país seleccionado y se aplicará a sus subsidiarias.</p>
               </div>
               <label class="toggle-control gentia-switch-label"><span class="gentia-switch-control"><input id="templateActive" class="gentia-switch-input" type="checkbox" role="switch"><span class="gentia-switch-track" aria-hidden="true"></span></span><span>Plantilla activa</span></label>
@@ -113,7 +113,7 @@
             </div>
             <footer class="template-actions">
               <span id="templateStatus" class="field-help"></span>
-              <button id="saveTemplate" class="button primary" type="submit">Guardar plantilla</button>
+              <button id="saveTemplate" class="button primary" type="submit" data-i18n="admin.documents.saveTemplate">Guardar plantilla</button>
             </footer>
           </form>
 
@@ -121,11 +121,11 @@
             <header class="panel-heading">
               <div>
                 <p class="eyebrow">VISTA PREVIA</p>
-                <h2 id="previewTitle">Correo de ejemplo</h2>
+                <h2 id="previewTitle" data-i18n="admin.tax.sampleEmail">Correo de ejemplo</h2>
                 <p>Las variables se muestran con datos ilustrativos.</p>
               </div>
             </header>
-            <div class="preview-subject"><span>Asunto</span><strong id="previewSubject">—</strong></div>
+            <div class="preview-subject"><span data-i18n="admin.documents.subject">Asunto</span><strong id="previewSubject">—</strong></div>
             <iframe id="templatePreview" title="Vista previa de la plantilla tributaria" sandbox=""></iframe>
           </section>
         </div>
@@ -138,7 +138,7 @@
       <header class="dialog-header">
         <div>
           <p class="eyebrow">CATÁLOGO TRIBUTARIO</p>
-          <h2 id="obligationDialogTitle">Nueva obligación</h2>
+          <h2 id="obligationDialogTitle" data-i18n="admin.tax.newObligation">Nueva obligación</h2>
           <p class="dialog-subtitle">La obligación estará disponible para las subsidiarias del país indicado.</p>
         </div>
         <button id="closeObligation" class="dialog-close" type="button" aria-label="Cerrar">×</button>
@@ -173,23 +173,23 @@
         </section>
       </div>
       <footer class="dialog-footer">
-        <button id="requestObligationDelete" class="button danger" type="button" hidden>Eliminar obligación</button>
+        <button id="requestObligationDelete" class="button danger" type="button" hidden data-i18n="admin.tax.deleteObligation">Eliminar obligación</button>
         <span class="footer-spacer"></span>
-        <button id="cancelObligation" class="button secondary" type="button">Cancelar</button>
-        <button class="button primary" type="submit">Guardar obligación</button>
+        <button id="cancelObligation" class="button secondary" type="button" data-i18n="actions.cancel">Cancelar</button>
+        <button class="button primary" type="submit" data-i18n="admin.tax.saveObligation">Guardar obligación</button>
       </footer>
     </form>
   </dialog>
 
   <dialog id="deleteObligationDialog" class="confirm-dialog" aria-labelledby="deleteObligationTitle">
     <div class="confirm-icon" aria-hidden="true">!</div>
-    <h2 id="deleteObligationTitle">Eliminar obligación</h2>
+    <h2 id="deleteObligationTitle" data-i18n="admin.tax.deleteObligation">Eliminar obligación</h2>
     <p id="deleteObligationText"></p>
     <p>La obligación dejará de estar disponible para nuevos registros.</p>
     <p id="deleteObligationError" class="form-error" role="alert"></p>
     <div class="dialog-actions">
-      <button id="cancelObligationDelete" class="button secondary" type="button">Volver</button>
-      <button id="confirmObligationDelete" class="button danger" type="button">Eliminar definitivamente</button>
+      <button id="cancelObligationDelete" class="button secondary" type="button" data-i18n="actions.back">Volver</button>
+      <button id="confirmObligationDelete" class="button danger" type="button" data-i18n="admin.tax.deletePermanently">Eliminar definitivamente</button>
     </div>
   </dialog>
 

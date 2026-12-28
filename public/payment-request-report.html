@@ -8,12 +8,12 @@
 <link rel="stylesheet" href="/gentia-page-header.css?v=20261201-integrated-navigation-3"></head>
 <body>
 <main class="report-page">
-  <a class="back-link" href="/informes/contabilidad">← Todos los informes</a>
+  <a class="back-link" href="/informes/contabilidad" data-i18n="business.forecast.back">← Todos los informes</a>
 
   <header class="report-heading gentia-page-header"><div class="gentia-header-logo" aria-hidden="true"><img src="/gentia-logo-reversed.svg" alt="" width="128" height="56"></div>
     <div class="gentia-header-copy">
       <p class="eyebrow">TESORERÍA · CONTROL Y TRAZABILIDAD</p>
-      <h1>Solicitudes de pago</h1>
+      <h1 data-i18n="reports.catalog.payment-requests.title">Solicitudes de pago</h1>
       <p class="lead">Consulta el ciclo completo de cada solicitud, desde su registro y aprobación hasta el pago, con terceros, dimensiones contables y respaldos.</p>
     </div>
     <div class="export-actions gentia-header-actions" aria-label="Descargar reporte">
@@ -24,8 +24,8 @@
 
   <form id="filters" class="panel filters">
     <div class="panel-title">
-      <div><span class="step">1</span><div><b>Parámetros del reporte</b><small>Los catálogos se limitan a la empresa activa y autorizada.</small></div></div>
-      <button id="resetFilters" class="button quiet" type="button">Restablecer</button>
+      <div><span class="step">1</span><div><b data-i18n="reports.filters">Parámetros del reporte</b><small>Los catálogos se limitan a la empresa activa y autorizada.</small></div></div>
+      <button id="resetFilters" class="button quiet" type="button" data-i18n="actions.reset">Restablecer</button>
     </div>
 
     <div class="filter-section">
@@ -33,8 +33,8 @@
       <div class="filter-grid primary-grid">
         <label>Empresa activa<input id="subsidiary" readonly aria-readonly="true" value="Cargando…"></label>
         <label>Fecha a consultar<select id="dateField">
-          <option value="REQUEST">Fecha de solicitud</option>
-          <option value="PLANNED">Fecha programada</option>
+          <option value="REQUEST" data-i18n="operations.paymentRequests.requestDate">Fecha de solicitud</option>
+          <option value="PLANNED" data-i18n="operations.paymentRequests.scheduledDate">Fecha programada</option>
           <option value="APPLIED">Fecha de aplicación</option>
         </select></label>
         <label>Desde<input id="dateFrom" type="date" required></label>
@@ -58,15 +58,15 @@
         <label>Agrupar resultados<select id="groupBy">
           <option value="NONE">Sin agrupación</option>
           <option value="TYPE">Tipo de solicitud</option>
-          <option value="STATUS">Estado</option>
-          <option value="THIRD_PARTY">Tercero</option>
-          <option value="DEPARTMENT">Departamento</option>
-          <option value="COST_CENTER">Centro de costo</option>
-          <option value="CURRENCY">Moneda</option>
-          <option value="REQUESTER">Solicitante</option>
+          <option value="STATUS" data-i18n="ui.status">Estado</option>
+          <option value="THIRD_PARTY" data-i18n="operations.paymentRequests.thirdParty">Tercero</option>
+          <option value="DEPARTMENT" data-i18n="ui.department">Departamento</option>
+          <option value="COST_CENTER" data-i18n="reports.common.costCenter">Centro de costo</option>
+          <option value="CURRENCY" data-i18n="ui.currency">Moneda</option>
+          <option value="REQUESTER" data-i18n="operations.paymentRequests.requester">Solicitante</option>
         </select></label>
         <label class="search-field">Búsqueda<input id="search" type="search" maxlength="120" placeholder="Número, concepto, factura o referencia"></label>
-        <button id="generate" class="button primary" type="submit">Generar reporte</button>
+        <button id="generate" class="button primary" type="submit" data-i18n="actions.generateReport">Generar reporte</button>
       </div>
     </div>
     <p id="dateHelp" class="filter-note">El período se aplica a la fecha en que se creó cada solicitud.</p>
@@ -85,9 +85,9 @@
     </div>
     <footer class="pager">
       <label>Filas por página<select id="pageSize"><option>25</option><option selected>50</option><option>100</option><option>250</option></select></label>
-      <button id="previousPage" type="button">Anterior</button>
+      <button id="previousPage" type="button" data-i18n="reports.common.previous">Anterior</button>
       <span id="pageCaption">Página 1 de 1</span>
-      <button id="nextPage" type="button">Siguiente</button>
+      <button id="nextPage" type="button" data-i18n="reports.common.next">Siguiente</button>
     </footer>
   </section>
 </main>

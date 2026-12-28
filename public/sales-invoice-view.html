@@ -11,9 +11,9 @@
 <div class="invoice-view-layout">
   <header class="gentia-page-header gentia-document-banner" data-gentia-screen-header><div class="gentia-header-logo" aria-hidden="true"><img src="/gentia-logo-reversed.svg" alt="" width="128" height="56"></div><div class="gentia-header-copy"><p class="gentia-header-eyebrow">VENTAS · FACTURAS</p><h1>Factura de venta</h1></div></header>
   <nav class="toolbar invoice-view-toolbar" aria-label="Acciones de la factura">
-    <button id="back" type="button">Volver</button>
+    <button id="back" type="button" data-i18n="actions.back">Volver</button>
     <div class="invoice-toolbar-actions">
-      <a id="edit" href="#">Editar</a>
+      <a id="edit" href="#" data-i18n="actions.edit">Editar</a>
       <button id="sendEmail" type="button">Enviar por correo</button>
       <button id="print" class="primary" type="button">Descargar PDF de Gentia</button>
     </div>
@@ -31,28 +31,28 @@
       <div class="customer-card"><h2>Facturar a</h2><strong id="customerName"></strong><p id="customerTax"></p><p id="customerAddress"></p><p id="customerContact"></p></div>
       <dl class="document-data">
         <div><dt>Fecha de emisión</dt><dd id="issueDate"></dd></div>
-        <div><dt>Fecha de vencimiento</dt><dd id="dueDate"></dd></div>
-        <div><dt>Términos de pago</dt><dd id="paymentTerm"></dd></div>
-        <div><dt>Moneda</dt><dd id="currency"></dd></div>
+        <div><dt data-i18n="ui.dueDate">Fecha de vencimiento</dt><dd id="dueDate"></dd></div>
+        <div><dt data-i18n="operations.salesInvoice.paymentTerms">Términos de pago</dt><dd id="paymentTerm"></dd></div>
+        <div><dt data-i18n="ui.currency">Moneda</dt><dd id="currency"></dd></div>
       </dl>
     </section>
     <h2 class="invoice-lines-title" id="invoiceLinesTitle">Líneas de la factura</h2>
     <section class="lines-section" aria-labelledby="invoiceLinesTitle" tabindex="0">
-      <table><thead><tr><th>Producto / descripción</th><th>País de servicio</th><th>Mes de servicio</th><th class="number">Cantidad</th><th class="number">Precio unitario</th><th class="number">Subtotal</th><th class="number">Impuesto</th><th class="number">Total</th></tr></thead><tbody id="lines"></tbody></table>
+      <table><thead><tr><th>Producto / descripción</th><th data-i18n="operations.salesInvoice.serviceCountry">País de servicio</th><th data-i18n="operations.salesInvoice.serviceMonth">Mes de servicio</th><th class="number" data-i18n="business.common.quantity">Cantidad</th><th class="number" data-i18n="business.common.unitPrice">Precio unitario</th><th class="number" data-i18n="ui.subtotal">Subtotal</th><th class="number" data-i18n="ui.tax">Impuesto</th><th class="number" data-i18n="ui.total">Total</th></tr></thead><tbody id="lines"></tbody></table>
     </section>
     <section class="closing">
-      <div class="notes"><h2>Nota</h2><p id="memo">—</p></div>
-      <div class="tax-breakdown"><h2>Desglose de impuestos</h2><div id="taxBreakdown"></div><h2>Retenciones</h2><div id="withholdingBreakdown"></div></div>
-      <dl class="totals"><div><dt>Subtotal</dt><dd id="subtotal"></dd></div><div><dt>Impuestos</dt><dd id="taxTotal"></dd></div><div><dt>Retenciones</dt><dd id="withholdingTotal"></dd></div><div class="grand-total"><dt>Total factura</dt><dd id="total"></dd></div><div class="grand-total"><dt>Saldo por cobrar</dt><dd id="receivableTotal"></dd></div></dl>
+      <div class="notes"><h2 data-i18n="ui.note">Nota</h2><p id="memo">—</p></div>
+      <div class="tax-breakdown"><h2>Desglose de impuestos</h2><div id="taxBreakdown"></div><h2 data-i18n="operations.common.withholdings">Retenciones</h2><div id="withholdingBreakdown"></div></div>
+      <dl class="totals"><div><dt data-i18n="ui.subtotal">Subtotal</dt><dd id="subtotal"></dd></div><div><dt data-i18n="operations.common.taxes">Impuestos</dt><dd id="taxTotal"></dd></div><div><dt data-i18n="operations.common.withholdings">Retenciones</dt><dd id="withholdingTotal"></dd></div><div class="grand-total"><dt data-i18n="operations.common.invoiceTotal">Total factura</dt><dd id="total"></dd></div><div class="grand-total"><dt data-i18n="operations.salesInvoice.receivableBalance">Saldo por cobrar</dt><dd id="receivableTotal"></dd></div></dl>
     </section>
     <footer class="document-footer"><span id="footerCompany"></span><span>Documento generado desde GENTIA ERP</span></footer>
   </main>
   <section id="invoiceSupportsCard" class="invoice-supports-card" hidden>
-    <header><div><small>DOCUMENTOS RELACIONADOS</small><h2>Archivos de respaldo</h2><p>Los archivos se adjuntan al correo; los enlaces se incluyen dentro del mensaje.</p></div><span id="viewSupportCount">0</span></header>
+    <header><div><small>DOCUMENTOS RELACIONADOS</small><h2 data-i18n="documents.supportingFiles">Archivos de respaldo</h2><p>Los archivos se adjuntan al correo; los enlaces se incluyen dentro del mensaje.</p></div><span id="viewSupportCount">0</span></header>
     <div id="viewSupports" class="invoice-support-list"></div>
   </section>
   <details id="invoiceAudit" class="invoice-audit-card" hidden>
-    <summary>Autoría del registro</summary>
+    <summary data-i18n="catalog.authoring">Autoría del registro</summary>
     <div data-record-audit-panel></div>
   </details>
   <p id="error" class="error" role="alert"></p>
@@ -68,7 +68,7 @@
       <div class="email-attachments"><b>Documentos incluidos</b><span id="emailAttachmentSummary"></span></div>
       <p class="email-template-note">El asunto y el contenido usan la plantilla editable de Factura de venta configurada en GENTIA.</p>
       <p id="emailDialogError" class="dialog-error" role="alert"></p>
-      <footer><button value="cancel" type="submit">Cancelar</button><button id="confirmEmail" class="primary" value="send" type="button">Enviar correo</button></footer>
+      <footer><button value="cancel" type="submit" data-i18n="actions.cancel">Cancelar</button><button id="confirmEmail" class="primary" value="send" type="button">Enviar correo</button></footer>
     </form>
   </dialog>
   <div id="actionMessage" class="action-message" hidden role="status"></div>

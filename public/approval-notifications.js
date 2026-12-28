@@ -33,6 +33,7 @@
     approvals.hidden=true;
     approvals.title='Mis aprobaciones';
     approvals.setAttribute('aria-label','Abrir mis aprobaciones');
+    approvals.setAttribute('data-i18n-aria-label','shell.openApprovals');
     approvals.innerHTML='<span aria-hidden="true">🔔</span> <b>0</b>';
     approvals.onclick=()=>openWorkspace('/approval-inbox.html','Workflow','Mis aprobaciones');
 
@@ -41,6 +42,8 @@
     taxes.type='button';
     taxes.title='Alertas del calendario tributario';
     taxes.setAttribute('aria-label','Abrir alertas del calendario tributario');
+    taxes.setAttribute('data-i18n-aria-label','shell.openTaxes');
+    taxes.setAttribute('data-i18n-title','shell.taxAlerts');
     taxes.innerHTML='<span aria-hidden="true">▣</span> <b>0</b>';
     taxes.hidden=true;
     taxes.onclick=()=>openWorkspace('/tax-calendar.html?notifications=1','Fiscal','Calendario tributario');

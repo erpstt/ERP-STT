@@ -9,11 +9,11 @@
 <link rel="stylesheet" href="/gentia-page-header.css?v=20261201-integrated-navigation-3"></head>
 <body>
 <main class="settled-page">
-  <a class="back-link" href="/informes/contabilidad">← Todos los informes</a>
+  <a class="back-link" href="/informes/contabilidad" data-i18n="business.forecast.back">← Todos los informes</a>
   <header class="report-heading gentia-page-header"><div class="gentia-header-logo" aria-hidden="true"><img src="/gentia-logo-reversed.svg" alt="" width="128" height="56"></div>
     <div class="gentia-header-copy">
       <p class="eyebrow">CUENTAS POR COBRAR · ANÁLISIS</p>
-      <h1>Facturas de venta liquidadas</h1>
+      <h1 data-i18n="reports.catalog.settled-sales.title">Facturas de venta liquidadas</h1>
       <p class="lead">Facturas cuyo saldo llegó a cero en el mes, con trazabilidad de cobros, notas de crédito y vendedor.</p>
     </div>
     <div class="export-actions gentia-header-actions" aria-label="Descargar reporte">
@@ -24,7 +24,7 @@
 
   <form id="filters" class="panel filters">
     <div class="panel-title">
-      <div><span class="step">1</span><div><b>Parámetros del reporte</b><small>La empresa corresponde a la subsidiaria activa.</small></div></div>
+      <div><span class="step">1</span><div><b data-i18n="reports.filters">Parámetros del reporte</b><small>La empresa corresponde a la subsidiaria activa.</small></div></div>
     </div>
     <div class="filter-grid">
       <label>Empresa activa<input id="subsidiary" readonly aria-readonly="true" value="Cargando…"></label>
@@ -44,7 +44,7 @@
         <option value="CREDIT_NOTES_ONLY">Solo Notas de Crédito</option>
       </select></label>
       <label class="switch-field"><span>Agrupar por tipo</span><span class="gentia-switch"><input id="groupBySettlementType" type="checkbox" role="switch" checked><span aria-hidden="true"></span></span></label>
-      <button id="generate" class="button primary" type="submit">Generar reporte</button>
+      <button id="generate" class="button primary" type="submit" data-i18n="actions.generateReport">Generar reporte</button>
     </div>
     <p class="filter-note">La fecha de cancelación corresponde al movimiento que dejó el saldo en cero. Si una nota de débito reabrió la factura, se toma la liquidación posterior.</p>
   </form>
@@ -63,7 +63,7 @@
     </div>
     <footer class="pager">
       <label>Filas por página<select id="pageSize"><option>25</option><option selected>50</option><option>100</option><option>250</option></select></label>
-      <button id="previousPage" type="button">Anterior</button><span id="pageCaption">Página 1 de 1</span><button id="nextPage" type="button">Siguiente</button>
+      <button id="previousPage" type="button" data-i18n="reports.common.previous">Anterior</button><span id="pageCaption">Página 1 de 1</span><button id="nextPage" type="button" data-i18n="reports.common.next">Siguiente</button>
     </footer>
   </section>
 </main>

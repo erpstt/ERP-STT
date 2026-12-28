@@ -56,10 +56,10 @@
     </section>
     <section id="documentos" hidden>
       <div class="fields"><label>Tipo de comprobante<select id="filterType"></select></label><button id="loadDocuments">Actualizar listado</button></div>
-      <div class="scroll"><table><thead><tr><th>Transacción</th><th>Tipo</th><th>Estado de Hacienda</th><th>Consecutivo electrónico</th><th>Archivos y estado</th></tr></thead><tbody id="rows"></tbody></table></div>
+      <div class="scroll"><table><thead><tr><th data-i18n="ui.transaction">Transacción</th><th data-i18n="business.budget.type">Tipo</th><th>Estado de Hacienda</th><th>Consecutivo electrónico</th><th>Archivos y estado</th></tr></thead><tbody id="rows"></tbody></table></div>
     </section>
     <section id="fichas" hidden>
-      <div class="fields"><label>Entidad<select id="profileKind"><option value="company">Sociedad emisora</option><option value="customer">Cliente</option><option value="supplier">Proveedor</option><option value="product">Producto o servicio</option><option value="tax">Código de impuesto</option></select></label>
+      <div class="fields"><label>Entidad<select id="profileKind"><option value="company">Sociedad emisora</option><option value="customer" data-i18n="ui.customer">Cliente</option><option value="supplier" data-i18n="ui.supplier">Proveedor</option><option value="product">Producto o servicio</option><option value="tax">Código de impuesto</option></select></label>
       <label>Registro<select id="profileId"></select></label></div>
       <form id="profileForm" hidden>
         <div id="taxpayerLookup" class="taxpayer-lookup" hidden>
@@ -109,7 +109,7 @@
           <h3 id="connectionChecksTitle">Qué se verifica</h3>
           <dl>
             <div><dt>Credenciales</dt><dd>Llave y secreto de FacturaenCR.</dd></div>
-            <div><dt>Permisos</dt><dd>Lectura y emisión de comprobantes.</dd></div>
+            <div><dt data-i18n="security.permissions">Permisos</dt><dd>Lectura y emisión de comprobantes.</dd></div>
             <div><dt>Certificado del emisor</dt><dd>Vigencia y coincidencia con la sociedad.</dd></div>
           </dl>
           <p class="connection-vault">El administrador gestiona las credenciales en Supabase Vault.</p>
@@ -127,7 +127,7 @@
     <div class="emit-dialog-body">
       <dl class="emit-dialog-summary">
         <div><dt>Comprobante</dt><dd id="emitDocumentNumber"></dd><dd id="emitDocumentType" class="emit-document-type"></dd></div>
-        <div class="emit-summary-amount"><dt>Total registrado</dt><dd id="emitDocumentTotal"></dd></div>
+        <div class="emit-summary-amount"><dt data-i18n="operations.common.registeredTotal">Total registrado</dt><dd id="emitDocumentTotal"></dd></div>
         <div id="emitDocumentDateRow" hidden><dt>Fecha de la transacción</dt><dd id="emitDocumentDate"></dd></div>
         <div id="emitDocumentPartyRow" hidden><dt id="emitDocumentPartyLabel">Receptor</dt><dd id="emitDocumentParty"></dd></div>
       </dl>
@@ -135,7 +135,7 @@
       <p id="emitError" class="emit-dialog-message" role="alert" hidden></p>
     </div>
     <footer class="emit-dialog-actions">
-      <button id="cancelEmit" type="submit" autofocus>Cancelar</button>
+      <button id="cancelEmit" type="submit" autofocus data-i18n="actions.cancel">Cancelar</button>
       <button id="confirmEmit" type="button" class="issue-emit">Confirmar envío</button>
     </footer>
   </form>

@@ -7,15 +7,15 @@
   <link rel="stylesheet" href="/bank-fee-view.css?v=20260903-2">
 <link rel="stylesheet" href="/gentia-page-header.css?v=20261201-integrated-navigation-3"></head>
 <body>
-  <header class="gentia-page-header gentia-document-banner" data-gentia-screen-header><div class="gentia-header-logo" aria-hidden="true"><img src="/gentia-logo-reversed.svg" alt="" width="128" height="56"></div><div class="gentia-header-copy"><p class="gentia-header-eyebrow">BANCOS · COMISIONES</p><h1>Comisión bancaria</h1><p>Consulte el detalle y las opciones disponibles para este documento.</p></div></header><main>
+  <header class="gentia-page-header gentia-document-banner" data-gentia-screen-header><div class="gentia-header-logo" aria-hidden="true"><img src="/gentia-logo-reversed.svg" alt="" width="128" height="56"></div><div class="gentia-header-copy"><p class="gentia-header-eyebrow">BANCOS · COMISIONES</p><h1 data-i18n="operations.customerPayments.bankFee">Comisión bancaria</h1><p>Consulte el detalle y las opciones disponibles para este documento.</p></div></header><main>
     <div class="toolbar" role="toolbar" aria-label="Acciones del documento">
-      <button id="printButton" class="print-button" type="button"><span aria-hidden="true">▣</span><span>Descargar PDF</span></button>
-      <button id="closeButton" class="close-button" type="button"><span aria-hidden="true">×</span><span>Cerrar</span></button>
+      <button id="printButton" class="print-button" type="button"><span aria-hidden="true">▣</span><span data-i18n="actions.downloadPdf">Descargar PDF</span></button>
+      <button id="closeButton" class="close-button" type="button"><span aria-hidden="true">×</span><span data-i18n="actions.close">Cerrar</span></button>
     </div>
-    <header><p>BANCOS · COM_BAN</p><h1>Comisión bancaria</h1><h2 id="number"></h2></header>
+    <header><p>BANCOS · COM_BAN</p><h1 data-i18n="operations.customerPayments.bankFee">Comisión bancaria</h1><h2 id="number"></h2></header>
     <section id="details"></section>
-    <h2>Impacto contable</h2>
-    <div class="document-table-scroll" role="region" aria-label="Impacto contable" tabindex="0"><table><thead><tr><th>Cuenta</th><th>Nombre</th><th>Nota</th><th>Débito</th><th>Crédito</th><th>Débito local</th><th>Crédito local</th></tr></thead><tbody id="impact"></tbody></table></div>
+    <h2 data-i18n="transactionEngine.accountingImpact">Impacto contable</h2>
+    <div class="document-table-scroll" role="region" aria-label="Impacto contable" tabindex="0"><table><thead><tr><th data-i18n="operations.common.account">Cuenta</th><th data-i18n="core.languages.name">Nombre</th><th data-i18n="ui.note">Nota</th><th data-i18n="reports.common.debit">Débito</th><th data-i18n="reports.common.credit">Crédito</th><th>Débito local</th><th>Crédito local</th></tr></thead><tbody id="impact"></tbody></table></div>
   </main>
   <script type="module" src="/bank-fee-view.js?v=20261111-export-review"></script>
 </body>

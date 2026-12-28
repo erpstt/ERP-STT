@@ -94,7 +94,7 @@ export function render(_ctx, _cache) {
     ]),
     _createElementVNode("section", _hoisted_3, [
       _createElementVNode("label", null, [
-        _cache[8] || (_cache[8] = _createElementVNode("span", null, "Rol a configurar", -1 /* CACHED */)),
+        _cache[8] || (_cache[8] = _createElementVNode("span", { "data-i18n": "admin.security.roleToConfigure" }, "Rol a configurar", -1 /* CACHED */)),
         _withDirectives(_createElementVNode("select", {
           "onUpdate:modelValue": _cache[1] || (_cache[1] = $event => ((_ctx.selectedRoleId) = $event)),
           disabled: _ctx.loading||_ctx.saving,
@@ -140,7 +140,8 @@ export function render(_ctx, _cache) {
       _createElementVNode("button", {
         type: "button",
         class: _normalizeClass({active:_ctx.activeTab==='standard'}),
-        onClick: _cache[3] || (_cache[3] = $event => (_ctx.activeTab='standard'))
+        onClick: _cache[3] || (_cache[3] = $event => (_ctx.activeTab='standard')),
+        "data-i18n": "admin.security.accessActions"
       }, "Acceso y acciones por módulo", 2 /* CLASS */),
       _createElementVNode("button", {
         type: "button",
@@ -208,11 +209,13 @@ export function render(_ctx, _cache) {
                       ? (_openBlock(), _createElementBlock("div", _hoisted_17, [
                           _createElementVNode("button", {
                             type: "button",
-                            onClick: $event => (_ctx.setModule(module,true))
+                            onClick: $event => (_ctx.setModule(module,true)),
+                            "data-i18n": "admin.security.allowModule"
                           }, "Permitir módulo", 8 /* PROPS */, _hoisted_18),
                           _createElementVNode("button", {
                             type: "button",
-                            onClick: $event => (_ctx.setModule(module,false))
+                            onClick: $event => (_ctx.setModule(module,false)),
+                            "data-i18n": "admin.security.removeAccess"
                           }, "Quitar acceso", 8 /* PROPS */, _hoisted_19)
                         ]))
                       : _createCommentVNode("v-if", true)
@@ -221,11 +224,11 @@ export function render(_ctx, _cache) {
                     _createElementVNode("table", null, [
                       _cache[16] || (_cache[16] = _createElementVNode("thead", null, [
                         _createElementVNode("tr", null, [
-                          _createElementVNode("th", null, "Opción del módulo"),
+                          _createElementVNode("th", { "data-i18n": "admin.security.moduleOption" }, "Opción del módulo"),
                           _createElementVNode("th", null, "Acceso"),
-                          _createElementVNode("th", null, "Crear"),
-                          _createElementVNode("th", null, "Editar"),
-                          _createElementVNode("th", null, "Eliminar")
+                          _createElementVNode("th", { "data-i18n": "actions.create" }, "Crear"),
+                          _createElementVNode("th", { "data-i18n": "actions.edit" }, "Editar"),
+                          _createElementVNode("th", { "data-i18n": "actions.delete" }, "Eliminar")
                         ])
                       ], -1 /* CACHED */)),
                       _createElementVNode("tbody", _hoisted_21, [
@@ -301,11 +304,13 @@ export function render(_ctx, _cache) {
                       ? (_openBlock(), _createElementBlock("div", _hoisted_27, [
                           _createElementVNode("button", {
                             type: "button",
-                            onClick: $event => (_ctx.setSpecialModule(module,true))
+                            onClick: $event => (_ctx.setSpecialModule(module,true)),
+                            "data-i18n": "admin.security.allowAll"
                           }, "Permitir todos", 8 /* PROPS */, _hoisted_28),
                           _createElementVNode("button", {
                             type: "button",
-                            onClick: $event => (_ctx.setSpecialModule(module,false))
+                            onClick: $event => (_ctx.setSpecialModule(module,false)),
+                            "data-i18n": "admin.security.removeAll"
                           }, "Quitar todos", 8 /* PROPS */, _hoisted_29)
                         ]))
                       : _createCommentVNode("v-if", true)
@@ -314,9 +319,9 @@ export function render(_ctx, _cache) {
                     _createElementVNode("table", _hoisted_31, [
                       _cache[18] || (_cache[18] = _createElementVNode("thead", null, [
                         _createElementVNode("tr", null, [
-                          _createElementVNode("th", null, "Permiso especial"),
-                          _createElementVNode("th", null, "Código técnico"),
-                          _createElementVNode("th", null, "Asignado")
+                          _createElementVNode("th", { "data-i18n": "admin.security.specialPermission" }, "Permiso especial"),
+                          _createElementVNode("th", { "data-i18n": "admin.security.technicalCode" }, "Código técnico"),
+                          _createElementVNode("th", { "data-i18n": "admin.security.assigned" }, "Asignado")
                         ])
                       ], -1 /* CACHED */)),
                       _createElementVNode("tbody", _hoisted_32, [
@@ -356,7 +361,7 @@ export function render(_ctx, _cache) {
     (_ctx.dirty&&!_ctx.administratorRole)
       ? (_openBlock(), _createElementBlock("footer", _hoisted_34, [
           _cache[20] || (_cache[20] = _createElementVNode("span", null, [
-            _createElementVNode("b", null, "Cambios sin guardar"),
+            _createElementVNode("b", { "data-i18n": "admin.security.unsavedChanges" }, "Cambios sin guardar"),
             _createElementVNode("small", null, "Guarda la matriz para aplicarla al rol.")
           ], -1 /* CACHED */)),
           _createElementVNode("button", {

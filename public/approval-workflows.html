@@ -12,11 +12,11 @@
   <header class="gentia-page-header"><div class="gentia-header-logo" aria-hidden="true"><img src="/gentia-logo-reversed.svg" alt="" width="128" height="56"></div>
     <div class="gentia-header-copy">
       <span class="eyebrow">WORKFLOW · CONFIGURACIÓN</span>
-      <h1>Flujos de aprobación</h1>
+      <h1 data-i18n="admin.workflow.flowsTitle">Flujos de aprobación</h1>
       <p class="muted">Inventario de aprobaciones, rutas automáticas y flujos por subsidiaria.</p>
     </div>
     <div class="actions gentia-header-actions">
-      <a class="button" href="/approval-inbox.html">Mis aprobaciones</a>
+      <a class="button" href="/approval-inbox.html" data-i18n="workflow.myApprovals">Mis aprobaciones</a>
       <button id="new" class="primary" hidden disabled>+ Nuevo flujo</button>
     </div>
   </header>
@@ -49,27 +49,27 @@
   </section>
   <section class="card" aria-labelledby="configuredTitle">
     <div class="card-head configured-heading">
-      <h2 id="configuredTitle">Flujos configurados</h2>
+      <h2 id="configuredTitle" data-i18n="admin.workflow.configuredFlows">Flujos configurados</h2>
       <p class="muted">Definiciones guardadas para la subsidiaria activa. Las rutas automáticas se describen en el inventario.</p>
     </div>
     <div id="list" class="content list" data-list-pagination data-pagination-label="Flujos configurados" data-pagination-item=".workflow-row"></div>
   </section>
   <section id="editor" class="card" hidden>
-    <div class="card-head between"><h2 id="formTitle">Nuevo flujo</h2><button id="close">Cerrar</button></div>
+    <div class="card-head between"><h2 id="formTitle" data-i18n="admin.workflow.newFlow">Nuevo flujo</h2><button id="close" data-i18n="actions.close">Cerrar</button></div>
     <form id="form" class="content">
       <div class="grid">
         <label>Nombre<input id="name" required></label>
         <label>Entidad destino<select id="entity" required></select></label>
-        <label>Estado<select id="active"><option value="true">Activo</option><option value="false">Inactivo</option></select></label>
+        <label>Estado<select id="active"><option value="true" data-i18n="common.active">Activo</option><option value="false" data-i18n="common.inactive">Inactivo</option></select></label>
         <label class="wide">Descripción<textarea id="description"></textarea></label>
       </div>
       <p id="paymentRequestRouteNotice" class="muted" role="note" hidden>Al enviar nuevas solicitudes de Pago de CxP, GENTIA utiliza el Aprobador Administrativo de la subsidiaria. Las reglas de esta pantalla no sustituyen esa configuración. En CxP, los flujos ya iniciados conservan su ruta e historial. Las solicitudes de Otros pagos pendientes de UP incorporan un nivel de aprobación administrativa posterior y conservan las decisiones registradas.</p>
       <div class="between" style="margin-top:22px">
-        <div><h2>Secuencia de aprobación</h2><p class="muted">Los niveles se ejecutan en el orden mostrado.</p></div>
+        <div><h2 data-i18n="admin.workflow.approvalSequence">Secuencia de aprobación</h2><p class="muted" data-i18n="admin.workflow.levelsOrder">Los niveles se ejecutan en el orden mostrado.</p></div>
         <button id="addRule" type="button">+ Agregar nivel</button>
       </div>
       <div id="rules"></div>
-      <div class="actions" style="justify-content:flex-end;margin-top:20px"><button id="cancel" type="button">Cancelar</button><button class="primary">Guardar flujo</button></div>
+      <div class="actions" style="justify-content:flex-end;margin-top:20px"><button id="cancel" type="button" data-i18n="actions.cancel">Cancelar</button><button class="primary" data-i18n="admin.workflow.saveFlow">Guardar flujo</button></div>
     </form>
   </section>
 </main>

@@ -8,9 +8,9 @@
 <link rel="stylesheet" href="/gentia-page-header.css?v=20261201-integrated-navigation-3"></head>
 <body>
 <header class="gentia-page-header gentia-document-banner" data-gentia-screen-header><div class="gentia-header-logo" aria-hidden="true"><img src="/gentia-logo-reversed.svg" alt="" width="128" height="56"></div><div class="gentia-header-copy"><p class="gentia-header-eyebrow">CONTABILIDAD · ASIENTOS DE DIARIO</p><h1>Comprobante de asiento</h1><p>Consulte el detalle y las opciones disponibles para este documento.</p></div></header><div class="actions">
-<a href="/">Volver</a>
-<button id="edit">Editar</button>
-<button id="pdf">Descargar PDF</button>
+<a href="/" data-i18n="actions.back">Volver</a>
+<button id="edit" data-i18n="actions.edit">Editar</button>
+<button id="pdf" data-i18n="actions.downloadPdf">Descargar PDF</button>
 </div>
 <main id="document">
 <header>
@@ -19,7 +19,7 @@
 <h1 id="journalTitle">Asiento contable</h1>
 </div>
 <div class="number">
-<span>Número</span>
+<span data-i18n="ui.number">Número</span>
 <strong id="number">
 </strong>
 </div>
@@ -32,28 +32,28 @@
 <table>
 <thead>
 <tr>
-<th>Cuenta</th>
-<th>Nombre</th>
-<th>Débito</th>
-<th>Crédito</th>
-<th>Impuesto</th>
-<th>Tasa</th>
-<th>Importe bruto</th>
-<th class="service-month-dimension-column" hidden>Mes de servicio</th>
-<th class="service-country-dimension-column" hidden>País de servicio</th>
-<th>Nota</th>
+<th data-i18n="operations.common.account">Cuenta</th>
+<th data-i18n="core.languages.name">Nombre</th>
+<th data-i18n="reports.common.debit">Débito</th>
+<th data-i18n="reports.common.credit">Crédito</th>
+<th data-i18n="ui.tax">Impuesto</th>
+<th data-i18n="operations.common.rate">Tasa</th>
+<th data-i18n="operations.salesInvoice.grossAmount">Importe bruto</th>
+<th class="service-month-dimension-column" hidden data-i18n="operations.salesInvoice.serviceMonth">Mes de servicio</th>
+<th class="service-country-dimension-column" hidden data-i18n="operations.salesInvoice.serviceCountry">País de servicio</th>
+<th data-i18n="ui.note">Nota</th>
 <th>Entidad</th>
-<th>Nombre</th>
-<th>Departamento</th>
-<th>Centro de costos</th>
-<th>Clase</th>
+<th data-i18n="core.languages.name">Nombre</th>
+<th data-i18n="ui.department">Departamento</th>
+<th data-i18n="ui.costCenter">Centro de costos</th>
+<th data-i18n="ui.class">Clase</th>
 </tr>
 </thead>
 <tbody id="lines">
 </tbody>
 <tfoot>
 <tr>
-<th colspan="2">Totales</th>
+<th colspan="2" data-i18n="operations.common.total">Totales</th>
 <th id="debit">
 </th>
 <th id="credit">
@@ -71,8 +71,8 @@
 <table>
 <thead>
 <tr>
-<th>Cuenta</th>
-<th>Nombre</th>
+<th data-i18n="operations.common.account">Cuenta</th>
+<th data-i18n="core.languages.name">Nombre</th>
 <th>Débito local</th>
 <th>Crédito local</th>
 <th>Fecha contabilización</th>

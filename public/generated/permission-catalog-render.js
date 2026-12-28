@@ -50,28 +50,28 @@ export function render(_ctx, _cache) {
         _createElementVNode("strong", null, "Este catálogo es administrado por el sistema"),
         _createElementVNode("p", null, [
           _createTextVNode("Los códigos no se crean, editan ni eliminan manualmente. Cambia el acceso de cada rol desde "),
-          _createElementVNode("b", null, "Permisos por rol"),
+          _createElementVNode("b", { "data-i18n": "security.rolePermissions" }, "Permisos por rol"),
           _createTextVNode(".")
         ])
       ])
     ], -1 /* CACHED */)),
     _createElementVNode("section", _hoisted_2, [
       _createElementVNode("article", null, [
-        _cache[5] || (_cache[5] = _createElementVNode("span", null, "Total de definiciones", -1 /* CACHED */)),
+        _cache[5] || (_cache[5] = _createElementVNode("span", { "data-i18n": "admin.security.totalDefinitions" }, "Total de definiciones", -1 /* CACHED */)),
         _createElementVNode("strong", null, _toDisplayString(_ctx.permissions.length), 1 /* TEXT */)
       ]),
       _createElementVNode("article", null, [
-        _cache[6] || (_cache[6] = _createElementVNode("span", null, "Permisos operativos", -1 /* CACHED */)),
+        _cache[6] || (_cache[6] = _createElementVNode("span", { "data-i18n": "admin.security.operationalPermissions" }, "Permisos operativos", -1 /* CACHED */)),
         _createElementVNode("strong", null, _toDisplayString(_ctx.operationalCount), 1 /* TEXT */),
         _cache[7] || (_cache[7] = _createElementVNode("small", null, "Controlan funciones activas", -1 /* CACHED */))
       ]),
       _createElementVNode("article", null, [
-        _cache[8] || (_cache[8] = _createElementVNode("span", null, "Definiciones heredadas", -1 /* CACHED */)),
+        _cache[8] || (_cache[8] = _createElementVNode("span", { "data-i18n": "admin.security.legacyDefinitions" }, "Definiciones heredadas", -1 /* CACHED */)),
         _createElementVNode("strong", null, _toDisplayString(_ctx.legacyCount), 1 /* TEXT */),
         _cache[9] || (_cache[9] = _createElementVNode("small", null, "Referencia histórica", -1 /* CACHED */))
       ]),
       _createElementVNode("article", null, [
-        _cache[10] || (_cache[10] = _createElementVNode("span", null, "Módulos documentados", -1 /* CACHED */)),
+        _cache[10] || (_cache[10] = _createElementVNode("span", { "data-i18n": "admin.security.documentedModules" }, "Módulos documentados", -1 /* CACHED */)),
         _createElementVNode("strong", null, _toDisplayString(_ctx.modules.length), 1 /* TEXT */)
       ])
     ]),
@@ -101,12 +101,15 @@ export function render(_ctx, _cache) {
         ])
       ]),
       _createElementVNode("label", null, [
-        _cache[15] || (_cache[15] = _createElementVNode("span", null, "Estado", -1 /* CACHED */)),
+        _cache[15] || (_cache[15] = _createElementVNode("span", { "data-i18n": "ui.status" }, "Estado", -1 /* CACHED */)),
         _withDirectives(_createElementVNode("select", {
           "onUpdate:modelValue": _cache[3] || (_cache[3] = $event => ((_ctx.statusFilter) = $event)),
           "data-list-pagination-filter": "*"
         }, [...(_cache[14] || (_cache[14] = [
-          _createElementVNode("option", { value: "" }, "Todos", -1 /* CACHED */),
+          _createElementVNode("option", {
+            value: "",
+            "data-i18n": "common.all"
+          }, "Todos", -1 /* CACHED */),
           _createElementVNode("option", { value: "operational" }, "Operativos", -1 /* CACHED */),
           _createElementVNode("option", { value: "legacy" }, "Heredados", -1 /* CACHED */)
         ]))], 512 /* NEED_PATCH */), [
@@ -126,10 +129,10 @@ export function render(_ctx, _cache) {
                   _createElementVNode("tr", null, [
                     _createElementVNode("th", null, "Módulo"),
                     _createElementVNode("th", null, "Permiso"),
-                    _createElementVNode("th", null, "Tipo"),
-                    _createElementVNode("th", null, "Estado"),
+                    _createElementVNode("th", { "data-i18n": "business.budget.type" }, "Tipo"),
+                    _createElementVNode("th", { "data-i18n": "ui.status" }, "Estado"),
                     _createElementVNode("th", null, "Roles asignados"),
-                    _createElementVNode("th", null, "Código técnico")
+                    _createElementVNode("th", { "data-i18n": "admin.security.technicalCode" }, "Código técnico")
                   ])
                 ], -1 /* CACHED */)),
                 _createElementVNode("tbody", _hoisted_11, [

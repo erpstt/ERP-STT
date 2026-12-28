@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="/gentia-page-header.css?v=20261201-integrated-navigation-3"></head>
 <body>
 <main class="vat-page">
-  <a class="back-link" href="/informes/contabilidad">← Todos los informes</a>
+  <a class="back-link" href="/informes/contabilidad" data-i18n="business.forecast.back">← Todos los informes</a>
   <header class="report-heading gentia-page-header"><div class="gentia-header-logo" aria-hidden="true"><img src="/gentia-logo-reversed.svg" alt="" width="128" height="56"></div>
     <div class="gentia-header-copy">
       <p class="eyebrow">FISCAL · IMPUESTOS INDIRECTOS</p>
@@ -35,13 +35,13 @@
         <details id="statusPicker" class="multi-select">
           <summary><span id="statusSummary">Todos los estados</span><span class="chevron" aria-hidden="true">⌄</span></summary>
           <div class="multi-menu">
-            <div class="multi-menu-head"><b>Estados a incluir</b><button id="clearStatuses" type="button">Usar todos</button></div>
+            <div class="multi-menu-head"><b>Estados a incluir</b><button id="clearStatuses" type="button" data-i18n="admin.tax.useAll">Usar todos</button></div>
             <div id="statusOptions" class="status-options"></div>
           </div>
         </details>
       </label>
       <label class="switch-field"><span>Incluir notas de crédito y débito</span><span class="gentia-switch"><input id="includeAdjustments" type="checkbox" role="switch" checked><span aria-hidden="true"></span></span><small>Incluye las notas contabilizadas en el periodo; sus importes ya forman parte de las bases y del impuesto neto.</small></label>
-      <button id="generate" class="button primary" type="submit">Generar declaración</button>
+      <button id="generate" class="button primary" type="submit" data-i18n="admin.tax.generateDeclaration">Generar declaración</button>
     </div>
     <p class="filter-note">Los importes se presentan en la moneda local de la empresa. Seleccione una fila de tarifa para revisar los documentos que forman su base e impuesto.</p>
   </form>
@@ -58,15 +58,15 @@
     <p class="filter-note">El impuesto calculado y el impuesto neto ya incluyen las notas seleccionadas. <b>IVA de notas</b> muestra su efecto informativo: notas de débito (+) menos notas de crédito (−). No se suma ni se resta de nuevo. La exoneración se presenta por separado.</p>
     <div class="declaration-grid">
       <section class="tax-section sales-section" aria-labelledby="salesTitle">
-        <header><div><span class="section-icon">V</span><div><h2 id="salesTitle">Ventas · Débito fiscal</h2><p>Impuesto trasladado a clientes por tarifa.</p></div></div><strong id="salesTaxTotal">—</strong></header>
+        <header><div><span class="section-icon">V</span><div><h2 id="salesTitle" data-i18n="admin.tax.salesDebit">Ventas · Débito fiscal</h2><p>Impuesto trasladado a clientes por tarifa.</p></div></div><strong id="salesTaxTotal">—</strong></header>
         <div id="salesTable" class="tax-table-wrap"></div>
       </section>
       <section class="tax-section purchases-section" aria-labelledby="purchasesTitle">
-        <header><div><span class="section-icon">C</span><div><h2 id="purchasesTitle">Compras · Crédito fiscal</h2><p>Impuesto soportado y acreditable por tarifa.</p></div></div><strong id="purchaseTaxTotal">—</strong></header>
+        <header><div><span class="section-icon">C</span><div><h2 id="purchasesTitle" data-i18n="admin.tax.purchasesCredit">Compras · Crédito fiscal</h2><p>Impuesto soportado y acreditable por tarifa.</p></div></div><strong id="purchaseTaxTotal">—</strong></header>
         <div id="purchasesTable" class="tax-table-wrap"></div>
       </section>
       <section class="tax-section settlement-section" aria-labelledby="settlementTitle">
-        <header><div><span class="section-icon">=</span><div><h2 id="settlementTitle">Liquidación del periodo</h2><p>Conciliación del débito, crédito, retenciones y saldos anteriores.</p></div></div><span id="settlementStatus" class="settlement-status">Sin calcular</span></header>
+        <header><div><span class="section-icon">=</span><div><h2 id="settlementTitle" data-i18n="admin.tax.periodSettlement">Liquidación del periodo</h2><p>Conciliación del débito, crédito, retenciones y saldos anteriores.</p></div></div><span id="settlementStatus" class="settlement-status" data-i18n="reports.eightColumn.notCalculated">Sin calcular</span></header>
         <div id="settlementContent" class="settlement-content"></div>
       </section>
     </div>
@@ -76,14 +76,14 @@
 <dialog id="detailDialog" class="detail-dialog">
   <div class="dialog-card">
     <header class="dialog-heading">
-      <div><p id="detailEyebrow" class="eyebrow">DETALLE FISCAL</p><h2 id="detailTitle">Documentos de la tarifa</h2><p id="detailDescription"></p></div>
+      <div><p id="detailEyebrow" class="eyebrow">DETALLE FISCAL</p><h2 id="detailTitle" data-i18n="admin.tax.rateDocuments">Documentos de la tarifa</h2><p id="detailDescription"></p></div>
       <button id="closeDetail" class="close-button" type="button" aria-label="Cerrar">×</button>
     </header>
     <div id="detailSummary" class="detail-summary"></div>
     <div class="detail-table-wrap">
-      <table><thead><tr><th>Fecha</th><th>Documento</th><th>Cliente / Proveedor</th><th>Identificación</th><th>Estado</th><th class="number">Base imponible</th><th class="number">Impuesto calculado</th><th class="number">Exonerado</th><th class="number">Impuesto neto</th><th class="number">Total</th></tr></thead><tbody id="detailRows"></tbody></table>
+      <table><thead><tr><th data-i18n="ui.date">Fecha</th><th data-i18n="admin.documents.document">Documento</th><th>Cliente / Proveedor</th><th data-i18n="operations.paymentRequests.beneficiaryIdentification">Identificación</th><th data-i18n="ui.status">Estado</th><th class="number" data-i18n="admin.tax.taxableBase">Base imponible</th><th class="number">Impuesto calculado</th><th class="number">Exonerado</th><th class="number">Impuesto neto</th><th class="number" data-i18n="ui.total">Total</th></tr></thead><tbody id="detailRows"></tbody></table>
     </div>
-    <footer><button id="closeDetailFooter" class="button primary" type="button">Cerrar detalle</button></footer>
+    <footer><button id="closeDetailFooter" class="button primary" type="button" data-i18n="admin.tax.closeDetail">Cerrar detalle</button></footer>
   </div>
 </dialog>
 <script type="module" src="/vat-declaration-report.js?v=20261218-vat-notes-included"></script>

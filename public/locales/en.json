@@ -22,7 +22,8 @@
     "unassigned": "Unassigned",
     "notAvailable": "Not available",
     "required": "Required",
-    "optional": "Optional"
+    "optional": "Optional",
+    "retry": "Retry"
   },
   "actions": {
     "create": "Create",
@@ -421,5 +422,27 @@
     "invalidAmount": "Enter a valid amount.",
     "networkError": "Could not connect to the server.",
     "unexpectedError": "An unexpected error occurred."
+  },
+  "shell": {
+    "support": "Support",
+    "reports": "Reports",
+    "module": "MODULE",
+    "start": "Select a module option to start working.",
+    "openApprovals": "Open my approvals",
+    "openTaxes": "Open tax calendar alerts",
+    "taxAlerts": "Tax calendar alerts",
+    "loadingRecords": "Loading records…",
+    "hideMenu": "Hide module menu",
+    "menu": "Module menu",
+    "hide": "Hide menu",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "showMenu": "Show module menu",
+    "show": "Show menu",
+    "breadcrumb": "Breadcrumb",
+    "goModule": "Go to module {module}",
+    "closeMenu": "Close module menu",
+    "erpModules": "ERP modules",
+    "user": "User: {name}"
   }
 }

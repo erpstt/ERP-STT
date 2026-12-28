@@ -8,12 +8,12 @@
 <link rel="stylesheet" href="/gentia-page-header.css?v=20261201-integrated-navigation-3"></head>
 <body>
 <main class="report-page">
-  <a class="back-link" href="/informes/contabilidad">← Todos los reportes</a>
+  <a class="back-link" href="/informes/contabilidad" data-i18n="reports.common.allReports">← Todos los reportes</a>
 
   <header class="report-heading gentia-page-header"><div class="gentia-header-logo" aria-hidden="true"><img src="/gentia-logo-reversed.svg" alt="" width="128" height="56"></div>
     <div class="gentia-header-copy">
       <p class="eyebrow">CONTABILIDAD · OPERACIONES INTERCOMPANY</p>
-      <h1>Cuentas comerciales intercompany</h1>
+      <h1 data-i18n="reports.catalog.intercompany-commercial.title">Cuentas comerciales intercompany</h1>
       <p class="lead">Cartera comercial de clientes y proveedores intercompany en las cuentas 113002 y 211002, separada por tercero y moneda.</p>
     </div>
     <div class="export-actions gentia-header-actions" aria-label="Descargar reporte">
@@ -25,8 +25,8 @@
 
   <form id="filters" class="panel filters">
     <div class="panel-title">
-      <div><span class="step">1</span><div><b>Parámetros del reporte</b><small>Defina la empresa, el período, el tercero comercial y la moneda que desea consultar.</small></div></div>
-      <button id="resetFilters" class="button quiet" type="button">Restablecer</button>
+      <div><span class="step">1</span><div><b data-i18n="reports.filters">Parámetros del reporte</b><small>Defina la empresa, el período, el tercero comercial y la moneda que desea consultar.</small></div></div>
+      <button id="resetFilters" class="button quiet" type="button" data-i18n="actions.reset">Restablecer</button>
     </div>
     <div class="filter-grid">
       <label>Subsidiaria<select id="subsidiary" required></select></label>
@@ -42,7 +42,7 @@
       </select></label>
       <label class="check-field"><input id="onlyPending" type="checkbox" checked><span>Solo documentos con saldo pendiente</span></label>
       <label class="search-field">Búsqueda<input id="search" type="search" maxlength="120" placeholder="Factura, tercero, identificación, asiento o concepto"></label>
-      <button id="generate" class="button primary" type="submit">Generar reporte</button>
+      <button id="generate" class="button primary" type="submit" data-i18n="actions.generateReport">Generar reporte</button>
     </div>
   </form>
 
@@ -56,27 +56,27 @@
   <div id="results" class="results" hidden>
     <section id="receivablesSection" class="panel balance-section receivable-section">
       <header class="section-heading"><div><span class="section-icon">CxC</span><div><p>SECCIÓN A · CUENTA 113002</p><h2>Cuentas por cobrar clientes intercompany</h2><small>Facturas y saldos por cliente y moneda.</small></div></div><span id="receivablesCount" class="record-count">0 registros</span></header>
-      <div class="table-wrap"><table><thead><tr><th>Cliente</th><th>Moneda</th><th class="number">Documentos pendientes</th><th class="number">Saldo inicial</th><th class="number">Débitos</th><th class="number">Créditos</th><th class="number">Saldo Mayor</th><th class="number">Saldo auxiliar</th><th class="number">Diferencia</th></tr></thead><tbody id="receivablesRows"></tbody></table></div>
+      <div class="table-wrap"><table><thead><tr><th data-i18n="ui.customer">Cliente</th><th data-i18n="ui.currency">Moneda</th><th class="number">Documentos pendientes</th><th class="number">Saldo inicial</th><th class="number">Débitos</th><th class="number">Créditos</th><th class="number">Saldo Mayor</th><th class="number">Saldo auxiliar</th><th class="number">Diferencia</th></tr></thead><tbody id="receivablesRows"></tbody></table></div>
     </section>
 
     <section id="payablesSection" class="panel balance-section payable-section">
       <header class="section-heading"><div><span class="section-icon">CxP</span><div><p>SECCIÓN B · CUENTA 211002</p><h2>Cuentas por pagar proveedores intercompany</h2><small>Facturas y saldos por proveedor y moneda.</small></div></div><span id="payablesCount" class="record-count">0 registros</span></header>
-      <div class="table-wrap"><table><thead><tr><th>Proveedor</th><th>Moneda</th><th class="number">Documentos pendientes</th><th class="number">Saldo inicial</th><th class="number">Débitos</th><th class="number">Créditos</th><th class="number">Saldo Mayor</th><th class="number">Saldo auxiliar</th><th class="number">Diferencia</th></tr></thead><tbody id="payablesRows"></tbody></table></div>
+      <div class="table-wrap"><table><thead><tr><th data-i18n="ui.supplier">Proveedor</th><th data-i18n="ui.currency">Moneda</th><th class="number">Documentos pendientes</th><th class="number">Saldo inicial</th><th class="number">Débitos</th><th class="number">Créditos</th><th class="number">Saldo Mayor</th><th class="number">Saldo auxiliar</th><th class="number">Diferencia</th></tr></thead><tbody id="payablesRows"></tbody></table></div>
     </section>
 
     <section id="netSection" class="panel net-section">
       <header class="section-heading"><div><span class="section-icon">=</span><div><p>SECCIÓN C</p><h2>Resumen comercial por moneda</h2><small>La diferencia CxC menos CxP es informativa; no representa compensación legal entre clientes y proveedores.</small></div></div><span id="netCount" class="record-count">0 monedas</span></header>
-      <div class="table-wrap"><table><thead><tr><th>Moneda</th><th class="number">Clientes por cobrar</th><th class="number">Proveedores por pagar</th><th class="number">Diferencia informativa</th><th>Resultado</th></tr></thead><tbody id="netRows"></tbody></table></div>
+      <div class="table-wrap"><table><thead><tr><th data-i18n="ui.currency">Moneda</th><th class="number">Clientes por cobrar</th><th class="number">Proveedores por pagar</th><th class="number">Diferencia informativa</th><th data-i18n="reports.common.result">Resultado</th></tr></thead><tbody id="netRows"></tbody></table></div>
     </section>
 
     <section id="localSection" class="panel local-section">
       <header class="section-heading"><div><span class="section-icon">ML</span><div><p>CONTROL MULTIMONEDA</p><h2>Equivalencia en moneda local por tercero</h2><small>Cada moneda original permanece separada; los importes se muestran también en la moneda funcional de la subsidiaria.</small></div></div><span id="localCount" class="record-count">0 equivalencias</span></header>
-      <div class="table-wrap"><table><thead><tr><th>Subsidiaria</th><th>Cliente / proveedor</th><th>Moneda original</th><th>Moneda funcional</th><th class="number">CxC equivalente</th><th class="number">CxP equivalente</th><th class="number">Diferencia</th></tr></thead><tbody id="localRows"></tbody></table></div>
+      <div class="table-wrap"><table><thead><tr><th data-i18n="ui.subsidiary">Subsidiaria</th><th>Cliente / proveedor</th><th>Moneda original</th><th>Moneda funcional</th><th class="number">CxC equivalente</th><th class="number">CxP equivalente</th><th class="number">Diferencia</th></tr></thead><tbody id="localRows"></tbody></table></div>
     </section>
 
     <section id="detailSection" class="panel detail-section">
       <header class="section-heading"><div><span class="section-icon">≡</span><div><p>TRAZABILIDAD</p><h2>Detalle de documentos</h2><small>Cada factura conserva su cliente o proveedor, cuenta contable, moneda original y saldo pendiente.</small></div></div><span id="detailCount" class="record-count">0 documentos</span></header>
-      <div class="table-wrap"><table><thead><tr><th>Fecha</th><th>Vencimiento</th><th>Tipo</th><th>Factura / asiento</th><th>Cliente / proveedor</th><th>Moneda</th><th>Cuenta contable</th><th>Antigüedad</th><th class="number">Importe</th><th class="number">Cobros / pagos</th><th class="number">Notas de crédito</th><th class="number">Notas de débito</th><th class="number">Saldo pendiente</th></tr></thead><tbody id="detailRows"></tbody></table></div>
+      <div class="table-wrap"><table><thead><tr><th data-i18n="ui.date">Fecha</th><th data-i18n="operations.common.dueDate">Vencimiento</th><th data-i18n="business.budget.type">Tipo</th><th>Factura / asiento</th><th>Cliente / proveedor</th><th data-i18n="ui.currency">Moneda</th><th data-i18n="ui.account">Cuenta contable</th><th>Antigüedad</th><th class="number" data-i18n="operations.common.amount">Importe</th><th class="number">Cobros / pagos</th><th class="number" data-i18n="sales.creditNotes">Notas de crédito</th><th class="number" data-i18n="sales.debitNotes">Notas de débito</th><th class="number" data-i18n="operations.paymentRequests.pendingBalance">Saldo pendiente</th></tr></thead><tbody id="detailRows"></tbody></table></div>
     </section>
   </div>
 </main>

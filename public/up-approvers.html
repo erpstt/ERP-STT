@@ -22,7 +22,7 @@
     <section class="company-strip" aria-label="Contexto de empresa">
       <div class="company-mark" aria-hidden="true">UP</div>
       <div>
-        <span>EMPRESA ACTIVA</span>
+        <span data-i18n="header.activeCompany">EMPRESA ACTIVA</span>
         <strong id="activeCompany">Cargando empresa…</strong>
       </div>
       <span class="context-tag">Centros de costos · CLIENTE</span>
@@ -32,7 +32,7 @@
 
     <section id="accessDenied" class="state-card" hidden>
       <span class="state-symbol" aria-hidden="true">!</span>
-      <h2>Acceso restringido</h2>
+      <h2 data-i18n="admin.security.restrictedAccess">Acceso restringido</h2>
       <p>No tiene permiso para consultar el mantenimiento de Aprobadores UP.</p>
     </section>
 
@@ -41,7 +41,7 @@
         <div class="step-copy">
           <span class="step-number" aria-hidden="true">1</span>
           <div>
-            <h2 id="consultationTitle">Seleccione el aprobador actual</h2>
+            <h2 id="consultationTitle" data-i18n="admin.security.selectCurrentApprover">Seleccione el aprobador actual</h2>
             <p>Se mostrarán únicamente sus centros de costos de tipo CLIENTE en la empresa activa.</p>
           </div>
         </div>
@@ -54,7 +54,7 @@
               <option value="">Seleccione un aprobador</option>
             </select>
           </label>
-          <button id="consult" class="button primary" type="button" disabled data-list-pagination-filter="centerRows">Consultar centros</button>
+          <button id="consult" class="button primary" type="button" disabled data-list-pagination-filter="centerRows" data-i18n="admin.security.consultCenters">Consultar centros</button>
         </div>
       </section>
 
@@ -63,7 +63,7 @@
           <div class="step-copy">
             <span class="step-number" aria-hidden="true">2</span>
             <div>
-              <h2 id="resultsTitle">Centros de costos asignados</h2>
+              <h2 id="resultsTitle" data-i18n="admin.security.assignedCostCenters">Centros de costos asignados</h2>
               <p id="resultsCaption">Seleccione un aprobador para cargar sus asignaciones.</p>
             </div>
           </div>
@@ -97,9 +97,9 @@
                 </th>
                 <th>Código CC</th>
                 <th>Nombre del centro de costos</th>
-                <th>Subsidiaria</th>
+                <th data-i18n="ui.subsidiary">Subsidiaria</th>
                 <th>Tipo CC</th>
-                <th>Estado</th>
+                <th data-i18n="ui.status">Estado</th>
               </tr>
             </thead>
             <tbody id="centerRows" data-list-pagination data-pagination-label="Centros de costos" data-pagination-selection="all"></tbody>
@@ -108,7 +108,7 @@
 
         <div id="emptyState" class="empty-state">
           <span class="empty-icon" aria-hidden="true">◎</span>
-          <h3>Seleccione un aprobador UP</h3>
+          <h3 data-i18n="admin.security.selectUpApprover">Seleccione un aprobador UP</h3>
           <p>La consulta mostrará aquí todos los centros de costos CLIENTE que tiene asignados.</p>
         </div>
       </section>
@@ -156,7 +156,7 @@
       <header class="dialog-header">
         <div>
           <p class="eyebrow">CONFIRMACIÓN DE REASIGNACIÓN</p>
-          <h2 id="confirmTitle">Revisar cambio de Aprobador UP</h2>
+          <h2 id="confirmTitle" data-i18n="admin.security.reviewChange">Revisar cambio de Aprobador UP</h2>
           <p id="confirmDescription">Verifique el responsable y el alcance antes de continuar.</p>
         </div>
         <button id="closeDialog" class="dialog-close" type="button" aria-label="Cerrar">×</button>
@@ -199,8 +199,8 @@
       </div>
 
       <footer class="dialog-footer">
-        <button id="cancelDialog" class="button secondary" type="button">Volver</button>
-        <button id="confirmReassign" class="button primary" type="submit">Confirmar reasignación</button>
+        <button id="cancelDialog" class="button secondary" type="button" data-i18n="actions.back">Volver</button>
+        <button id="confirmReassign" class="button primary" type="submit" data-i18n="admin.security.confirmReassignment">Confirmar reasignación</button>
       </footer>
     </form>
   </dialog>
