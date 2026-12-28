@@ -4,7 +4,7 @@ export const GENTIA_SUPPORTED_LOCALES = Object.freeze([
   { code: 'en', isoCode: 'ENG', name: 'English' },
   { code: 'pt', isoCode: 'POR', name: 'Português' }
 ]);
-export const GENTIA_TRANSLATION_BUNDLES = Object.freeze(['operations', 'reports', 'admin', 'business']);
+export const GENTIA_TRANSLATION_BUNDLES = Object.freeze(['operations', 'reports', 'admin', 'business', 'support']);
 
 const aliases = new Map([
   ['es', 'es'], ['es-es', 'es'], ['es-cr', 'es'], ['spa', 'es'], ['spanish', 'es'], ['espanol', 'es'],
@@ -145,11 +145,11 @@ export class GentiaI18n extends EventTarget {
   async load(locale) {
     const code = normalizeGentiaLocale(locale, this.defaultLocale);
     if (this.messages.has(code)) return this.messages.get(code);
-    const response = await fetch(`${this.baseUrl}/${code}.json?v=20261228-complete-ui-translations-7`, { headers: { Accept: 'application/json' } });
+    const response = await fetch(`${this.baseUrl}/${code}.json?v=20261228-support-i18n`, { headers: { Accept: 'application/json' } });
     if (!response.ok) throw new Error(`No fue posible cargar el idioma ${code}.`);
     const messages = await response.json();
     const fragments = await Promise.allSettled(GENTIA_TRANSLATION_BUNDLES.map(async bundle => {
-      const fragmentResponse = await fetch(`${this.baseUrl}/modules/${bundle}/${code}.json?v=20261228-complete-ui-translations-7`, { headers: { Accept: 'application/json' } });
+      const fragmentResponse = await fetch(`${this.baseUrl}/modules/${bundle}/${code}.json?v=20261228-support-i18n`, { headers: { Accept: 'application/json' } });
       if (!fragmentResponse.ok) throw new Error(`No fue posible cargar el fragmento ${bundle}/${code}.`);
       return fragmentResponse.json();
     }));
@@ -165,6 +165,8 @@ export class GentiaI18n extends EventTarget {
     const locales = [this.defaultLocale, ...GENTIA_SUPPORTED_LOCALES.map(item => item.code).filter(code => code !== this.defaultLocale)];
     for (const locale of locales) {
       for (const [key, value] of this.flatMessages.get(locale) ?? []) {
+        // Support messages use explicit bindings; never infer them from user content.
+        if (key.startsWith('support.')) continue;
         const exact = normalized(value);
         if (!value.includes('{') && exact && !reverse.has(exact)) reverse.set(exact, key);
         const matcher = templateMatcher(key, value);
@@ -265,9 +267,11 @@ export class GentiaI18n extends EventTarget {
   }
 
   translateExplicit(element) {
-    if (!canTranslateElement(element)) return;
+    // Textarea contents are user data; explicitly marked UI attributes are safe.
+    const attributesOnly = element?.tagName === 'TEXTAREA' && !element.isContentEditable && !element.closest?.('[data-i18n-ignore]');
+    if (!canTranslateElement(element) && !attributesOnly) return;
     const parameters = parseParameters(element);
-    if (element.dataset.i18n) element.textContent = this.t(element.dataset.i18n, parameters, element.textContent);
+    if (!attributesOnly && element.dataset.i18n) element.textContent = this.t(element.dataset.i18n, parameters, element.textContent);
     for (const attribute of translatedAttributes) {
       const dataName = `i18n${attribute.split('-').map(part => part.charAt(0).toUpperCase() + part.slice(1)).join('')}`;
       const key = element.dataset[dataName];

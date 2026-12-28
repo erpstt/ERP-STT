@@ -7,7 +7,7 @@ import test from 'node:test';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const publicRoot = join(root, 'public');
 const locales = ['es', 'en', 'pt'];
-const bundles = ['operations', 'reports', 'admin', 'business'];
+const bundles = ['operations', 'reports', 'admin', 'business', 'support'];
 
 function merge(target, source) {
   for (const [key, value] of Object.entries(source ?? {})) {

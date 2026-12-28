@@ -264,6 +264,7 @@ jobs:
             scripts/i18n-record-audit-ui.test.mjs \
             scripts/test-i18n-locale-coverage.test.mjs \
             scripts/test-i18n-explicit-coverage.test.mjs \
+            scripts/support-i18n-ui.test.mjs \
             scripts/test-i18n-operations-coverage.test.mjs \
             scripts/test-i18n-reports-coverage.test.mjs \
             scripts/test-i18n-admin-coverage.test.mjs \

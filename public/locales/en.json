@@ -111,7 +111,11 @@
     "consolidation": "Consolidation",
     "ai": "AI",
     "reports": "Reports",
-    "dashboard": "Dashboard"
+    "dashboard": "Dashboard",
+    "supportDashboard": "Support dashboard",
+    "supportCases": "Support cases",
+    "supportAcademy": "Gentia Academy",
+    "supportCatalogs": "Areas and categories"
   },
   "core": {
     "catalogs": "CORE · CATALOGS",

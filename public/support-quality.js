@@ -1,15 +1,16 @@
-import {createQualityTargets} from './support-quality-targets.js?v=20261210-quality-kpis-1';
+import {supportLocale, bindSupportText} from './support-i18n.js?v=20261228-support-i18n';
+import {createQualityTargets} from './support-quality-targets.js?v=20261228-support-i18n';
 export function createQualityReports({headers}){
  const $=id=>document.getElementById(id),targetsForm=createQualityTargets();let revision='',requestId=null,busy=false;
  const currentMonth=()=>{const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Costa_Rica',year:'numeric',month:'2-digit'}).formatToParts(new Date());return parts.find(p=>p.type==='year').value+'-'+parts.find(p=>p.type==='month').value;};
- const message=text=>{$('qualityMessage').textContent=text;};
+ const message=text=>{bindSupportText($('qualityMessage'),text);};
  async function call(action,payload={}){const response=await fetch(`/api/support/quality/${action}`,{method:'POST',headers:headers(),body:JSON.stringify(payload)});const data=await response.json();if(!response.ok)throw Error(data?.error?.message||data?.error||'No fue posible completar la operación.');return data;}
  async function load(){
   try{const data=await call('settings');revision=data.settings.updated_at;targetsForm.load(data.settings.targets);$('qualityEmail').value=data.settings.recipient;$('qualityEnabled').checked=data.settings.enabled;$('qualityMonth').value=currentMonth();
-   $('qualitySmtp').textContent=data.smtpEnabled?'El correo se envía mediante el servicio SMTP de GENTIA.':'SMTP no está configurado. Puede descargar el PDF; los envíos requieren configurar el correo del servidor.';
+   bindSupportText($('qualitySmtp'),data.smtpEnabled?'El correo se envía mediante el servicio SMTP de GENTIA.':'SMTP no está configurado. Puede descargar el PDF; los envíos requieren configurar el correo del servidor.');
    const tbody=$('qualityHistory');tbody.replaceChildren();
-   for(const row of data.history){const tr=document.createElement('tr');for(const value of [String(row.month).slice(0,7),row.recipient,row.status,new Intl.DateTimeFormat('es-CR',{dateStyle:'short',timeStyle:'short',timeZone:'America/Costa_Rica'}).format(new Date(row.created_at)),row.error||'']){const td=document.createElement('td');td.textContent=value;tr.append(td);}tbody.append(tr);}
-   if(!data.history.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=5;td.textContent='Todavía no hay envíos registrados.';tr.append(td);tbody.append(tr);}
+   for(const row of data.history){const tr=document.createElement('tr');for(const value of [String(row.month).slice(0,7),row.recipient,row.status,new Intl.DateTimeFormat(supportLocale(),{dateStyle:'short',timeStyle:'short',timeZone:'America/Costa_Rica'}).format(new Date(row.created_at)),row.error||'']){const td=document.createElement('td');td.textContent=value;tr.append(td);}tbody.append(tr);}
+   if(!data.history.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=5;bindSupportText(td,'Todavía no hay envíos registrados.');tr.append(td);tbody.append(tr);}
   }catch(error){message(error.message);}
  }
  async function run(task){if(busy)return;busy=true;document.querySelectorAll('[data-quality-button]').forEach(el=>el.disabled=true);try{await task();}catch(error){message(error.message);}finally{busy=false;document.querySelectorAll('[data-quality-button]').forEach(el=>el.disabled=false);}}

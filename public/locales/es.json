@@ -111,7 +111,11 @@
     "consolidation": "Consolidación",
     "ai": "IA",
     "reports": "Reportes",
-    "dashboard": "Panel principal"
+    "dashboard": "Panel principal",
+    "supportDashboard": "Dashboard de soporte",
+    "supportCases": "Casos de soporte",
+    "supportAcademy": "Academia Gentia",
+    "supportCatalogs": "Áreas y categorías"
   },
   "core": {
     "catalogs": "CORE · CATÁLOGOS",
