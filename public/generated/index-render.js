@@ -2009,7 +2009,7 @@ export function render(_ctx, _cache) {
                                     onClick: _cache[36] || (_cache[36] = $event => (_ctx.openRecordForm()))
                                   }, [
                                     _cache[201] || (_cache[201] = _createElementVNode("span", null, "＋", -1 /* CACHED */)),
-                                    _createTextVNode(" Crear " + _toDisplayString(_ctx.activeCatalog.singular), 1 /* TEXT */)
+                                    _createTextVNode(" " + _toDisplayString(_ctx.t('shell.createRecord',{item:_ctx.uiText(_ctx.activeCatalog.singular)})), 1 /* TEXT */)
                                   ]))
                                 : _createCommentVNode("v-if", true)
                             ])
