@@ -224,6 +224,7 @@ jobs:
             scripts/retired-pdf-template-operator.test.mjs \
             scripts/validate-migration-rollback-preview.test.mjs \
             scripts/test-sales-invoice-pdf-unification-db.mjs \
+            scripts/sales-invoice-edit-document-reference.test.mjs \
             scripts/sales-pdf-unification-entrypoint-safety.test.mjs \
             scripts/asset-disposal-public-errors.test.mjs \
             scripts/asset-disposal-public-errors-isolation.test.mjs \
