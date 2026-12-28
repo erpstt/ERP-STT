@@ -31,7 +31,7 @@ test('language messages require the exact non-opaque current origin before chang
 });
 
 test('the shell and server-injected language module both select the origin-hardened version',async()=>{
- const versions=[['../public/index.html','20261228-complete-ui-translations-3'],['../src/server.ts','20261228-complete-ui-translations-3']];
+ const versions=[['../public/index.html','20261228-complete-ui-translations-4'],['../src/server.ts','20261228-complete-ui-translations-4']];
  for(const [file,version] of versions){
   const text=await readFile(new URL(file,import.meta.url),'utf8'),references=[...text.matchAll(/src="(\/i18n\.js\?[^"\s]+)"/g)].map(match=>match[1]);
   assert.deepEqual(references,['/i18n.js?v='+version]);

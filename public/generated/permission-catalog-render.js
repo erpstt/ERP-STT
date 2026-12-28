@@ -128,7 +128,7 @@ export function render(_ctx, _cache) {
                 _cache[17] || (_cache[17] = _createElementVNode("thead", null, [
                   _createElementVNode("tr", null, [
                     _createElementVNode("th", null, "Módulo"),
-                    _createElementVNode("th", null, "Permiso"),
+                    _createElementVNode("th", { "data-i18n": "catalogFields.text28" }, "Permiso"),
                     _createElementVNode("th", { "data-i18n": "business.budget.type" }, "Tipo"),
                     _createElementVNode("th", { "data-i18n": "ui.status" }, "Estado"),
                     _createElementVNode("th", null, "Roles asignados"),

@@ -399,9 +399,9 @@
         <section v-else class="records-view">
           <div class="records-head gentia-page-header"><div class="gentia-header-logo" aria-hidden="true"><img src="/gentia-logo-reversed.svg" alt="" width="128" height="56"></div>
 <div class="gentia-header-copy">
-<p class="eyebrow">{{ currentModule.toUpperCase() }} · CATÁLOGOS</p>
+<p class="eyebrow">{{ t('shell.catalogHeading',{module:uiText(currentModule).toUpperCase()}) }}</p>
 <h1>{{ uiText(activeCatalog.title) }}</h1>
-<p class="dashboard-copy">{{ activeCatalog.description }}</p>
+<p class="dashboard-copy">{{ uiText(activeCatalog.description) }}</p>
 <p v-if="activeCatalog.inventoryGlobal" class="dashboard-copy">Catálogo global para todas las subsidiarias. Los cambios requieren permiso explícito; los registros utilizados tienen restricciones.</p>
 <p v-if="activeCatalog.slug==='products'" class="dashboard-copy">Edite el producto para seleccionar las empresas que pueden utilizarlo.</p>
 <p v-else-if="activeCatalog.inventoryMaster" class="dashboard-copy">Mantenimiento de la subsidiaria activa. Los maestros compartidos y sus asignaciones requieren mantenimiento central autorizado.</p>
@@ -470,7 +470,7 @@
 <p v-if="invoiceFilterMessage" class="form-warning" role="alert">{{ invoiceFilterMessage }}</p>
 </div>
 <div v-if="bankStatementCatalog" class="bank-statement-filters" role="group" aria-label="Filtros de extractos bancarios">
-<label><span>Cuenta bancaria</span><select v-model="bankStatementFilters.account" :disabled="tableLoading" aria-label="Filtrar extractos por cuenta"><option value="" data-i18n="bankingReview.text13">Todas las cuentas</option><option v-for="option in bankStatementAccountOptions" :key="option.value" :value="option.value">{{ option.label }}</option></select></label>
+<label><span data-i18n="catalogFields.text133">Cuenta bancaria</span><select v-model="bankStatementFilters.account" :disabled="tableLoading" aria-label="Filtrar extractos por cuenta"><option value="" data-i18n="bankingReview.text13">Todas las cuentas</option><option v-for="option in bankStatementAccountOptions" :key="option.value" :value="option.value">{{ option.label }}</option></select></label>
 <label><span data-i18n="admin.tax.month">Mes</span><select v-model="bankStatementFilters.month" :disabled="tableLoading" aria-label="Filtrar extractos por mes"><option value="">Todos los meses</option><option v-for="option in bankStatementMonthOptions" :key="option.value" :value="option.value">{{ option.label }}</option></select></label>
 <button type="button" class="button-link" :disabled="!search&&!bankStatementFilters.account&&!bankStatementFilters.month" @click="search='';bankStatementFilters={account:'',month:''}" data-i18n="sharedReview.text13">Limpiar filtros</button>
 </div>
@@ -554,7 +554,7 @@
 <span>✎</span>
 <b data-i18n="actions.edit">Editar</b>
 </button>
-<a v-if="electronicFiscalUrl(row[activeCatalog.primaryKey])" class="icon-action view" :href="electronicFiscalUrl(row[activeCatalog.primaryKey])"><b>Ficha fiscal CR</b></a>
+<a v-if="electronicFiscalUrl(row[activeCatalog.primaryKey])" class="icon-action view" :href="electronicFiscalUrl(row[activeCatalog.primaryKey])"><b data-i18n="catalogFields.text292">Ficha fiscal CR</b></a>
 <button v-if="activeCatalog.allowAudit !== false" class="icon-action view" title="Ver quién creó o modificó este registro" @click="openRecordAudit(row)"><b data-i18n="sharedReview.text14">Autoría</b></button>
 <button v-if="canVoidJournal(row)" class="icon-action delete" type="button" :disabled="tableLoading" :data-journal-void="row.journal_id" @click="openJournalVoid(row)"><b>Anular diario</b></button>
 <button v-if="activeCatalog.slug==='invoices'&amp;&amp;canCurrentAction('edit')&amp;&amp;!row.voided_at" class="icon-action delete" type="button" :disabled="tableLoading" :data-invoice-void="row.invoice_id" @click="voidSalesInvoice(row)"><b data-i18n="sharedReview.text15">Anular</b></button>
@@ -695,7 +695,7 @@
 <span class="modal-icon">{{ recordDialog.mode === 'audit' ? '◉' : recordDialog.mode === 'delete' ? '!' : (recordDialog.id ? '✎' : '+') }}</span>
 <div>
 <p v-if="!productEditor && !customerEditor && !taxCodeEditor">{{ recordDialog.mode === 'audit' ? 'CONTROL DEL REGISTRO' : recordDialog.mode === 'delete' ? 'CONFIRMAR ACCIÓN' : (activeCatalog.slug==='user-subsidiaries' ? 'SEGURIDAD · ACCESO POR EMPRESA' : (activeCatalog.slug==='subsidiaries' ? 'CONFIGURACIÓN ORGANIZACIONAL' : (activeCatalog.slug==='bank-statements' ? 'BANCOS · CONTROL DE EXTRACTOS' : (activeCatalog.apiRoot==='entities' ? 'ENTIDADES · CATÁLOGOS' : 'CATÁLOGO DE CORE')))) }}</p>
-<h2 id="country-modal-title">{{ recordDialog.mode === 'audit' ? `Autoría: ${recordDialog.label}` : recordDialog.mode === 'delete' ? `Eliminar ${activeCatalog.singular}` : (activeCatalog.slug==='user-subsidiaries' ? (recordDialog.id ? 'Editar empresas autorizadas' : 'Asignar empresas a un usuario') : (recordDialog.id ? `Editar ${activeCatalog.singular}` : `Crear ${activeCatalog.singular}`)) }}</h2>
+<h2 id="country-modal-title">{{ recordDialog.mode === 'audit' ? t('shell.authorship',{name:recordDialog.label}) : recordDialog.mode === 'delete' ? t('shell.deleteRecord',{item:uiText(activeCatalog.singular)}) : recordDialog.mode === 'view' ? t('shell.viewRecord',{item:uiText(activeCatalog.singular)}) : activeCatalog.slug === 'user-subsidiaries' ? t(recordDialog.id ? 'shell.editCompanies' : 'shell.assignCompanies') : t(recordDialog.id ? 'shell.editRecord' : 'shell.createRecord',{item:uiText(activeCatalog.singular)}) }}</h2>
 <small v-if="productEditor" class="record-editor-identity" data-i18n-ignore>{{ recordDialog.values.item_code }}<template v-if="recordDialog.values.display_name"> · {{ recordDialog.values.display_name }}</template></small>
 <small v-if="customerEditor" class="record-editor-identity" data-i18n-ignore>{{ recordDialog.values.customer_number }}<template v-if="recordDialog.values.company_name"> · {{ recordDialog.values.company_name }}</template></small>
 <small v-if="taxCodeEditor" class="record-editor-identity" data-i18n-ignore>{{ recordDialog.label }}</small>
@@ -717,7 +717,7 @@
           <record-audit hide-heading :table="activeCatalog.table" :record-id="recordDialog.id"></record-audit>
         </section>
         <details v-if="!productEditor && !customerEditor && !taxCodeEditor && recordDialog.mode==='form' && electronicFiscalUrl(recordDialog.id)" class="record-fiscal-profile">
-          <summary>Ficha fiscal CR</summary>
+          <summary data-i18n="catalogFields.text292">Ficha fiscal CR</summary>
           <iframe :src="electronicFiscalUrl(recordDialog.id,true)" loading="lazy" title="Ficha fiscal CR"></iframe>
         </details>
         <record-audit v-if="!productEditor && !customerEditor && !taxCodeEditor && recordDialog.mode !== 'delete' && activeCatalog.allowAudit !== false" :hide-heading="recordDialog.mode === 'audit' ? '' : null" :table="activeCatalog.table" :record-id="recordDialog.id"></record-audit>
@@ -773,7 +773,7 @@
 <div v-if="recordDialog.values.pending_fx_revaluation_override!==null"><button class="button-secondary" type="button" :disabled="dialogSaving || !chartAccountFxGroup()" @click="resetChartAccountFx">Usar valor del grupo</button></div>
 </div>
 <section v-else-if="activeCatalog.slug==='subsidiaries' &amp;&amp; field.key==='logo_url'" v-show="subsidiaryFormTab==='company'" class="subsidiary-logo-card" data-field-key="logo_url" aria-labelledby="subsidiaryLogoTitle">
-<header><h3 id="subsidiaryLogoTitle">Logo de la empresa</h3><p>Personalice la identidad visual de esta subsidiaria.</p></header>
+<header><h3 id="subsidiaryLogoTitle" data-i18n="catalogFields.text274">Logo de la empresa</h3><p>Personalice la identidad visual de esta subsidiaria.</p></header>
 <div class="subsidiary-logo-layout"><div class="subsidiary-logo-preview"><img v-if="subsidiaryLogoPreview()" :src="subsidiaryLogoPreview()" alt="Vista previa del logo de la empresa" referrerpolicy="no-referrer"><div v-else class="subsidiary-logo-empty" aria-hidden="true">▧</div><span>{{ subsidiaryLogoPreview() ? 'Vista previa' : 'Sin logo' }}</span></div>
 <div class="subsidiary-logo-drop" @dragover.prevent @drop.prevent="loadSubsidiaryLogo($event.dataTransfer.files)"><div class="subsidiary-logo-copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 14v7h16v-7"/></svg><div><strong>Arrastre el logo de la empresa aquí</strong><small>o selecciónelo desde su equipo</small></div></div><input id="subsidiaryLogoFile" class="subsidiary-logo-native" type="file" accept="image/png,image/jpeg,image/webp" aria-label="Archivo del logo de la empresa" :disabled="dialogSaving || subsidiaryLogoBusy" @change="changeSubsidiaryLogo($event)"><div class="subsidiary-logo-actions"><button type="button" class="subsidiary-logo-select" :disabled="dialogSaving || subsidiaryLogoBusy" @click="chooseSubsidiaryLogo">{{ subsidiaryLogoBusy ? 'Cargando imagen…' : subsidiaryLogoPreview() ? 'Cambiar logo' : 'Seleccionar logo' }}</button><button v-if="subsidiaryLogoPreview()" type="button" class="subsidiary-logo-remove" :disabled="dialogSaving || subsidiaryLogoBusy" @click="removeSubsidiaryLogo">Quitar logo</button></div><p class="subsidiary-logo-meta">PNG, JPG o WebP · Máximo 1 MB<span v-if="subsidiaryLogoName"> · {{ subsidiaryLogoName }}</span></p><p v-if="subsidiaryLogoError" class="form-error" role="alert">{{ subsidiaryLogoError }}</p></div></div>
 </section>
@@ -888,7 +888,7 @@
 </section>
 <div v-if="productEditor || taxCodeEditor" class="record-editor-details" :class="{'product-editor-details':productEditor}">
   <details v-if="electronicFiscalUrl(recordDialog.id)" class="record-fiscal-profile">
-    <summary>Ficha fiscal CR</summary>
+    <summary data-i18n="catalogFields.text292">Ficha fiscal CR</summary>
     <iframe :src="electronicFiscalUrl(recordDialog.id,true)" loading="lazy" title="Ficha fiscal CR"></iframe>
   </details>
   <details v-if="activeCatalog.allowAudit !== false">
@@ -919,7 +919,7 @@
       <form v-if="journalVoidDialog.row" @submit.prevent="confirmJournalVoid">
         <header class="invoice-void-heading"><span class="journal-void-symbol" aria-hidden="true">↶</span><div><span class="invoice-void-eyebrow">CONTABILIDAD · ANULACIÓN</span><h2 id="journalVoidTitle">Anular diario</h2><p>Revise los datos antes de confirmar la reversión.</p></div><button type="button" class="invoice-void-close" :disabled="journalVoidDialog.busy" @click="closeJournalVoid" aria-label="Cerrar">×</button></header>
         <div class="invoice-void-body">
-          <dl class="invoice-void-summary"><div class="journal-void-number"><dt>Diario seleccionado</dt><dd>{{ journalVoidDialog.row.journal_number }}</dd></div><div class="journal-void-original"><dt>Fecha original</dt><dd>{{ String(journalVoidDialog.row.journal_date).slice(0,10) }}</dd></div><div class="journal-void-amount"><dt>Total débito</dt><dd>{{ displayValue({key:'total_debit'},journalVoidDialog.row.total_debit) }}</dd></div><div class="journal-void-amount"><dt>Total crédito</dt><dd>{{ displayValue({key:'total_credit'},journalVoidDialog.row.total_credit) }}</dd></div></dl>
+          <dl class="invoice-void-summary"><div class="journal-void-number"><dt>Diario seleccionado</dt><dd>{{ journalVoidDialog.row.journal_number }}</dd></div><div class="journal-void-original"><dt>Fecha original</dt><dd>{{ String(journalVoidDialog.row.journal_date).slice(0,10) }}</dd></div><div class="journal-void-amount"><dt data-i18n="catalogFields.text288">Total débito</dt><dd>{{ displayValue({key:'total_debit'},journalVoidDialog.row.total_debit) }}</dd></div><div class="journal-void-amount"><dt data-i18n="catalogFields.text289">Total crédito</dt><dd>{{ displayValue({key:'total_credit'},journalVoidDialog.row.total_credit) }}</dd></div></dl>
           <section class="journal-void-preview" aria-labelledby="journalVoidPreviewTitle" :aria-busy="journalVoidDialog.previewLoading">
             <div class="journal-void-preview-heading"><div><h3 id="journalVoidPreviewTitle">Previsualización contable</h3><p>Revise las líneas originales y cómo se invertirán los importes.</p></div><span v-if="journalVoidDialog.previewLines.length" class="journal-void-line-count">{{ journalVoidDialog.previewLines.length }} líneas</span></div>
             <p v-if="journalVoidDialog.previewLoading" class="journal-void-preview-loading" role="status">Cargando las líneas del diario…</p>
@@ -976,9 +976,9 @@
   </main>
 </div>
 <script defer src="/gentia-brand.js?v=20260929"></script>
-<script type="module" src="/i18n.js?v=20261228-complete-ui-translations-3"></script>
-<script type="module" src="/app.js?v=20261228-complete-ui-translations-3">
+<script type="module" src="/i18n.js?v=20261228-complete-ui-translations-4"></script>
+<script type="module" src="/app.js?v=20261228-complete-ui-translations-4">
 </script>
-<script src="/approval-notifications.js?v=20261228-complete-ui-translations-3"></script></body>
+<script src="/approval-notifications.js?v=20261228-complete-ui-translations-4"></script></body>
 </html>
 

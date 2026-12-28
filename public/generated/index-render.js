@@ -1811,9 +1811,9 @@ export function render(_ctx, _cache) {
                               })
                             ], -1 /* CACHED */)),
                             _createElementVNode("div", _hoisted_119, [
-                              _createElementVNode("p", _hoisted_120, _toDisplayString(_ctx.currentModule.toUpperCase()) + " · CATÁLOGOS", 1 /* TEXT */),
+                              _createElementVNode("p", _hoisted_120, _toDisplayString(_ctx.t('shell.catalogHeading',{module:_ctx.uiText(_ctx.currentModule).toUpperCase()})), 1 /* TEXT */),
                               _createElementVNode("h1", null, _toDisplayString(_ctx.uiText(_ctx.activeCatalog.title)), 1 /* TEXT */),
-                              _createElementVNode("p", _hoisted_121, _toDisplayString(_ctx.activeCatalog.description), 1 /* TEXT */),
+                              _createElementVNode("p", _hoisted_121, _toDisplayString(_ctx.uiText(_ctx.activeCatalog.description)), 1 /* TEXT */),
                               (_ctx.activeCatalog.inventoryGlobal)
                                 ? (_openBlock(), _createElementBlock("p", _hoisted_122, "Catálogo global para todas las subsidiarias. Los cambios requieren permiso explícito; los registros utilizados tienen restricciones."))
                                 : _createCommentVNode("v-if", true),
@@ -2172,7 +2172,7 @@ export function render(_ctx, _cache) {
                             (_ctx.bankStatementCatalog)
                               ? (_openBlock(), _createElementBlock("div", _hoisted_166, [
                                   _createElementVNode("label", null, [
-                                    _cache[212] || (_cache[212] = _createElementVNode("span", null, "Cuenta bancaria", -1 /* CACHED */)),
+                                    _cache[212] || (_cache[212] = _createElementVNode("span", { "data-i18n": "catalogFields.text133" }, "Cuenta bancaria", -1 /* CACHED */)),
                                     _withDirectives(_createElementVNode("select", {
                                       "onUpdate:modelValue": _cache[48] || (_cache[48] = $event => ((_ctx.bankStatementFilters.account) = $event)),
                                       disabled: _ctx.tableLoading,
@@ -2614,7 +2614,7 @@ export function render(_ctx, _cache) {
                                                               class: "icon-action view",
                                                               href: _ctx.electronicFiscalUrl(row[_ctx.activeCatalog.primaryKey])
                                                             }, [...(_cache[234] || (_cache[234] = [
-                                                              _createElementVNode("b", null, "Ficha fiscal CR", -1 /* CACHED */)
+                                                              _createElementVNode("b", { "data-i18n": "catalogFields.text292" }, "Ficha fiscal CR", -1 /* CACHED */)
                                                             ]))], 8 /* PROPS */, _hoisted_223))
                                                           : _createCommentVNode("v-if", true),
                                                         (_ctx.activeCatalog.allowAudit !== false)
@@ -3064,7 +3064,7 @@ export function render(_ctx, _cache) {
                             (!_ctx.productEditor && !_ctx.customerEditor && !_ctx.taxCodeEditor)
                               ? (_openBlock(), _createElementBlock("p", _hoisted_280, _toDisplayString(_ctx.recordDialog.mode === 'audit' ? 'CONTROL DEL REGISTRO' : _ctx.recordDialog.mode === 'delete' ? 'CONFIRMAR ACCIÓN' : (_ctx.activeCatalog.slug==='user-subsidiaries' ? 'SEGURIDAD · ACCESO POR EMPRESA' : (_ctx.activeCatalog.slug==='subsidiaries' ? 'CONFIGURACIÓN ORGANIZACIONAL' : (_ctx.activeCatalog.slug==='bank-statements' ? 'BANCOS · CONTROL DE EXTRACTOS' : (_ctx.activeCatalog.apiRoot==='entities' ? 'ENTIDADES · CATÁLOGOS' : 'CATÁLOGO DE CORE'))))), 1 /* TEXT */))
                               : _createCommentVNode("v-if", true),
-                            _createElementVNode("h2", _hoisted_281, _toDisplayString(_ctx.recordDialog.mode === 'audit' ? `Autoría: ${_ctx.recordDialog.label}` : _ctx.recordDialog.mode === 'delete' ? `Eliminar ${_ctx.activeCatalog.singular}` : (_ctx.activeCatalog.slug==='user-subsidiaries' ? (_ctx.recordDialog.id ? 'Editar empresas autorizadas' : 'Asignar empresas a un usuario') : (_ctx.recordDialog.id ? `Editar ${_ctx.activeCatalog.singular}` : `Crear ${_ctx.activeCatalog.singular}`))), 1 /* TEXT */),
+                            _createElementVNode("h2", _hoisted_281, _toDisplayString(_ctx.recordDialog.mode === 'audit' ? _ctx.t('shell.authorship',{name:_ctx.recordDialog.label}) : _ctx.recordDialog.mode === 'delete' ? _ctx.t('shell.deleteRecord',{item:_ctx.uiText(_ctx.activeCatalog.singular)}) : _ctx.recordDialog.mode === 'view' ? _ctx.t('shell.viewRecord',{item:_ctx.uiText(_ctx.activeCatalog.singular)}) : _ctx.activeCatalog.slug === 'user-subsidiaries' ? _ctx.t(_ctx.recordDialog.id ? 'shell.editCompanies' : 'shell.assignCompanies') : _ctx.t(_ctx.recordDialog.id ? 'shell.editRecord' : 'shell.createRecord',{item:_ctx.uiText(_ctx.activeCatalog.singular)})), 1 /* TEXT */),
                             (_ctx.productEditor)
                               ? (_openBlock(), _createElementBlock("small", _hoisted_282, [
                                   _createTextVNode(_toDisplayString(_ctx.recordDialog.values.item_code), 1 /* TEXT */),
@@ -3137,7 +3137,7 @@ export function render(_ctx, _cache) {
                         : _createCommentVNode("v-if", true),
                       (!_ctx.productEditor && !_ctx.customerEditor && !_ctx.taxCodeEditor && _ctx.recordDialog.mode==='form' && _ctx.electronicFiscalUrl(_ctx.recordDialog.id))
                         ? (_openBlock(), _createElementBlock("details", _hoisted_291, [
-                            _cache[251] || (_cache[251] = _createElementVNode("summary", null, "Ficha fiscal CR", -1 /* CACHED */)),
+                            _cache[251] || (_cache[251] = _createElementVNode("summary", { "data-i18n": "catalogFields.text292" }, "Ficha fiscal CR", -1 /* CACHED */)),
                             _createElementVNode("iframe", {
                               src: _ctx.electronicFiscalUrl(_ctx.recordDialog.id,true),
                               loading: "lazy",
@@ -3376,7 +3376,10 @@ export function render(_ctx, _cache) {
                                           : (_ctx.activeCatalog.slug==='subsidiaries' && field.key==='logo_url')
                                             ? _withDirectives((_openBlock(), _createElementBlock("section", _hoisted_327, [
                                                 _cache[262] || (_cache[262] = _createElementVNode("header", null, [
-                                                  _createElementVNode("h3", { id: "subsidiaryLogoTitle" }, "Logo de la empresa"),
+                                                  _createElementVNode("h3", {
+                                                    id: "subsidiaryLogoTitle",
+                                                    "data-i18n": "catalogFields.text274"
+                                                  }, "Logo de la empresa"),
                                                   _createElementVNode("p", null, "Personalice la identidad visual de esta subsidiaria.")
                                                 ], -1 /* CACHED */)),
                                                 _createElementVNode("div", _hoisted_328, [
@@ -4075,7 +4078,7 @@ export function render(_ctx, _cache) {
                                   }, [
                                     (_ctx.electronicFiscalUrl(_ctx.recordDialog.id))
                                       ? (_openBlock(), _createElementBlock("details", _hoisted_417, [
-                                          _cache[288] || (_cache[288] = _createElementVNode("summary", null, "Ficha fiscal CR", -1 /* CACHED */)),
+                                          _cache[288] || (_cache[288] = _createElementVNode("summary", { "data-i18n": "catalogFields.text292" }, "Ficha fiscal CR", -1 /* CACHED */)),
                                           _createElementVNode("iframe", {
                                             src: _ctx.electronicFiscalUrl(_ctx.recordDialog.id,true),
                                             loading: "lazy",
@@ -4203,11 +4206,11 @@ export function render(_ctx, _cache) {
                           _createElementVNode("dd", null, _toDisplayString(String(_ctx.journalVoidDialog.row.journal_date).slice(0,10)), 1 /* TEXT */)
                         ]),
                         _createElementVNode("div", _hoisted_438, [
-                          _cache[297] || (_cache[297] = _createElementVNode("dt", null, "Total débito", -1 /* CACHED */)),
+                          _cache[297] || (_cache[297] = _createElementVNode("dt", { "data-i18n": "catalogFields.text288" }, "Total débito", -1 /* CACHED */)),
                           _createElementVNode("dd", null, _toDisplayString(_ctx.displayValue({key:'total_debit'},_ctx.journalVoidDialog.row.total_debit)), 1 /* TEXT */)
                         ]),
                         _createElementVNode("div", _hoisted_439, [
-                          _cache[298] || (_cache[298] = _createElementVNode("dt", null, "Total crédito", -1 /* CACHED */)),
+                          _cache[298] || (_cache[298] = _createElementVNode("dt", { "data-i18n": "catalogFields.text289" }, "Total crédito", -1 /* CACHED */)),
                           _createElementVNode("dd", null, _toDisplayString(_ctx.displayValue({key:'total_credit'},_ctx.journalVoidDialog.row.total_credit)), 1 /* TEXT */)
                         ])
                       ]),

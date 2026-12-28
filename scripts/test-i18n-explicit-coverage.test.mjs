@@ -65,3 +65,18 @@ test('todas las claves data-i18n explícitas existen en los tres idiomas', async
     }
   }
 });
+
+test('catalog titles, field labels and descriptions have translations in every locale', async () => {
+  const dictionaries = Object.fromEntries(await Promise.all(locales.map(async locale => [locale, await messages(locale)])));
+  const spanish = new Map([...dictionaries.es].map(([key, value]) => [value.trim().toLowerCase(), key]));
+  const source = await readFile(join(publicRoot, 'app.js'), 'utf8');
+  let count = 0;
+  for (const match of source.matchAll(/(?:title|label|description|singular):\s*'([^']+)'/gu)) {
+    const text = match[1].replace(/\\u([\da-f]{4})/giu, (_, code) => String.fromCharCode(parseInt(code, 16)));
+    const key = spanish.get(text.trim().toLowerCase());
+    assert.ok(key, `Missing catalog text: ${text}`);
+    for (const locale of locales) assert.ok(dictionaries[locale].get(key)?.trim(), `${locale}: ${key}`);
+    count++;
+  }
+  assert.ok(count > 500, `Unexpected catalog coverage: ${count}`);
+});

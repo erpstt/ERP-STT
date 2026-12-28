@@ -30,7 +30,7 @@
     <p id="message"></p>
     <section class="panel">
       <div class="table-meta"><b>Detalle de categorías</b><span id="count"></span></div>
-      <div class="table-wrap"><table><thead><tr><th data-i18n="core.languages.code">Código</th><th>Categoría</th><th data-i18n="admin.fixedAssets.usefulLife">Vida útil</th><th data-i18n="operations.paymentRequests.method">Método</th><th data-i18n="admin.fixedAssets.residualValue">Valor residual</th><th data-i18n="admin.fixedAssets.assetAccount">Cuenta de activo</th><th data-i18n="admin.fixedAssets.accumulatedDepreciation">Depreciación acumulada</th><th data-i18n="admin.fixedAssets.depreciationExpense">Gasto por depreciación</th><th>Activos</th><th data-i18n="ui.status">Estado</th><th data-i18n="catalog.actions">Acciones</th></tr></thead><tbody id="rows" data-list-pagination data-pagination-label="Categorías de activos"></tbody></table></div>
+      <div class="table-wrap"><table><thead><tr><th data-i18n="core.languages.code">Código</th><th data-i18n="catalogFields.text93">Categoría</th><th data-i18n="admin.fixedAssets.usefulLife">Vida útil</th><th data-i18n="operations.paymentRequests.method">Método</th><th data-i18n="admin.fixedAssets.residualValue">Valor residual</th><th data-i18n="admin.fixedAssets.assetAccount">Cuenta de activo</th><th data-i18n="admin.fixedAssets.accumulatedDepreciation">Depreciación acumulada</th><th data-i18n="admin.fixedAssets.depreciationExpense">Gasto por depreciación</th><th>Activos</th><th data-i18n="ui.status">Estado</th><th data-i18n="catalog.actions">Acciones</th></tr></thead><tbody id="rows" data-list-pagination data-pagination-label="Categorías de activos"></tbody></table></div>
     </section>
   </main>
   <div id="modal" class="overlay" hidden>
@@ -40,7 +40,7 @@
         <div class="section-heading"><span>01</span><div><b data-i18n="entities.generalInformation">Información general</b><small>Defina la categoría y sus parámetros de depreciación.</small></div></div>
         <label class="system-field">Código<input id="code" value="Se asignará al guardar" readonly></label>
         <label>Categoría<input id="name" required></label>
-        <label>Estado<select id="active"><option value="true">Activa</option><option value="false">Inactiva</option></select></label>
+        <label>Estado<select id="active"><option value="true" data-i18n="catalogFields.text64">Activa</option><option value="false" data-i18n="catalogFields.text72">Inactiva</option></select></label>
         <label>Método de depreciación<select id="method" required><option>Línea Recta</option><option>Suma de los Dígitos de los Años</option><option>No Depreciable</option></select></label>
         <label id="lifeField">Vida útil (meses)<input id="life" type="number" min="1" required></label>
         <label>Valor residual (%)<input id="residual" type="number" min="0" max="100" step="0.01" value="0"></label>
