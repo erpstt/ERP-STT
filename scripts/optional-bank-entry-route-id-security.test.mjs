@@ -4,7 +4,7 @@ import {test} from 'node:test';
 import vm from 'node:vm';
 import {assertIsolatedTestArgs} from './lib/migration-preview.mjs';
 assertIsolatedTestArgs();
-const version='20261105-banking-functional',sharedVersion='20261103-route-id-guard';
+const version='20261105-banking-functional',checkEntryVersion='20261228-bank-check-reference',sharedVersion='20261103-route-id-guard';
 const validator=(await readFile(new URL('../public/route-id.js',import.meta.url),'utf8')).replace(/^export /gm,'');
 const safety=(await readFile(new URL('../public/html-safety.js',import.meta.url),'utf8')).replace(/^export /gm,'');
 const bankUi=(await readFile(new URL('../public/bank-ui.js',import.meta.url),'utf8')).replace(/^export /gm,'');
@@ -82,7 +82,7 @@ async function execute(name,search='',{denyDetail=false,denyWrite=false}={}){
   Event:class{constructor(type){this.type=type;}preventDefault(){}stopImmediatePropagation(){}},
   MutationObserver:class{constructor(callback){this.callback=callback;}observe(target){observers.push(target);}},
   FileReader:class{readAsDataURL(file){fileReads.push(file);this.result='data:'+(file.type||'application/octet-stream')+';base64,QQ==';this.onload();}},
-  async loadModule(path){const mapping={['./bank-check-entry-main.js?v='+version]:'bank-check-entry-main',['./bank-deposit-edit.js?v='+version]:'bank-deposit-edit',['./bank-deposit-layout.js?v='+version]:'bank-deposit-layout'};assert.ok(mapping[path],'Unknown dynamic module');imports.push(path);return evaluate(mapping[path]);},
+  async loadModule(path){const mapping={['./bank-check-entry-main.js?v='+checkEntryVersion]:'bank-check-entry-main',['./bank-deposit-edit.js?v='+version]:'bank-deposit-edit',['./bank-deposit-layout.js?v='+version]:'bank-deposit-layout'};assert.ok(mapping[path],'Unknown dynamic module');imports.push(path);return evaluate(mapping[path]);},
   async fetch(path,init={}){
    path=String(path);const method=init.method??'GET';assert.ok(fixed.has(path)||path==='/api/banking/checks/'+id||path==='/api/banking/deposits/'+id||['/api/banking/checks','/api/banking/deposit-entry','/api/accounting/journal-supports'].includes(path),'Unexpected synthetic API '+path);
    const call={path,method,headers:{...init.headers},body:init.body?JSON.parse(init.body):null};calls.push(call);assert.equal(call.headers.Authorization,'Bearer synthetic-bank-token');assert.equal(call.headers['X-Device-Token'],'synthetic-bank-device');
@@ -150,8 +150,8 @@ test('valid create and edit keep provider write denial and never display a succe
  }
 });
 test('fresh own HTML/main/edit versions preserve shared P94 and P118 feedback source',()=>{
- for(const [name,page]of html){const pageVersion=name==='bank-check-entry'?'20261106-bank-check-beneficiary':version;assert.ok(page.includes('/'+name+'.js?v='+pageVersion));assert.ok(sources.get(name).includes("from './route-id.js?v="+sharedVersion+"'"));}
- assert.ok(sources.get('bank-check-entry').includes("import('./bank-check-entry-main.js?v="+version+"')"));
+ for(const [name,page]of html){const pageVersion=name==='bank-check-entry'?checkEntryVersion:version;assert.ok(page.includes('/'+name+'.js?v='+pageVersion));assert.ok(sources.get(name).includes("from './route-id.js?v="+sharedVersion+"'"));}
+ assert.ok(sources.get('bank-check-entry').includes("import('./bank-check-entry-main.js?v="+checkEntryVersion+"')"));
  assert.ok(sources.get('bank-deposit-entry').includes("import('./bank-deposit-edit.js?v="+version+"')"));
  for(const name of['bank-check-entry-main','bank-deposit-entry']){assert.ok(sources.get(name).includes("mime_type:file.type||'application/octet-stream'"));assert.ok(sources.get(name).includes('!file.size||file.size>5242880'));assert.ok(sources.get(name).includes("url.protocol!=='https:'"));}
 });

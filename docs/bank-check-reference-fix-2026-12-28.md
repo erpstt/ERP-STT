@@ -1,0 +1,7 @@
+# Referencia bloqueada al crear cheques o transferencias
+
+Se reprodujo el problema eligiendo CHEQUE o TRANSFERENCIA mientras estaban pendientes los catálogos. El selector estaba disponible desde el HTML, pero el controlador se registraba después de cargar los catálogos y la inicialización deshabilitaba la referencia incondicionalmente. El tipo quedaba elegido y la referencia bloqueada; el guardado exigía un dato que no podía ingresarse.
+
+La referencia, su etiqueta y su indicación se sincronizan con el tipo actual al inicializar, cambiar el tipo, restaurar la página y actualizar el estado de guardado. La edición también habilita la referencia al terminar de cargar el documento. Se conservan los valores escritos y el bloqueo durante y después del guardado. Si falta la referencia, el formulario enfoca el campo e indica específicamente el dato requerido para cheque o transferencia.
+
+Las pruebas sintéticas reproducen la selección anticipada en ambos tipos, comprueban que la referencia vacía no genera una escritura y que, después de completarla, se envía una sola operación. También cubren edición, restauración del formulario, cambios de tipo, conservación de beneficiario y nota y bloqueo al guardar. Se mantienen las comprobaciones existentes de saldos, períodos, permisos, adjuntos y doble envío. No se realizaron transacciones en producción ni cambios en las funciones contables de la base de datos.

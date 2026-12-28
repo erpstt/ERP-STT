@@ -9,6 +9,7 @@ assertIsolatedTestArgs();
 
 const version='20261104-support-write-validation';
 const bankEntryVersion='20261105-banking-functional';
+const checkEntryVersion='20261228-bank-check-reference';
 const supplierEntryVersion='20261105-purchasing-functional-review';
 const supplierInvoiceEntryVersion='20261127-cost-center-code';
 const journalEntryVersion='20261216-cost-accounts';
@@ -37,9 +38,10 @@ for(const screen of screens){
  screen.fileHandler=handler(parsed,'supportFiles','onchange');
  screen.linkHandler=handler(parsed,'addSupportLink','onclick');
  if(screen.name.startsWith('bank-')){
-  const functions=[];function visit(node){if(ts.isFunctionDeclaration(node)&&node.name?.text==='syncSave')functions.push(node);ts.forEachChild(node,visit);}visit(parsed);
-  assert.equal(functions.length,1,'Bank control locking must use the real entry implementation');
-  screen.syncSave=functions[0].getText(parsed);
+  const functions=[];function visit(node){if(ts.isFunctionDeclaration(node)&&['syncSave','syncReference'].includes(node.name?.text))functions.push(node);ts.forEachChild(node,visit);}visit(parsed);
+  assert.equal(functions.filter(node=>node.name.text==='syncSave').length,1,'Bank control locking must use the real entry implementation');
+  if(screen.name==='bank-check-entry')assert.equal(functions.filter(node=>node.name.text==='syncReference').length,1,'Check reference state must use the real synchronization dependency');
+  screen.syncSave=functions.map(node=>node.getText(parsed)).join('\n');
  }
 }
 function fixture(screen){
@@ -140,11 +142,11 @@ for(const screen of screens){
 test('each own HTML and the bank-check wrapper point at the new entry-handler version',async()=>{
  for(const screen of screens){
   const scripts=[...screen.html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"/g)].map(match=>match[1]);
-  const expectedVersion=screen.name==='bank-check-entry'?'20261106-bank-check-beneficiary':screen.name==='bank-deposit-entry'?bankEntryVersion:screen.name==='supplier-invoice-entry'?supplierInvoiceEntryVersion:screen.name==='supplier-note-entry'?supplierEntryVersion:screen.name==='journal-entry'?journalEntryVersion:version;
+  const expectedVersion=screen.name==='bank-check-entry'?checkEntryVersion:screen.name==='bank-deposit-entry'?bankEntryVersion:screen.name==='supplier-invoice-entry'?supplierInvoiceEntryVersion:screen.name==='supplier-note-entry'?supplierEntryVersion:screen.name==='journal-entry'?journalEntryVersion:version;
   assert.equal(scripts.filter(src=>src==='/'+screen.name+'.js?v='+expectedVersion).length,1);
  }
  const wrapper=await readFile(new URL('../public/bank-check-entry.js',import.meta.url),'utf8');
- assert.ok(wrapper.includes("await import('./bank-check-entry-main.js?v="+bankEntryVersion+"')"));
+ assert.ok(wrapper.includes("await import('./bank-check-entry-main.js?v="+checkEntryVersion+"')"));
 });
 
 test('the unchanged real history-link helper still renders safe HTTP attachments',()=>{

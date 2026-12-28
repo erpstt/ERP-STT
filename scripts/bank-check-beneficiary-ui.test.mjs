@@ -21,7 +21,7 @@ const catalogs={
  '/api/entities/customers':[{customer_id:10,company_name:'Cliente sintético',subsidiary_ids:[1]}],
  '/api/entities/suppliers':[{supplier_id:20,company_name:'Proveedor de la línea',subsidiary_ids:[1]}], '/api/entities/employees':[]
 };
-async function fixture(t,{width=1536,type='CHEQUE',edit=false,beneficiary='Receptor histórico <texto> & compañía',saveGate=null}={}){
+async function fixture(t,{width=1536,type='CHEQUE',edit=false,beneficiary='Receptor histórico <texto> & compañía',saveGate=null,catalogGate=null,beforeReady=null}={}){
  const{page,baseURL}=await bankBrowserFixture(t,{viewport:{width,height:1000},timeout:10000}),calls=[],errors=[],unexpected=[];
  page.on('pageerror',error=>errors.push(error.message));
  await page.addInitScript(()=>{localStorage.setItem('nexo_token','synthetic-beneficiary-token');localStorage.setItem('nexo_device_token','synthetic-beneficiary-device');localStorage.setItem('nexo_company','1');localStorage.setItem('nexo_role','2');window.NexoSessionRenewal={current:()=>({generation:'synthetic-beneficiary-generation'})};});
@@ -33,14 +33,14 @@ async function fixture(t,{width=1536,type='CHEQUE',edit=false,beneficiary='Recep
   const call={path:url.pathname,method:request.method(),payload:request.postData()?request.postDataJSON():null};calls.push(call);
   let result;
   if(catalogs[url.pathname])result=catalogs[url.pathname];
-  else if(url.pathname==='/api/banking/checks/options')result={subsidiary:{id:1,name:'Empresa sintética',currencyId:1},location:{id:1,name:'Oficina sintética'},accounts:[{id:5,bankId:1,bankName:'Banco sintético',number:'000005',currencyId:1,currencyCode:'CRC',ledgerAccountId:100,balance:1000}],access:{canView:true,canCreate:true,canEdit:true,canDelete:true}};
+  else if(url.pathname==='/api/banking/checks/options'){if(catalogGate)await catalogGate.promise;result={subsidiary:{id:1,name:'Empresa sintética',currencyId:1},location:{id:1,name:'Oficina sintética'},accounts:[{id:5,bankId:1,bankName:'Banco sintético',number:'000005',currencyId:1,currencyCode:'CRC',ledgerAccountId:100,balance:1000}],access:{canView:true,canCreate:true,canEdit:true,canDelete:true}};}
   else if(url.pathname==='/api/banking/checks/1'&&call.method==='GET')result={header:{check_id:1,check_number:'CHQ-SYN-1',bank_account_id:5,currency_id:1,exchange_rate:1,amount:12.345678,payment_type:type,payment_date:'2026-11-06',fiscal_period_id:1,location_id:1,bank_reference:'SYN-REFERENCE',beneficiary,memo:'Documento sintético'},lines:[{account_id:600,amount:12.345678,note:'Línea sintética',entity_type:'Proveedor',supplier_id:20}]};
   else if(['/api/banking/checks','/api/banking/checks/1'].includes(url.pathname)&&['POST','PUT'].includes(call.method)){if(saveGate)await saveGate.promise;result={checkId:1,journalId:77,transactionNumber:'CHQ-SYN-SAVED',total:12.345678};}
   else{unexpected.push(call.method+' '+call.path);await route.fulfill({status:501,json:{error:{message:'Unmocked request blocked'}}});return;}
   await route.fulfill({json:result});
  });
  await page.goto(baseURL);await page.setContent('<!doctype html><html><head><style>html,body{margin:0;width:100%;height:100%}iframe{display:block;width:100%;height:100vh;border:0}</style></head><body><iframe src="'+baseURL+'/bank-check-entry.html'+(edit?'?id=1':'')+'"></iframe></body></html>',{waitUntil:'domcontentloaded'});
- const frame=await(await page.locator('iframe').elementHandle()).contentFrame();await frame.waitForFunction(()=>window.NexoBankCheckEntry&&!document.getElementById('save').disabled&&(!location.search||document.querySelector('h1').textContent.startsWith('Editar')));
+ const frame=await(await page.locator('iframe').elementHandle()).contentFrame();if(beforeReady)await beforeReady(frame);await frame.waitForFunction(()=>window.NexoBankCheckEntry&&!document.getElementById('save').disabled&&(!location.search||document.querySelector('h1').textContent.startsWith('Editar')));
  t.after(()=>{assert.deepEqual(unexpected,[]);assert.deepEqual(errors,[]);});return{page,frame,calls};
 }
 const writes=calls=>calls.filter(call=>['POST','PUT','PATCH','DELETE'].includes(call.method));
@@ -59,11 +59,43 @@ for(const type of['CHEQUE','TRANSFERENCIA'])for(const width of[1536,390])test(`$
  await frame.locator('#save').click();await frame.locator('#successModal').waitFor({state:'visible'});assert.equal(writes(calls).length,1);assert.equal(writes(calls)[0].method,'POST');assert.equal(writes(calls)[0].payload.beneficiary,'Persona receptora & Compañía');assert.equal(writes(calls)[0].payload.payment_type,type);assert.equal(writes(calls)[0].payload.lines[0].entity_type,'Proveedor');assert.equal(writes(calls)[0].payload.lines[0].entity_id,'20');assert.equal(await beneficiary.inputValue(),'  Persona receptora & Compañía  ');
 });
 for(const type of['CHEQUE','TRANSFERENCIA'])test(`${type}: edición conserva el beneficiario histórico sin derivarlo de las líneas`,{timeout:30000},async t=>{
- const value='Receptor histórico <texto> & compañía',{frame,calls}=await fixture(t,{type,edit:true,beneficiary:value});await assertField(frame,1536);assert.equal(await frame.locator('#beneficiary').inputValue(),value);assert.equal(await frame.locator('#beneficiary').evaluate(element=>element.closest('label').querySelectorAll('texto').length),0);await frame.locator('#memo').fill('Único cambio: nota');await frame.locator('[data-k=entity_type]').selectOption('Cliente');await frame.locator('[data-k=entity_id]').selectOption('10');assert.equal(await frame.locator('#beneficiary').inputValue(),value);await frame.locator('#save').click();await frame.locator('#successModal').waitFor({state:'visible'});assert.equal(writes(calls).length,1);assert.equal(writes(calls)[0].path,'/api/banking/checks/1');assert.equal(writes(calls)[0].method,'PUT');assert.equal(writes(calls)[0].payload.beneficiary,value);assert.equal(writes(calls)[0].payload.payment_type,type);
+ const value='Receptor histórico <texto> & compañía',{frame,calls}=await fixture(t,{type,edit:true,beneficiary:value});await assertField(frame,1536);assert.equal(await frame.locator('#beneficiary').inputValue(),value);assert.equal(await frame.locator('#beneficiary').evaluate(element=>element.closest('label').querySelectorAll('texto').length),0);assert.equal(await frame.locator('#reference').isEnabled(),true);await frame.locator('#reference').fill('SYN-REFERENCE-EDIT');await frame.locator('#memo').fill('Único cambio: nota');await frame.locator('[data-k=entity_type]').selectOption('Cliente');await frame.locator('[data-k=entity_id]').selectOption('10');assert.equal(await frame.locator('#beneficiary').inputValue(),value);await frame.locator('#save').click();await frame.locator('#successModal').waitFor({state:'visible'});assert.equal(writes(calls).length,1);assert.equal(writes(calls)[0].path,'/api/banking/checks/1');assert.equal(writes(calls)[0].method,'PUT');assert.equal(writes(calls)[0].payload.beneficiary,value);assert.equal(writes(calls)[0].payload.payment_type,type);assert.equal(writes(calls)[0].payload.bank_reference,'SYN-REFERENCE-EDIT');
 });
 test('beneficiario opcional acepta vacío en ambos tipos sin inventar una obligatoriedad',{timeout:30000},async t=>{
  for(const type of['CHEQUE','TRANSFERENCIA']){const{frame,calls}=await fixture(t,{type});assert.equal(await frame.locator('#beneficiary').isVisible(),true);assert.equal(await frame.locator('#beneficiary').getAttribute('required'),null);await fillCreate(frame,type);await frame.locator('#beneficiary').fill('   ');await frame.locator('#save').click();await frame.locator('#successModal').waitFor({state:'visible'});assert.equal(writes(calls).length,1);assert.equal(writes(calls)[0].payload.beneficiary,'');}
 });
 test('guardado pendiente bloquea beneficiario y doble evento sin perder su valor ni duplicar POST',{timeout:30000},async t=>{
  const saveGate=deferred();t.after(()=>saveGate.release());const{frame,calls}=await fixture(t,{saveGate});await fillCreate(frame,'CHEQUE');await frame.locator('#beneficiary').fill('Receptora durante guardado');await frame.locator('#save').click();await frame.waitForFunction(()=>document.getElementById('save').disabled);assert.equal(await frame.locator('#beneficiary').isDisabled(),true);assert.equal(await frame.locator('#beneficiary').isVisible(),true);assert.equal(await frame.locator('#beneficiary').inputValue(),'Receptora durante guardado');await frame.evaluate(()=>document.getElementById('save').onclick());assert.equal(writes(calls).length,1);saveGate.release();await frame.locator('#successModal').waitFor({state:'visible'});assert.equal(writes(calls).length,1);assert.equal(writes(calls)[0].payload.beneficiary,'Receptora durante guardado');
+});
+
+for(const type of ['CHEQUE','TRANSFERENCIA'])test(`${type}: selección durante la carga habilita referencia al terminar y permite guardar una sola vez`,{timeout:30000},async t=>{
+ const catalogGate=deferred();t.after(()=>catalogGate.release());
+ const{frame,calls}=await fixture(t,{type,catalogGate,beforeReady:async frame=>{
+  await frame.locator('#type').selectOption(type);
+  await frame.locator('#beneficiary').fill('Receptor escrito durante la carga');
+  catalogGate.release();
+ }});
+ assert.equal(await frame.locator('#type').inputValue(),type);
+ assert.equal(await frame.locator('#reference').isEnabled(),true,'A selected payment type must enable its reference after catalog initialization');
+ assert.equal(await frame.locator('#reference').getAttribute('placeholder'),type==='CHEQUE'?'Ingrese el número del cheque':'Ingrese la referencia de la transferencia');
+ assert.equal(await frame.locator('#beneficiary').inputValue(),'Receptor escrito durante la carga');
+ await frame.locator('#bank').selectOption('1');await frame.locator('#bankAccount').selectOption('5');
+ await frame.locator('.account-search').fill('631001');await frame.locator('[data-k=amount]').fill('1');await frame.locator('[data-k=amount]').blur();
+ await frame.locator('#save').click();assert.equal(writes(calls).length,0,'An empty reference must still prevent posting');
+ assert.equal(await frame.locator('#error').textContent(),type==='CHEQUE'?'Ingrese el número del cheque.':'Ingrese la referencia de la transferencia.');assert.equal(await frame.locator('#reference').isEnabled(),true);
+ await frame.locator('#reference').fill(type==='CHEQUE'?'CHQ-SYN-EARLY':'TRF-SYN-EARLY');
+ await mkdir('.task-tmp/bank-check-reference',{recursive:true});await frame.locator('#referenceLabel').screenshot({path:'.task-tmp/bank-check-reference/'+type.toLowerCase()+'.png'});
+ await frame.locator('#save').click();await frame.locator('#successModal').waitFor({state:'visible'});
+ assert.equal(writes(calls).length,1);assert.equal(writes(calls)[0].payload.payment_type,type);
+ assert.equal(writes(calls)[0].payload.bank_reference,type==='CHEQUE'?'CHQ-SYN-EARLY':'TRF-SYN-EARLY');
+ assert.equal(await frame.locator('#reference').isDisabled(),true,'Posting must keep the reference locked with the saved document');
+});
+
+test('restaurar el formulario resincroniza el tipo sin perder referencia, nota ni beneficiario',{timeout:30000},async t=>{
+ const{frame,calls}=await fixture(t);assert.equal(await frame.locator('#reference').isDisabled(),true);
+ await frame.locator('#memo').fill('Borrador restaurado');await frame.locator('#beneficiary').fill('Beneficiario restaurado');
+ await frame.evaluate(()=>{document.getElementById('type').value='CHEQUE';document.getElementById('reference').value='CHQ-RESTORED';dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));});
+ await frame.waitForFunction(()=>!document.getElementById('reference').disabled);assert.equal(await frame.locator('#referenceCaption').textContent(),'Número de cheque');assert.equal(await frame.locator('#reference').inputValue(),'CHQ-RESTORED');
+ await frame.locator('#type').selectOption('');assert.equal(await frame.locator('#reference').isDisabled(),true);assert.equal(await frame.locator('#referenceCaption').textContent(),'Referencia / número');
+ await frame.locator('#type').selectOption('TRANSFERENCIA');assert.equal(await frame.locator('#reference').isEnabled(),true);assert.equal(await frame.locator('#reference').inputValue(),'CHQ-RESTORED');assert.equal(await frame.locator('#referenceCaption').textContent(),'Referencia bancaria');assert.equal(await frame.locator('#memo').inputValue(),'Borrador restaurado');assert.equal(await frame.locator('#beneficiary').inputValue(),'Beneficiario restaurado');assert.equal(writes(calls).length,0);
 });
