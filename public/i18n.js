@@ -4,7 +4,7 @@ export const GENTIA_SUPPORTED_LOCALES = Object.freeze([
   { code: 'en', isoCode: 'ENG', name: 'English' },
   { code: 'pt', isoCode: 'POR', name: 'Português' }
 ]);
-export const GENTIA_TRANSLATION_BUNDLES = Object.freeze(['operations', 'reports', 'admin', 'business', 'support']);
+export const GENTIA_TRANSLATION_BUNDLES = Object.freeze(['operations', 'reports', 'admin', 'business', 'support', 'dashboard']);
 
 const aliases = new Map([
   ['es', 'es'], ['es-es', 'es'], ['es-cr', 'es'], ['spa', 'es'], ['spanish', 'es'], ['espanol', 'es'],
@@ -93,6 +93,7 @@ function canTranslateElement(element) {
 
 function canAutoTranslateElement(element) {
   if (!canTranslateElement(element)) return false;
+  if (element.closest?.('[data-i18n]')) return false;
   const uiElement = element.closest?.(automaticUiSelector);
   if (!uiElement) return false;
   const dataCell = element.closest?.('tbody td');
@@ -102,6 +103,7 @@ function canAutoTranslateElement(element) {
 
 function canAutoTranslateAttribute(element, attribute) {
   if (!canTranslateElement(element)) return false;
+  if (element.hasAttribute?.(`data-i18n-${attribute}`)) return false;
   if (attribute === 'placeholder') return element.matches?.('input,textarea');
   if (attribute === 'alt') return element.matches?.('img,input[type="image"]');
   if (attribute === 'aria-label' || attribute === 'title') {
@@ -145,11 +147,11 @@ export class GentiaI18n extends EventTarget {
   async load(locale) {
     const code = normalizeGentiaLocale(locale, this.defaultLocale);
     if (this.messages.has(code)) return this.messages.get(code);
-    const response = await fetch(`${this.baseUrl}/${code}.json?v=20261228-support-i18n`, { headers: { Accept: 'application/json' } });
+    const response = await fetch(`${this.baseUrl}/${code}.json?v=20261228-dashboard-i18n`, { headers: { Accept: 'application/json' } });
     if (!response.ok) throw new Error(`No fue posible cargar el idioma ${code}.`);
     const messages = await response.json();
     const fragments = await Promise.allSettled(GENTIA_TRANSLATION_BUNDLES.map(async bundle => {
-      const fragmentResponse = await fetch(`${this.baseUrl}/modules/${bundle}/${code}.json?v=20261228-support-i18n`, { headers: { Accept: 'application/json' } });
+      const fragmentResponse = await fetch(`${this.baseUrl}/modules/${bundle}/${code}.json?v=20261228-dashboard-i18n`, { headers: { Accept: 'application/json' } });
       if (!fragmentResponse.ok) throw new Error(`No fue posible cargar el fragmento ${bundle}/${code}.`);
       return fragmentResponse.json();
     }));
@@ -165,8 +167,8 @@ export class GentiaI18n extends EventTarget {
     const locales = [this.defaultLocale, ...GENTIA_SUPPORTED_LOCALES.map(item => item.code).filter(code => code !== this.defaultLocale)];
     for (const locale of locales) {
       for (const [key, value] of this.flatMessages.get(locale) ?? []) {
-        // Support messages use explicit bindings; never infer them from user content.
-        if (key.startsWith('support.')) continue;
+        // Support and dashboard messages use explicit bindings; never infer them from user content.
+        if (key.startsWith('support.') || key.startsWith('managerialDashboard.')) continue;
         const exact = normalized(value);
         if (!value.includes('{') && exact && !reverse.has(exact)) reverse.set(exact, key);
         const matcher = templateMatcher(key, value);
