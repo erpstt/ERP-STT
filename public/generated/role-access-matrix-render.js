@@ -247,7 +247,7 @@ export function render(_ctx, _cache) {
                                 (!resource.actions.includes(action.key))
                                   ? (_openBlock(), _createElementBlock("span", _hoisted_22, [...(_cache[14] || (_cache[14] = [
                                       _createTextVNode("—", -1 /* CACHED */),
-                                      _createElementVNode("small", null, "No aplica", -1 /* CACHED */)
+                                      _createElementVNode("small", { "data-i18n": "salesReview.text27" }, "No aplica", -1 /* CACHED */)
                                     ]))]))
                                   : (_openBlock(), _createElementBlock("label", {
                                       key: 1,

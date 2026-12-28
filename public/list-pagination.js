@@ -27,11 +27,11 @@ class ListPagination{
     this.originalId=container.id;if(!container.id)container.id=`list-pagination-items-${++sequence}`;
     const label=container.dataset.paginationLabel||'Listado';
     this.nav=element('nav','list-pagination');this.nav.setAttribute('aria-label',`Paginación: ${label}`);this.nav.dataset.paginationFor=container.id;
-    this.info=element('p','list-pagination-info');this.info.setAttribute('role','status');this.info.setAttribute('aria-live','polite');
+    this.info=element('p','list-pagination-info');this.info.setAttribute('role','status');this.info.setAttribute('data-i18n-auto','');this.info.setAttribute('aria-live','polite');
     const sizeLabel=element('label','list-pagination-size','Registros por página');this.select=element('select');this.select.setAttribute('aria-label',`Registros por página: ${label}`);
     for(const size of pageSizes)this.select.append(new Option(String(size),String(size)));this.select.value='10';sizeLabel.append(this.select);
     this.controls=element('div','list-pagination-controls');this.buttons={};
-    this.caption=element('span','list-pagination-caption');
+    this.caption=element('span','list-pagination-caption');this.caption.setAttribute('data-i18n-auto','');
     for(const [action,title,text] of [['first','Primera página','«'],['previous','Página anterior','‹'],['next','Página siguiente','›'],['last','Última página','»']]){
       const button=element('button','',text);button.type='button';button.dataset.paginationAction=action;button.setAttribute('aria-label',title);button.setAttribute('aria-controls',container.id);button.title=title;
       if(action==='next')this.controls.append(this.caption);this.controls.append(button);this.buttons[action]=button;

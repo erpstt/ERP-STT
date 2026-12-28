@@ -187,3 +187,5 @@
   .workspace .shell-view-actions { margin-left: auto; gap: 6px; }
   .workspace .shell-list-return-copy { display: none; }
 }
+
+@media screen and (min-width:1101px){.workspace .header-identity{grid-template-columns:minmax(220px,min(22vw,360px)) minmax(180px,min(16vw,240px)) 174px auto}.workspace .header-identity .language-selector summary{min-width:174px}.workspace .header-identity .language-selector .role-copy strong{overflow:visible;text-overflow:clip}}

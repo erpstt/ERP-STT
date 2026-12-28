@@ -18,11 +18,20 @@
     return node;
   };
 
+  const setUI = (node, source) => {
+    node.dataset.auditUiSource = source;
+    delete node.dataset.i18n;
+    const engine = window.GentiaI18n, binding = engine?.bindingFor?.(source);
+    if (binding && !Object.keys(binding.parameters).length) node.dataset.i18n = binding.key;
+    node.textContent = binding ? engine.t(binding.key, binding.parameters, source) : source;
+    return node;
+  };
+  const uiElement = (tag, text, className) => setUI(element(tag, undefined, className), text);
   class RecordAudit extends HTMLElement {
     static observedAttributes = ['table', 'record-id'];
     constructor() { super(); this.attachShadow({ mode: 'open' }); }
-    connectedCallback() { this.schedule(); }
-    disconnectedCallback() { this.controller?.abort(); }
+    connectedCallback() { this.languageHandler = () => { this.shadowRoot.querySelectorAll('[data-audit-ui-source]').forEach(node => setUI(node, node.dataset.auditUiSource)); window.GentiaI18n?.translateRoot?.(this.shadowRoot); }; window.addEventListener('gentia:language-changed', this.languageHandler); this.schedule(); }
+    disconnectedCallback() { window.removeEventListener('gentia:language-changed', this.languageHandler); this.controller?.abort(); }
     attributeChangedCallback() { this.controller?.abort(); this.schedule(); }
     schedule() {
       if (this.queued) return;
@@ -56,7 +65,8 @@
         .error{color:#a02a30}
         .retry{margin:6px 0 0 8px;padding:5px 10px;border:1px solid #d1ddeb;border-radius:6px;background:#fff;color:#174375;font:inherit;font-weight:650;cursor:pointer}
         @media print{:host{display:none}}
-      </style><section aria-label="${auditHeading}">${hasHeading ? '' : `<h3>${auditHeading}</h3>`}<div class="content" aria-live="polite"></div></section>`;
+      </style><section aria-label="${auditHeading}" data-i18n-aria-label="salesReview.text20">${hasHeading ? '' : `<h3 data-i18n="salesReview.text20">${auditHeading}</h3>`}<div class="content" aria-live="polite"></div></section>`;
+      window.GentiaI18n?.translateRoot?.(this.shadowRoot);
       return this.shadowRoot.querySelector('.content');
     }
     async load() {
@@ -64,13 +74,13 @@
       const controller = this.controller = new AbortController();
       const content = this.frame(), table = this.getAttribute('table'), id = recordId(this.getAttribute('record-id'));
       if (!auditTable(table) || id === null) {
-        content.textContent = 'El identificador del registro no es válido para consultar su autoría.';
+        setUI(content, 'El identificador del registro no es válido para consultar su autoría.');
         content.classList.add('error'); return;
       }
-      if (id === '') { content.textContent = 'El creador se registrará automáticamente al guardar.'; return; }
+      if (id === '') { setUI(content, 'El creador se registrará automáticamente al guardar.'); return; }
       const current = () => !controller.signal.aborted && this.controller === controller
         && this.getAttribute('table') === table && recordId(this.getAttribute('record-id')) === id;
-      content.textContent = 'Consultando quién creó o modificó este registro…';
+      setUI(content, 'Consultando quién creó o modificó este registro…');
       try {
         const response = await fetch(`/api/audit/record-actor?${new URLSearchParams({ table, id })}`, {
           signal: controller.signal, cache: 'no-store', headers: {
@@ -85,44 +95,45 @@
         this.render(content, row);
       } catch (error) {
         if (!current()) return;
-        content.textContent = error.message;
+        setUI(content, error.message);
         content.classList.add('error');
-        const retry = element('button', 'Reintentar', 'retry');
+        const retry = uiElement('button', 'Reintentar', 'retry');
         retry.type = 'button';
         retry.onclick = () => this.load(); content.append(retry);
       }
     }
     render(content, row) {
+      delete content.dataset.auditUiSource; delete content.dataset.i18n;
       content.replaceChildren();
       const actors = element('div', undefined, 'actors');
       const origins = element('div', undefined, 'origins');
       const legacy = row.created_by_email === 'legacy-unknown@nexo.invalid';
       for (const update of [false, true]) {
         const box = element('div', undefined, 'actor');
-        box.append(element('h4', update ? 'Última modificación por' : 'Creado por'));
+        box.append(uiElement('h4', update ? 'Última modificación por' : 'Creado por'));
         const name = row[update ? 'updated_by_name' : 'created_by_name'];
         const email = row[update ? 'updated_by_email' : 'created_by_email'];
         const kind = row[update ? 'updated_actor_type' : 'actor_type'];
         const actorKind = Object.hasOwn(actorNames, kind) ? actorNames[kind] : kind;
         if (!update && legacy) {
-          box.append(element('strong', 'Autor original no disponible.'),
-            element('p', 'Registro anterior a la activación de la auditoría.', 'secondary'));
+          box.append(uiElement('strong', 'Autor original no disponible.'),
+            uiElement('p', 'Registro anterior a la activación de la auditoría.', 'secondary'));
         } else if (name || email) {
           const identity = name || email;
           box.append(element('strong', identity));
           if (email && email !== identity) box.append(element('p', email, 'secondary'));
-          if (actorKind && actorKind !== identity) box.append(element('span', actorKind, 'actor-kind'));
+          if (actorKind && actorKind !== identity) box.append(uiElement('span', actorKind, 'actor-kind'));
         } else {
           const empty = update
             ? (legacy ? 'Sin modificaciones registradas desde la activación de la auditoría.' : 'Sin modificaciones registradas.')
             : 'Autor original no disponible.';
-          box.append(element('p', empty, 'secondary'));
+          box.append(uiElement('p', empty, 'secondary'));
         }
         actors.append(box);
         const origin = element('dl', undefined, 'origin');
         const source = row[update ? 'updated_actor_source' : 'actor_source'];
         const reference = row[update ? 'updated_execution_context_id' : 'execution_context_id'];
-        if (source) origin.append(element('dt', update ? 'Origen de modificación' : 'Origen de creación'), element('dd', source));
+        if (source) origin.append(uiElement('dt', update ? 'Origen de modificación' : 'Origen de creación'), element('dd', source));
         if (reference) origin.append(element('dt', update ? 'Referencia de modificación' : 'Referencia de creación'),
           element('dd', reference, 'reference'));
         if (origin.children.length) origins.append(origin);
@@ -130,7 +141,7 @@
       content.append(actors);
       if (origins.children.length) {
         const details = element('details');
-        details.append(element('summary', 'Origen y referencias de la operación'), origins);
+        details.append(uiElement('summary', 'Origen y referencias de la operación'), origins);
         content.append(details);
       }
     }
@@ -173,7 +184,7 @@
     `);
     const header = element('header'), title = element('h2', auditHeading);
     title.id = 'record-audit-dialog-title';
-    const body = element('div', undefined, 'audit-dialog-body'), close = element('button', 'Cerrar');
+    const body = element('div', undefined, 'audit-dialog-body'), close = uiElement('button', 'Cerrar');
     close.type = 'button';
     close.onclick = () => dialog.close();
     header.append(title, close);

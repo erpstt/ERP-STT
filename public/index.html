@@ -27,7 +27,7 @@
   <link rel="stylesheet" href="/exchange-rate.css?v=20260814">
   <link rel="stylesheet" href="/gentia-theme.css?v=20261029-exchange-rate-menu">
   <link rel="stylesheet" href="/security-user-invitation.css?v=20261027-partial-notification">
-  <link rel="stylesheet" href="/workspace-shell.css?v=20261201-support-dialog-layer-3">
+  <link rel="stylesheet" href="/workspace-shell.css?v=20261228-language-selector">
   <link rel="stylesheet" href="/list-pagination.css?v=20261110-list-pagination">
 <link rel="stylesheet" href="/invoice-catalog-filters.css?v=20261208-sales-fiscal-catalog">
 <link rel="stylesheet" href="/electronic-invoicing-status.css?v=20261208-sales-fiscal-catalog">
@@ -378,7 +378,7 @@
 </div>
 </details>
 <div class="shell-view-actions">
-<button v-if="workspaceUrl && activeCatalog" type="button" class="shell-icon-button shell-list-return" :aria-label="'Volver al listado de '+activeCatalog.title" :title="'Volver al listado de '+activeCatalog.title" @click="closeWorkspace()"><span aria-hidden="true">←</span><span class="shell-list-return-copy">Listado</span></button>
+<button v-if="workspaceUrl && activeCatalog" type="button" class="shell-icon-button shell-list-return" :aria-label="'Volver al listado de '+activeCatalog.title" :title="'Volver al listado de '+activeCatalog.title" @click="closeWorkspace()"><span aria-hidden="true">←</span><span class="shell-list-return-copy" data-i18n="salesReview.text23">Listado</span></button>
 <button v-if="workspaceUrl || activeCatalog" type="button" class="shell-icon-button" :disabled="tableLoading || isSelectingCompany || isSelectingRole" :aria-label="workspaceUrl?'Actualizar pantalla':'Actualizar listado'" :title="workspaceUrl?'Actualizar pantalla':'Actualizar listado'" @click="refreshShellView"><span aria-hidden="true">↻</span></button>
 <span class="avatar" :title="userName" role="img" :aria-label="t('shell.user',{name:userName})">{{ userInitial }}</span>
 </div>
@@ -457,22 +457,22 @@
 <label><span data-i18n="business.common.dateTo">Fecha hasta</span><input type="date" v-model="journalFilters.to" :min="journalFilters.from || undefined" :disabled="tableLoading"></label>
 <label><span>Número de asiento</span><input v-model="journalFilters.journal_number" placeholder="Número completo o parcial" :disabled="tableLoading"></label>
 <label v-for="filter in [{key:'journal_type',label:'Tipo de asiento'},{key:'currency_id',label:'Moneda'},{key:'fiscal_period_id',label:'Período fiscal'},{key:'cost_center_id',label:'Centro de costos'},{key:'department_id',label:'Departamento'}]" :key="filter.key"><span>{{ filter.label }}</span><select v-model="journalFilters[filter.key]" :disabled="tableLoading"><option value="" data-i18n="common.all">Todos</option><option v-for="option in journalFilterOptions[filter.key]" :key="option.value" :value="option.value">{{ option.label }}</option></select></label>
-<button type="button" class="button-link" :disabled="tableLoading" @click="journalFilters={from:'',to:'',journal_type:'',currency_id:'',fiscal_period_id:'',journal_number:'',cost_center_id:'',department_id:''};search=''">Limpiar filtros</button>
+<button type="button" class="button-link" :disabled="tableLoading" @click="journalFilters={from:'',to:'',journal_type:'',currency_id:'',fiscal_period_id:'',journal_number:'',cost_center_id:'',department_id:''};search=''" data-i18n="sharedReview.text13">Limpiar filtros</button>
 <p v-if="journalFilters.from && journalFilters.to && journalFilters.from>journalFilters.to" class="form-warning" role="alert">La fecha desde debe ser anterior o igual a la fecha hasta.</p>
 </div>
 <div v-if="invoiceCatalogSortingEnabled" class="invoice-catalog-filters" role="group" aria-label="Filtros de facturas">
-<label><span>Emisión desde</span><input type="date" v-model="invoiceCatalogFilters.from" :disabled="tableLoading"></label>
-<label><span>Emisión hasta</span><input type="date" v-model="invoiceCatalogFilters.to" :min="invoiceCatalogFilters.from || undefined" :disabled="tableLoading"></label>
+<label><span data-i18n="sharedReview.text9">Emisión desde</span><input type="date" v-model="invoiceCatalogFilters.from" :disabled="tableLoading"></label>
+<label><span data-i18n="sharedReview.text10">Emisión hasta</span><input type="date" v-model="invoiceCatalogFilters.to" :min="invoiceCatalogFilters.from || undefined" :disabled="tableLoading"></label>
 <label><span>{{ activeCatalog.slug==='supplier-invoices' ? 'Proveedor' : 'Cliente' }}</span><select v-model="invoiceCatalogFilters.entity" :disabled="tableLoading"><option value="">{{ activeCatalog.slug==='supplier-invoices' ? 'Todos los proveedores' : 'Todos los clientes' }}</option><option v-for="option in invoiceCatalogEntityOptions" :key="option.id" :value="option.id">{{ option.label }}</option></select></label>
 <label><span data-i18n="operations.common.invoiceNumber">Número de factura</span><input v-model="invoiceCatalogFilters.number" placeholder="Número completo o parcial" :disabled="tableLoading"></label>
-<button type="button" class="button-link" @click="invoiceCatalogFilters={from:'',to:'',entity:'',number:''};search=''" :disabled="tableLoading">Limpiar filtros</button>
+<button type="button" class="button-link" @click="invoiceCatalogFilters={from:'',to:'',entity:'',number:''};search=''" :disabled="tableLoading" data-i18n="sharedReview.text13">Limpiar filtros</button>
 <button type="button" class="new-record catalog-export-button" @click="downloadInvoiceCatalog()" :disabled="tableLoading || invoiceExporting || Boolean(invoiceFilterMessage) || Boolean(tableError) || !filteredRows.length">{{ invoiceExporting ? 'Preparando…' : '↓ Descargar Excel' }}</button>
 <p v-if="invoiceFilterMessage" class="form-warning" role="alert">{{ invoiceFilterMessage }}</p>
 </div>
 <div v-if="bankStatementCatalog" class="bank-statement-filters" role="group" aria-label="Filtros de extractos bancarios">
-<label><span>Cuenta bancaria</span><select v-model="bankStatementFilters.account" :disabled="tableLoading" aria-label="Filtrar extractos por cuenta"><option value="">Todas las cuentas</option><option v-for="option in bankStatementAccountOptions" :key="option.value" :value="option.value">{{ option.label }}</option></select></label>
+<label><span>Cuenta bancaria</span><select v-model="bankStatementFilters.account" :disabled="tableLoading" aria-label="Filtrar extractos por cuenta"><option value="" data-i18n="bankingReview.text13">Todas las cuentas</option><option v-for="option in bankStatementAccountOptions" :key="option.value" :value="option.value">{{ option.label }}</option></select></label>
 <label><span data-i18n="admin.tax.month">Mes</span><select v-model="bankStatementFilters.month" :disabled="tableLoading" aria-label="Filtrar extractos por mes"><option value="">Todos los meses</option><option v-for="option in bankStatementMonthOptions" :key="option.value" :value="option.value">{{ option.label }}</option></select></label>
-<button type="button" class="button-link" :disabled="!search&&!bankStatementFilters.account&&!bankStatementFilters.month" @click="search='';bankStatementFilters={account:'',month:''}">Limpiar filtros</button>
+<button type="button" class="button-link" :disabled="!search&&!bankStatementFilters.account&&!bankStatementFilters.month" @click="search='';bankStatementFilters={account:'',month:''}" data-i18n="sharedReview.text13">Limpiar filtros</button>
 </div>
 <nav v-if="!activeCatalog.auditRawRestricted &amp;&amp; (rows.length>10 || catalogPageSize!==10)" id="catalogPagination" class="list-pagination" aria-label="Paginación de registros">
 <p id="catalogPageRange" class="list-pagination-info" role="status" aria-live="polite" aria-atomic="true">{{ catalogPagination.from }}–{{ catalogPagination.to }} de {{ catalogPagination.total }} registros</p>
@@ -555,9 +555,9 @@
 <b data-i18n="actions.edit">Editar</b>
 </button>
 <a v-if="electronicFiscalUrl(row[activeCatalog.primaryKey])" class="icon-action view" :href="electronicFiscalUrl(row[activeCatalog.primaryKey])"><b>Ficha fiscal CR</b></a>
-<button v-if="activeCatalog.allowAudit !== false" class="icon-action view" title="Ver quién creó o modificó este registro" @click="openRecordAudit(row)"><b>Autoría</b></button>
+<button v-if="activeCatalog.allowAudit !== false" class="icon-action view" title="Ver quién creó o modificó este registro" @click="openRecordAudit(row)"><b data-i18n="sharedReview.text14">Autoría</b></button>
 <button v-if="canVoidJournal(row)" class="icon-action delete" type="button" :disabled="tableLoading" :data-journal-void="row.journal_id" @click="openJournalVoid(row)"><b>Anular diario</b></button>
-<button v-if="activeCatalog.slug==='invoices'&amp;&amp;canCurrentAction('edit')&amp;&amp;!row.voided_at" class="icon-action delete" type="button" :disabled="tableLoading" :data-invoice-void="row.invoice_id" @click="voidSalesInvoice(row)"><b>Anular</b></button>
+<button v-if="activeCatalog.slug==='invoices'&amp;&amp;canCurrentAction('edit')&amp;&amp;!row.voided_at" class="icon-action delete" type="button" :disabled="tableLoading" :data-invoice-void="row.invoice_id" @click="voidSalesInvoice(row)"><b data-i18n="sharedReview.text15">Anular</b></button>
 <button v-if="!['invoices','journals'].includes(activeCatalog.slug)&&canCurrentAction('delete')&&((!activeCatalog.localeCatalog&&!activeCatalog.globalConfiguration&&!activeCatalog.statusMaster&&!activeCatalog.transactionTypeCatalog&&!activeCatalog.sequenceCatalog&&!activeCatalog.coreDictionary&&!activeCatalog.rateCatalog&&!activeCatalog.securityMaster&&!activeCatalog.taxCatalog&&!activeCatalog.entityMaster&&!activeCatalog.organizationMaster)||row._actions?.canDelete===true)&&activeCatalog.allowDelete !== false" class="icon-action delete" :title="['sessions','devices'].includes(activeCatalog.slug) ? 'Revocar' : 'Eliminar'" @click="requestDelete(row)">
 <span>⌫</span>
 <b>{{ ['sessions','devices'].includes(activeCatalog.slug) ? 'Revocar' : 'Eliminar' }}</b>
@@ -976,9 +976,9 @@
   </main>
 </div>
 <script defer src="/gentia-brand.js?v=20260929"></script>
-<script type="module" src="/i18n.js?v=20261228-complete-ui-translations-2"></script>
-<script type="module" src="/app.js?v=20261228-complete-ui-translations-2">
+<script type="module" src="/i18n.js?v=20261228-complete-ui-translations-3"></script>
+<script type="module" src="/app.js?v=20261228-complete-ui-translations-3">
 </script>
-<script src="/approval-notifications.js?v=20261228-complete-ui-translations-2"></script></body>
+<script src="/approval-notifications.js?v=20261228-complete-ui-translations-3"></script></body>
 </html>
 

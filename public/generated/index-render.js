@@ -1730,7 +1730,10 @@ export function render(_ctx, _cache) {
                           onClick: _cache[24] || (_cache[24] = $event => (_ctx.closeWorkspace()))
                         }, [...(_cache[183] || (_cache[183] = [
                           _createElementVNode("span", { "aria-hidden": "true" }, "←", -1 /* CACHED */),
-                          _createElementVNode("span", { class: "shell-list-return-copy" }, "Listado", -1 /* CACHED */)
+                          _createElementVNode("span", {
+                            class: "shell-list-return-copy",
+                            "data-i18n": "salesReview.text23"
+                          }, "Listado", -1 /* CACHED */)
                         ]))], 8 /* PROPS */, _hoisted_108))
                       : _createCommentVNode("v-if", true),
                     (_ctx.workspaceUrl || _ctx.activeCatalog)
@@ -2090,7 +2093,8 @@ export function render(_ctx, _cache) {
                                     type: "button",
                                     class: "button-link",
                                     disabled: _ctx.tableLoading,
-                                    onClick: _cache[41] || (_cache[41] = $event => {_ctx.journalFilters={from:'',to:'',journal_type:'',currency_id:'',fiscal_period_id:'',journal_number:'',cost_center_id:'',department_id:''};_ctx.search=''})
+                                    onClick: _cache[41] || (_cache[41] = $event => {_ctx.journalFilters={from:'',to:'',journal_type:'',currency_id:'',fiscal_period_id:'',journal_number:'',cost_center_id:'',department_id:''};_ctx.search=''}),
+                                    "data-i18n": "sharedReview.text13"
                                   }, "Limpiar filtros", 8 /* PROPS */, _hoisted_154),
                                   (_ctx.journalFilters.from && _ctx.journalFilters.to && _ctx.journalFilters.from>_ctx.journalFilters.to)
                                     ? (_openBlock(), _createElementBlock("p", _hoisted_155, "La fecha desde debe ser anterior o igual a la fecha hasta."))
@@ -2100,7 +2104,7 @@ export function render(_ctx, _cache) {
                             (_ctx.invoiceCatalogSortingEnabled)
                               ? (_openBlock(), _createElementBlock("div", _hoisted_156, [
                                   _createElementVNode("label", null, [
-                                    _cache[208] || (_cache[208] = _createElementVNode("span", null, "Emisión desde", -1 /* CACHED */)),
+                                    _cache[208] || (_cache[208] = _createElementVNode("span", { "data-i18n": "sharedReview.text9" }, "Emisión desde", -1 /* CACHED */)),
                                     _withDirectives(_createElementVNode("input", {
                                       type: "date",
                                       "onUpdate:modelValue": _cache[42] || (_cache[42] = $event => ((_ctx.invoiceCatalogFilters.from) = $event)),
@@ -2110,7 +2114,7 @@ export function render(_ctx, _cache) {
                                     ])
                                   ]),
                                   _createElementVNode("label", null, [
-                                    _cache[209] || (_cache[209] = _createElementVNode("span", null, "Emisión hasta", -1 /* CACHED */)),
+                                    _cache[209] || (_cache[209] = _createElementVNode("span", { "data-i18n": "sharedReview.text10" }, "Emisión hasta", -1 /* CACHED */)),
                                     _withDirectives(_createElementVNode("input", {
                                       type: "date",
                                       "onUpdate:modelValue": _cache[43] || (_cache[43] = $event => ((_ctx.invoiceCatalogFilters.to) = $event)),
@@ -2151,7 +2155,8 @@ export function render(_ctx, _cache) {
                                     type: "button",
                                     class: "button-link",
                                     onClick: _cache[46] || (_cache[46] = $event => {_ctx.invoiceCatalogFilters={from:'',to:'',entity:'',number:''};_ctx.search=''}),
-                                    disabled: _ctx.tableLoading
+                                    disabled: _ctx.tableLoading,
+                                    "data-i18n": "sharedReview.text13"
                                   }, "Limpiar filtros", 8 /* PROPS */, _hoisted_163),
                                   _createElementVNode("button", {
                                     type: "button",
@@ -2173,7 +2178,10 @@ export function render(_ctx, _cache) {
                                       disabled: _ctx.tableLoading,
                                       "aria-label": "Filtrar extractos por cuenta"
                                     }, [
-                                      _cache[211] || (_cache[211] = _createElementVNode("option", { value: "" }, "Todas las cuentas", -1 /* CACHED */)),
+                                      _cache[211] || (_cache[211] = _createElementVNode("option", {
+                                        value: "",
+                                        "data-i18n": "bankingReview.text13"
+                                      }, "Todas las cuentas", -1 /* CACHED */)),
                                       (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.bankStatementAccountOptions, (option) => {
                                         return (_openBlock(), _createElementBlock("option", {
                                           key: option.value,
@@ -2206,7 +2214,8 @@ export function render(_ctx, _cache) {
                                     type: "button",
                                     class: "button-link",
                                     disabled: !_ctx.search&&!_ctx.bankStatementFilters.account&&!_ctx.bankStatementFilters.month,
-                                    onClick: _cache[50] || (_cache[50] = $event => {_ctx.search='';_ctx.bankStatementFilters={account:'',month:''}})
+                                    onClick: _cache[50] || (_cache[50] = $event => {_ctx.search='';_ctx.bankStatementFilters={account:'',month:''}}),
+                                    "data-i18n": "sharedReview.text13"
                                   }, "Limpiar filtros", 8 /* PROPS */, _hoisted_171)
                                 ]))
                               : _createCommentVNode("v-if", true),
@@ -2615,7 +2624,7 @@ export function render(_ctx, _cache) {
                                                               title: "Ver quién creó o modificó este registro",
                                                               onClick: $event => (_ctx.openRecordAudit(row))
                                                             }, [...(_cache[235] || (_cache[235] = [
-                                                              _createElementVNode("b", null, "Autoría", -1 /* CACHED */)
+                                                              _createElementVNode("b", { "data-i18n": "sharedReview.text14" }, "Autoría", -1 /* CACHED */)
                                                             ]))], 8 /* PROPS */, _hoisted_224))
                                                           : _createCommentVNode("v-if", true),
                                                         (_ctx.canVoidJournal(row))
@@ -2639,7 +2648,7 @@ export function render(_ctx, _cache) {
                                                               "data-invoice-void": row.invoice_id,
                                                               onClick: $event => (_ctx.voidSalesInvoice(row))
                                                             }, [...(_cache[237] || (_cache[237] = [
-                                                              _createElementVNode("b", null, "Anular", -1 /* CACHED */)
+                                                              _createElementVNode("b", { "data-i18n": "sharedReview.text15" }, "Anular", -1 /* CACHED */)
                                                             ]))], 8 /* PROPS */, _hoisted_226))
                                                           : _createCommentVNode("v-if", true),
                                                         (!['invoices','journals'].includes(_ctx.activeCatalog.slug)&&_ctx.canCurrentAction('delete')&&((!_ctx.activeCatalog.localeCatalog&&!_ctx.activeCatalog.globalConfiguration&&!_ctx.activeCatalog.statusMaster&&!_ctx.activeCatalog.transactionTypeCatalog&&!_ctx.activeCatalog.sequenceCatalog&&!_ctx.activeCatalog.coreDictionary&&!_ctx.activeCatalog.rateCatalog&&!_ctx.activeCatalog.securityMaster&&!_ctx.activeCatalog.taxCatalog&&!_ctx.activeCatalog.entityMaster&&!_ctx.activeCatalog.organizationMaster)||row._actions?.canDelete===true)&&_ctx.activeCatalog.allowDelete !== false)

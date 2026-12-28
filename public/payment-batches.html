@@ -60,7 +60,7 @@
           <select id="currency" required><option value="">Seleccione una moneda</option></select>
         </label>
         <label>Proveedor
-          <select id="supplier"><option value="">Todos los proveedores</option></select>
+          <select id="supplier"><option value="" data-i18n="bankingReview.text43">Todos los proveedores</option></select>
         </label>
       </div>
     </form>
@@ -95,7 +95,7 @@
               <th data-i18n="ui.supplier">Proveedor</th>
               <th>Facturas</th>
               <th data-i18n="admin.treasury.scheduling">Programación</th>
-              <th>Cuenta destino</th>
+              <th data-i18n="bankingReview.text15">Cuenta destino</th>
               <th data-i18n="operations.openingBalances.validation">Validación</th>
               <th class="num" data-i18n="ui.amount">Monto</th>
             </tr>
@@ -154,7 +154,7 @@
           </select>
         </label>
         <label class="wide-filter">Cuenta pagadora
-          <select id="historyAccount"><option value="">Todas las cuentas</option></select>
+          <select id="historyAccount"><option value="" data-i18n="bankingReview.text13">Todas las cuentas</option></select>
         </label>
       </div>
     </form>
@@ -200,7 +200,7 @@
     </div>
     <div id="detailSummary" class="detail-summary"></div>
     <div class="detail-content">
-      <div class="detail-section-heading"><div><span class="eyebrow">SOLICITUDES INCLUIDAS</span><h3>Detalle de transferencias</h3></div><span id="detailItemCount"></span></div>
+      <div class="detail-section-heading"><div><span class="eyebrow">SOLICITUDES INCLUIDAS</span><h3 data-i18n="bankingReview.text20">Detalle de transferencias</h3></div><span id="detailItemCount"></span></div>
       <div class="table-scroll detail-table-wrap"><table><thead><tr><th data-i18n="business.budget.request">Solicitud</th><th data-i18n="ui.supplier">Proveedor</th><th>Identificación / IBAN</th><th class="num">Importe solicitado</th><th>Estado / Referencia</th><th class="num" data-i18n="admin.fixedAssets.transfer">Transferencia</th></tr></thead><tbody id="detailRows"></tbody></table></div>
     </div>
     <footer id="detailActions" class="dialog-actions"><button type="button" class="button secondary" data-close="detailDialog" data-i18n="actions.close">Cerrar</button></footer>
