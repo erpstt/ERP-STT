@@ -5,18 +5,19 @@ import {bankBrowserFixture} from './lib/bank-browser-fixture.mjs';
 const options={baseCurrencyId:1,baseCurrencyCode:'USD',accounts:[{id:5,bank:'Synthetic bank',number:'005',name:'Origin',currencyId:1,currencyCode:'USD',balance:900},{id:6,bank:'Synthetic bank',number:'006',name:'Destination',currencyId:1,currencyCode:'USD',balance:1100}],rates:[],commissionAccounts:[],access:{canView:true,canCreate:true,canEdit:true,canDelete:true}};
 const header={transfer_id:1,transfer_number:'TRF-SYNTHETIC-1',transfer_date:'2026-12-29',accreditation_date:'2026-12-29',from_account_id:5,to_account_id:6,source_amount:100,destination_amount:100,source_base_rate:1,destination_base_rate:1,commission_amount:0,concept:'Synthetic transfer',bank_confirmation:'KEEP-REFERENCE',status:'APROBADA'};
 const deferred=()=>{let release;const promise=new Promise(r=>release=r);return{promise,release};};
-async function fixture(t,{width=1500,allowed=true,saveGate=null,voidGate=null,detailGate=null,accreditationDate=header.accreditation_date}={}){
- const{page,baseURL}=await bankBrowserFixture(t,{viewport:{width,height:950}}),calls=[],errors=[];let voided=false;
+async function fixture(t,{width=1500,height=950,allowed=true,saveGate=null,voidGate=null,detailGate=null,accreditationDate=header.accreditation_date}={}){
+ const{page,baseURL}=await bankBrowserFixture(t,{viewport:{width,height}}),calls=[],errors=[];let voided=false;
  page.on('pageerror',e=>errors.push(e.message));t.after(()=>assert.deepEqual(errors,[]));
- await page.addInitScript(()=>{localStorage.setItem('nexo_token','synthetic-token');localStorage.setItem('nexo_device_token','synthetic-device');localStorage.setItem('nexo_company','1');localStorage.setItem('nexo_role','1');window.NexoRecordAudit={show(){}};});
+ await page.addInitScript(()=>{localStorage.setItem('nexo_token','synthetic-token');localStorage.setItem('nexo_device_token','synthetic-device');localStorage.setItem('nexo_company','1');localStorage.setItem('nexo_role','1');});
  const html=await readFile('public/bank-transfers.html','utf8');
  await page.route('**/*',async route=>{
   const req=route.request(),url=new URL(req.url());if(url.origin!==baseURL)return route.fallback();
-  if(url.pathname==='/bank-transfers.html')return route.fulfill({contentType:'text/html',body:html.replace('</head>','<link rel="stylesheet" href="/gentia-theme.css"></head>')});
+  if(url.pathname==='/bank-transfers.html')return route.fulfill({contentType:'text/html',body:html.replace('</head>','<link rel="stylesheet" href="/gentia-theme.css"><script defer src="/record-audit.js"></script></head>')});
   if(!url.pathname.startsWith('/api/'))return route.fallback();
   const call={path:url.pathname,method:req.method(),body:req.postDataJSON()};calls.push(call);
   const actions={canEdit:allowed&&!voided,canVoid:allowed&&!voided,reason:voided?'La transferencia está anulada.':null};let result;
-  if(call.path==='/api/banking/transfers/options')result={...options,access:{...options.access,canEdit:allowed,canDelete:allowed}};
+  if(call.path==='/api/audit/record-actor')result={created_by_name:'Synthetic author',actor_type:'HUMAN'};
+  else if(call.path==='/api/banking/transfers/options')result={...options,access:{...options.access,canEdit:allowed,canDelete:allowed}};
   else if(call.path.endsWith('/report'))result={summary:{totalTransferred:voided?0:100,fxGainLoss:0},rows:[{transfer_id:1,transfer_number:header.transfer_number,transfer_date:header.transfer_date,accreditation_date:header.accreditation_date,source_account:'Synthetic origin',destination_account:'Synthetic destination',source_amount:100,destination_amount:100,source_currency:'USD',destination_currency:'USD',applied_exchange_rate:1,processed_by:'Synthetic user',status:voided?'ANULADA':'APROBADA',_actions:actions}]};
   else if(call.path==='/api/banking/transfers/1'&&call.method==='GET'){if(detailGate)await detailGate.promise;result={header:{...header,accreditation_date:accreditationDate,status:voided?'ANULADA':'APROBADA'},revision:'revision-fixture',_actions:actions,journal:{}};}
   else if(call.path==='/api/banking/transfers/1'&&call.method==='PUT'){if(saveGate)await saveGate.promise;result={transferId:1,transactionNumber:header.transfer_number,journalId:77};}
@@ -71,4 +72,12 @@ test('edición conserva acreditación distinta guardada y sincroniza cuando amba
   const{page}=await fixture(t,{accreditationDate:savedDate});await page.locator('[data-transfer-action="edit"]').click();await page.locator('#transferModal').waitFor({state:'visible'});
   assert.equal(await page.locator('#accreditationDate').inputValue(),savedDate);await page.locator('#transferDate').fill('2026-12-28');await page.locator('#transferDate').dispatchEvent('change');assert.equal(await page.locator('#accreditationDate').inputValue(),savedDate==='2026-12-29'?'2026-12-28':savedDate);
  }
+});
+
+for(const viewport of[{width:1200,height:810},{width:390,height:844}])test(`nueva transferencia elimina autoría anterior y mantiene fechas visibles a ${viewport.width}px`,async t=>{
+ const{page}=await fixture(t,viewport);await page.locator('[data-transfer-action="view"]').click();await page.locator('#transferModal record-audit').waitFor();await page.locator('#transferModal record-audit').getByText('Synthetic author').waitFor();
+ await page.locator('[data-close="transferModal"]').first().click();await page.locator('#newTransfer').click();assert.equal(await page.locator('#transferModal record-audit').count(),0);
+ const assertDates=async()=>{for(const id of['transferDate','accreditationDate']){const field=page.locator('#'+id);assert.equal(await field.isEnabled(),true);assert.match(await field.inputValue(),/^\d{4}-\d{2}-\d{2}$/);const b=await field.boundingBox();assert.ok(b.y>=0&&b.y+b.height<=viewport.height,'Date must be inside the visible viewport');assert.equal(await field.evaluate(e=>{const r=e.getBoundingClientRect();return e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));}),true,'Date must not be clipped or covered');}};
+ await assertDates();await page.locator('#transferForm .form-grid').evaluate(e=>e.scrollTop=e.scrollHeight);await assertDates();
+ if(viewport.width===1200){await page.locator('#transferForm .form-grid').evaluate(e=>e.scrollTop=0);await mkdir('.task-tmp/transfer-actions-qa',{recursive:true});await page.screenshot({path:'.task-tmp/transfer-actions-qa/create-dates-visible.png',fullPage:true});}
 });
