@@ -5,7 +5,7 @@ import {bankBrowserFixture} from './lib/bank-browser-fixture.mjs';
 const options={baseCurrencyId:1,baseCurrencyCode:'USD',accounts:[{id:5,bank:'Synthetic bank',number:'005',name:'Origin',currencyId:1,currencyCode:'USD',balance:900},{id:6,bank:'Synthetic bank',number:'006',name:'Destination',currencyId:1,currencyCode:'USD',balance:1100}],rates:[],commissionAccounts:[],access:{canView:true,canCreate:true,canEdit:true,canDelete:true}};
 const header={transfer_id:1,transfer_number:'TRF-SYNTHETIC-1',transfer_date:'2026-12-29',accreditation_date:'2026-12-29',from_account_id:5,to_account_id:6,source_amount:100,destination_amount:100,source_base_rate:1,destination_base_rate:1,commission_amount:0,concept:'Synthetic transfer',bank_confirmation:'KEEP-REFERENCE',status:'APROBADA'};
 const deferred=()=>{let release;const promise=new Promise(r=>release=r);return{promise,release};};
-async function fixture(t,{width=1500,allowed=true,saveGate=null,voidGate=null,detailGate=null}={}){
+async function fixture(t,{width=1500,allowed=true,saveGate=null,voidGate=null,detailGate=null,accreditationDate=header.accreditation_date}={}){
  const{page,baseURL}=await bankBrowserFixture(t,{viewport:{width,height:950}}),calls=[],errors=[];let voided=false;
  page.on('pageerror',e=>errors.push(e.message));t.after(()=>assert.deepEqual(errors,[]));
  await page.addInitScript(()=>{localStorage.setItem('nexo_token','synthetic-token');localStorage.setItem('nexo_device_token','synthetic-device');localStorage.setItem('nexo_company','1');localStorage.setItem('nexo_role','1');window.NexoRecordAudit={show(){}};});
@@ -18,7 +18,7 @@ async function fixture(t,{width=1500,allowed=true,saveGate=null,voidGate=null,de
   const actions={canEdit:allowed&&!voided,canVoid:allowed&&!voided,reason:voided?'La transferencia está anulada.':null};let result;
   if(call.path==='/api/banking/transfers/options')result={...options,access:{...options.access,canEdit:allowed,canDelete:allowed}};
   else if(call.path.endsWith('/report'))result={summary:{totalTransferred:voided?0:100,fxGainLoss:0},rows:[{transfer_id:1,transfer_number:header.transfer_number,transfer_date:header.transfer_date,accreditation_date:header.accreditation_date,source_account:'Synthetic origin',destination_account:'Synthetic destination',source_amount:100,destination_amount:100,source_currency:'USD',destination_currency:'USD',applied_exchange_rate:1,processed_by:'Synthetic user',status:voided?'ANULADA':'APROBADA',_actions:actions}]};
-  else if(call.path==='/api/banking/transfers/1'&&call.method==='GET'){if(detailGate)await detailGate.promise;result={header:{...header,status:voided?'ANULADA':'APROBADA'},revision:'revision-fixture',_actions:actions,journal:{}};}
+  else if(call.path==='/api/banking/transfers/1'&&call.method==='GET'){if(detailGate)await detailGate.promise;result={header:{...header,accreditation_date:accreditationDate,status:voided?'ANULADA':'APROBADA'},revision:'revision-fixture',_actions:actions,journal:{}};}
   else if(call.path==='/api/banking/transfers/1'&&call.method==='PUT'){if(saveGate)await saveGate.promise;result={transferId:1,transactionNumber:header.transfer_number,journalId:77};}
   else if(call.path==='/api/banking/transfers/1/void'&&call.method==='POST'){if(voidGate)await voidGate.promise;voided=true;result={transferId:1,transactionNumber:header.transfer_number,status:'ANULADA',reversalJournalId:78};}
   else if(call.path.endsWith('/journal'))result={number:header.transfer_number,status:'CONTABILIZADO',date:header.transfer_date,lines:[]};
@@ -55,4 +55,20 @@ test('permisos de consulta y cambio de contexto mantienen las escrituras bloquea
 test('una consulta tardía no reemplaza una nueva transferencia abierta después',async t=>{
  const gate=deferred(),{page,calls}=await fixture(t,{detailGate:gate});await page.locator('[data-transfer-action="edit"]').click();await page.waitForFunction(()=>document.getElementById('message').textContent.includes('Cargando'));
  await page.locator('#newTransfer').click();gate.release();await page.locator('#transferModal').waitFor({state:'visible'});assert.equal(await page.locator('#transferEntryMode').textContent(),'NUEVA TRF_BAN');assert.equal(await page.locator('#sourceAccount').inputValue(),'');assert.equal(calls.some(c=>c.method==='PUT'),false);
+});
+
+test('acreditación sigue emisión hasta elegir otra fecha y vuelve al automático en una nueva transferencia',async t=>{
+ const{page}=await fixture(t);await page.locator('#newTransfer').click();
+ const emission=page.locator('#transferDate'),credit=page.locator('#accreditationDate');assert.equal(await credit.inputValue(),await emission.inputValue());
+ await emission.fill('2026-12-20');await emission.dispatchEvent('change');assert.equal(await credit.inputValue(),'2026-12-20');
+ await credit.fill('2026-12-25');await credit.dispatchEvent('change');await emission.fill('2026-12-21');await emission.dispatchEvent('change');assert.equal(await credit.inputValue(),'2026-12-25');
+ await credit.fill('2026-12-21');await credit.dispatchEvent('change');await emission.fill('2026-12-22');await emission.dispatchEvent('change');assert.equal(await credit.inputValue(),'2026-12-22');
+ await credit.fill('2026-12-26');await credit.dispatchEvent('change');await page.locator('[data-close="transferModal"]').first().click();await page.locator('#newTransfer').click();await emission.fill('2026-12-23');await emission.dispatchEvent('change');assert.equal(await credit.inputValue(),'2026-12-23');
+});
+
+test('edición conserva acreditación distinta guardada y sincroniza cuando ambas fechas eran iguales',async t=>{
+ for(const savedDate of['2026-12-29','2026-12-30']){
+  const{page}=await fixture(t,{accreditationDate:savedDate});await page.locator('[data-transfer-action="edit"]').click();await page.locator('#transferModal').waitFor({state:'visible'});
+  assert.equal(await page.locator('#accreditationDate').inputValue(),savedDate);await page.locator('#transferDate').fill('2026-12-28');await page.locator('#transferDate').dispatchEvent('change');assert.equal(await page.locator('#accreditationDate').inputValue(),savedDate==='2026-12-29'?'2026-12-28':savedDate);
+ }
 });
