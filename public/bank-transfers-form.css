@@ -1,22 +1,60 @@
-fieldset.account-side{border:1px solid #d8e1ee;border-radius:10px;padding:16px;display:grid;gap:13px}
-fieldset.account-side{display:flex;flex-direction:column;gap:16px;align-content:initial}
-fieldset.account-side>label,fieldset.account-side>.balance{margin:0;min-height:68px;width:100%}
-fieldset.account-side>label{justify-content:flex-start}
-fieldset.account-side>label select,fieldset.account-side>label input{width:100%}
-fieldset.account-side .balance{display:flex;flex-direction:column;justify-content:center}
-#transferModal .modal{width:min(1120px,96vw);padding:30px 34px}
-#transferModal .modal-head{min-height:82px;align-items:flex-start;gap:28px}
-#transferModal .modal-head>div:first-child{flex:1}
-#appliedRateLabel.exchange-summary{display:flex;min-width:290px;max-width:360px;padding:11px 14px;border:1px solid #bad0ff;border-radius:9px;background:#f2f6ff;color:#172033}
+/* Roomy transfer workspace; accounting fields and posting flow stay intact. */
+#transferModal{padding:20px;background:rgba(9,28,54,.58);backdrop-filter:blur(3px)}
+#transferModal .modal{display:flex;flex-direction:column;width:min(1480px,calc(100vw - 40px));max-height:calc(100dvh - 40px);padding:0;border:1px solid #d5e2ef;border-radius:20px;overflow:hidden;box-shadow:0 28px 90px #061b354d}
+#transferModal .modal-head{flex:0 0 auto;align-items:center;gap:24px;min-height:116px;margin:0;padding:24px 30px;border:0;background:#073476;color:white}
+#transferModal .modal-head>div:first-child{flex:1;min-width:0}
+#transferModal .modal-head .eyebrow{margin:0 0 10px;color:#8de5d4!important;font-size:10px;letter-spacing:1.8px}
+#transferModal .modal-head h2{margin:0;color:white;font-size:27px;font-weight:700;line-height:1.25;letter-spacing:-.4px}
+#transferModal .modal-head>[data-close]{display:grid;place-items:center;align-self:flex-start;flex:0 0 38px;width:38px;height:38px;padding:0;border:1px solid #7798c6;border-radius:10px;background:transparent;color:white;font-size:24px;cursor:pointer}
+#transferModal .modal-head>[data-close]:hover{background:#214c86}
+#transferForm{display:flex;flex-direction:column;min-height:0;overflow:hidden;background:#f4f7fb}
+#transferModal .form-grid{min-height:0;overflow:auto;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 24px;padding:24px 30px;scrollbar-gutter:stable}
+#transferModal label{min-width:0;font-size:12px;font-weight:650;color:#34516f;gap:8px}
+#transferModal :is(input,select,textarea){min-width:0;width:100%;min-height:46px;border:1px solid #c9d9e8;border-radius:9px;padding:11px 13px;background:white;color:#183d60;font-size:15px;line-height:1.4}
+#transferModal :is(input,select,textarea):focus-visible{outline:3px solid #64cbb64d;outline-offset:1px;border-color:#168e79}
+#transferModal .account-side{display:flex;flex-direction:column;gap:17px;min-width:0;margin:0;padding:20px 22px 23px;border:1px solid #cddce9;border-radius:15px;background:#fff;box-shadow:0 3px 12px #153c5c05}
+#transferModal .account-side legend{padding:0 10px;color:#174f86;font-size:15px;font-weight:750}
+#transferModal .account-side legend::before{display:inline-grid;place-items:center;width:27px;height:27px;margin-right:9px;border-radius:8px;background:#e8f0fa;color:#245a91;font-size:11px;content:'01'}
+#transferModal .destination-side legend{color:#087d69}
+#transferModal .destination-side legend::before{content:'02';background:#e2f5ef;color:#087d69}
+#transferModal .account-side>label,#transferModal .account-side>.balance{width:100%;margin:0;min-height:0}
+#transferModal .balance{display:flex;flex-direction:column;justify-content:center;min-height:90px!important;padding:15px 17px;border:1px solid #d0deef;border-radius:10px;background:#f0f5fc}
+#transferModal .balance small{font-size:11px;font-weight:500;color:#607c99}
+#transferModal .balance strong{margin-top:7px;font-size:25px;line-height:1.2;letter-spacing:-.4px;font-variant-numeric:tabular-nums;color:#123d6b}
+#transferModal .destination-side .balance{background:#edf9f5;border-color:#c4e8dd}
+#transferModal .destination-side .balance strong{color:#087a64}
+#transferModal .money-input{min-height:56px;text-align:right;font-size:25px;font-weight:750;letter-spacing:-.4px;font-variant-numeric:tabular-nums;background:#fcfdff}
+#transferModal .destination-side .money-input{color:#087a64}
+#transferModal #concept{min-height:74px;resize:vertical;background:#eef3f8;color:#506c86;font-size:13px}
+#appliedRateLabel.exchange-summary{display:flex;flex:0 1 310px;min-width:230px;max-width:340px;padding:12px 15px;border:1px solid #6486b2;border-radius:12px;background:#ffffff0d;color:#e7f2ff;font-size:11px}
 #appliedRateLabel.exchange-summary[hidden]{display:none}
-#appliedRateLabel.exchange-summary input{font-size:16px;font-weight:800;background:white}
-#transferModal .money-input,#transferModal .rate-input{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
-#transferModal .money-input{font-size:15px;padding-right:14px}
-#transferModal .rate-input{color:#174ea6}
-#appliedRateLabel.exchange-summary small{color:#53647c;font-weight:600}
-#transferModal .form-grid{column-gap:26px;row-gap:18px}
-@media(max-width:800px){#transferModal .modal{padding:22px}#transferModal .modal-head{display:block}#appliedRateLabel.exchange-summary{margin:12px 0;max-width:none}.account-side{grid-column:1/-1}}
-fieldset.account-side legend{padding:0 8px;color:#165dff;font-size:13px;font-weight:800}
-textarea[readonly],input[readonly]{background:#f5f7fa;color:#465267}
+#appliedRateLabel.exchange-summary input{min-height:34px;padding:0;border:0;background:transparent;color:white;font-size:24px;font-weight:750;text-align:right;font-variant-numeric:tabular-nums}
+#appliedRateLabel.exchange-summary small{color:#c0d6ef;font-size:10px;line-height:1.5;font-weight:400}
+#transferModal #formError{flex:0 0 auto;margin:0;padding:12px 30px;background:#fff0ed;border-top:1px solid #f0d0c8;font-size:13px}
+#transferModal #formError:empty{display:none}
+#transferModal .actions{flex:0 0 auto;display:flex;justify-content:flex-end;gap:12px;margin:0;padding:18px 30px;border-top:1px solid #dbe5ef;background:white}
+#transferModal .actions button{min-height:46px;padding:12px 22px;border-radius:9px;font-size:14px;font-weight:700;cursor:pointer}
+#transferModal .actions>button:first-child{background:white;color:#45617b;border:1px solid #cad8e7}
+#transferModal .actions .primary{min-width:220px}
+@media(min-width:801px){#transferModal .form-grid:has(#commissionAccountLabel[hidden])>.full{grid-column:2;grid-row:3}#transferModal .form-grid:has(#commissionAccountLabel[hidden])>.full textarea{min-height:46px;height:46px}}
+@media(min-width:801px) and (max-height:850px){
+ #transferModal .modal-head{min-height:0;padding:16px 24px}
+ #transferModal .modal-head h2{font-size:25px}
+ #appliedRateLabel.exchange-summary{display:grid;grid-template-columns:minmax(0,1fr) 90px;align-items:center;gap:4px 10px;padding:10px 12px}
+ #appliedRateLabel.exchange-summary[hidden]{display:none}
+ #appliedRateLabel.exchange-summary input{min-height:26px;font-size:22px}
+ #appliedRateLabel.exchange-summary small{grid-column:1/-1}
+ #transferModal .form-grid{padding:18px 24px;row-gap:14px}
+ #transferModal label{gap:6px}
+ #transferModal :is(input,select,textarea){min-height:40px;padding:8px 12px}
+ #transferModal .account-side{padding:16px;gap:12px}
+ #transferModal .balance{min-height:64px!important;padding:12px 15px}
+ #transferModal .balance strong{font-size:22px;margin-top:5px}
+ #transferModal .money-input{min-height:46px;font-size:23px}
+ #transferModal .actions{padding:14px 24px}
+ #transferModal .actions button{min-height:44px}
+}
+@media(max-width:800px){#transferModal{padding:12px}#transferModal .modal{width:calc(100vw - 24px);max-height:calc(100dvh - 24px);border-radius:16px}#transferModal .modal-head{flex-wrap:wrap;gap:16px;padding:22px;min-height:0}#transferModal .modal-head>div:first-child{flex-basis:calc(100% - 60px)}#transferModal .modal-head h2{font-size:23px}#transferModal .modal-head>[data-close]{order:1}#appliedRateLabel.exchange-summary{order:2;flex-basis:100%;max-width:none;min-width:0}#transferModal .form-grid{grid-template-columns:1fr;padding:20px;gap:18px}#transferModal .account-side{padding:18px;gap:15px}#transferModal .actions{padding:16px 20px}#transferModal #formError{padding:12px 20px}}
+@media(max-width:450px){#transferModal .modal-head{padding:20px}#transferModal .modal-head h2{font-size:21px}#transferModal .form-grid{padding:16px}#transferModal .balance strong,#transferModal .money-input{font-size:23px}#transferModal .actions{padding:14px 16px;gap:8px}#transferModal .actions button{padding:11px 12px;font-size:12px}#transferModal .actions .primary{min-width:0;flex:1}#transferModal .actions>button:first-child{flex:0 0 auto}}
 #saveTransfer.processing{min-width:220px;cursor:wait;opacity:.88}.button-spinner{display:inline-block;width:15px;height:15px;margin-right:7px;border:2px solid rgba(255,255,255,.45);border-top-color:#fff;border-radius:50%;vertical-align:-3px;animation:transfer-spin .7s linear infinite}@keyframes transfer-spin{to{transform:rotate(360deg)}}
 .transfer-success .success-card{width:min(430px,calc(100vw - 32px));padding:30px 32px;border:1px solid rgba(22,163,74,.2);border-radius:16px;background:#fff;text-align:center;box-shadow:0 24px 70px rgba(15,23,42,.3)}.success-check{display:grid;place-items:center;width:54px;height:54px;margin:0 auto 16px;border-radius:50%;background:linear-gradient(145deg,#dcfce7,#bbf7d0);color:#15803d;font-size:29px;font-weight:900}.transfer-success h2{margin:0 0 8px;color:#172033}.transfer-success p{margin:0;color:#526176;line-height:1.55}.transfer-success .success-actions{display:flex;justify-content:center;margin-top:22px}.transfer-success .success-actions button{min-width:130px;padding:11px 20px;border:0;border-radius:8px;background:linear-gradient(135deg,#22c55e,#15803d);color:#fff;font-weight:800;box-shadow:0 7px 16px rgba(22,163,74,.24)}
