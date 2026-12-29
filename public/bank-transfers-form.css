@@ -67,8 +67,46 @@
 .transfer-row-actions .danger,.transfer-void-dialog .danger{color:#a22e32;background:#fff1f1;border:1px solid #ecc3c3}
 .transfer-status{display:inline-block;padding:4px 8px;border-radius:20px;font-size:10px;font-weight:650;background:#e3f6ef;color:#087157;white-space:nowrap}
 .transfer-status.voided{background:#fcecec;color:#a22e32}
-.transfer-void-dialog{width:min(640px,calc(100vw - 32px))!important;padding:24px!important}
-.transfer-void-dialog label{display:grid;gap:8px}.transfer-void-dialog textarea{width:100%;box-sizing:border-box;min-height:90px}
+.transfer-void-dialog{width:min(700px,calc(100vw - 32px))!important;padding:0!important}
+#voidTransferModal{padding:20px;background:#0b203b99;backdrop-filter:blur(4px)}
+#voidTransferModal .transfer-void-dialog{border:1px solid #cbd9e9;border-radius:20px;box-shadow:0 28px 90px #061b3559;overflow:auto;max-height:calc(100dvh - 40px);background:#fff}
+#voidTransferModal .modal-head{display:flex;align-items:center;gap:16px;margin:0;padding:26px 28px;border:0;background:#093576;color:#fff}
+#voidTransferModal .modal-head>div{flex:1;min-width:0}
+#voidTransferModal .modal-head .eyebrow{margin:0 0 8px;color:#97e5d7!important;font-size:10px;letter-spacing:1.4px}
+#voidTransferModal h2{margin:0;color:#fff;font-size:25px;line-height:1.25}
+#voidTransferModal .modal-head>button{align-self:flex-start;display:grid;place-items:center;width:34px;height:34px;padding:0;border:1px solid #7592b9;border-radius:9px;background:transparent;color:#fff;font-size:23px;cursor:pointer}
+.void-heading-icon{display:grid;place-items:center;flex:0 0 48px;width:48px;height:48px;border:1px solid #678bb5;border-radius:14px;background:#ffffff12;color:#b6ece3;font-size:33px;line-height:1}
+.void-dialog-content{padding:24px 28px}
+.void-record{display:flex;align-items:center;gap:12px;padding:13px 16px;border:1px solid #d9e5f0;border-radius:12px;background:#f3f7fc;color:#153e6b}
+.void-record p{margin:0;font-size:13px;font-weight:700;overflow-wrap:anywhere}
+.void-record-mark{display:grid;place-items:center;flex:0 0 28px;height:28px;border-radius:8px;background:#e1ebf7;color:#315e95;font-size:20px}
+#voidTransferModal .void-explanation{margin:17px 0 22px;color:#536a80;font-size:13px;line-height:1.7}
+#voidTransferModal .void-reason-label{display:block;margin-bottom:9px;color:#254561;font-size:12px;font-weight:700}
+#voidTransferModal textarea{display:block;width:100%;box-sizing:border-box;min-height:112px;resize:vertical;padding:13px 15px;border:1px solid #cad8e7;border-radius:11px;background:#fcfdff;color:#173d60;font-family:inherit;font-size:14px;line-height:1.6}
+#voidTransferModal textarea:focus-visible{outline:3px solid #529dd52e;outline-offset:1px;border-color:#3b79b3}
+#voidTransferModal .void-field-help{margin:8px 0 22px;color:#72859a;font-size:11px;line-height:1.5}
+#voidTransferModal .void-confirmation{display:flex;flex-direction:row;align-items:center;gap:15px;padding:17px;border:1px solid #e6d4cc;border-radius:13px;background:#fff8f4;cursor:pointer}
+.void-confirmation-copy{display:flex;flex-direction:column;gap:6px;min-width:0}
+.void-confirmation-copy strong{color:#6d4034;font-size:12px;line-height:1.5}
+.void-confirmation-copy small{color:#8d756c;font-size:11px;font-weight:400;line-height:1.5}
+.void-switch{position:relative;display:inline-flex;flex:0 0 46px;width:46px;height:26px}
+.void-switch input{position:absolute;inset:0;z-index:1;margin:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.void-switch-track{position:absolute;inset:0;border:1px solid #b7c7d6;border-radius:20px;background:#c5d1dd;transition:background .16s,border-color .16s}
+.void-switch-track::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:white;box-shadow:0 1px 4px #18364b30;transition:transform .16s}
+.void-switch input:checked+.void-switch-track{background:#bc444b;border-color:#bc444b}
+.void-switch input:checked+.void-switch-track::after{transform:translateX(20px)}
+.void-switch input:focus-visible+.void-switch-track{outline:3px solid #3d80b866;outline-offset:3px}
+.void-switch input:disabled{cursor:wait}
+#voidTransferModal .void-confirmation:has(input:checked){border-color:#dfb5b4;background:#fff2f0}
+#voidTransferModal #voidTransferError{margin:14px 0 0;font-size:12px;line-height:1.5}
+#voidTransferModal #voidTransferError:empty{display:none}
+#voidTransferModal .actions{margin:0;padding:18px 28px;border-top:1px solid #e2e9f1;background:#f8fafd;gap:10px}
+#voidTransferModal .actions button{min-height:44px;padding:11px 19px;border-radius:9px;font-size:12px;font-weight:700;cursor:pointer}
+#voidTransferModal .actions .danger{border-color:#b93942;background:#b93942;color:white;box-shadow:0 4px 12px #ae33351f}
+#voidTransferModal .actions .danger:not(:disabled):hover{background:#a62e37}
+#voidTransferModal .actions .danger:disabled{border-color:#dce3eb;background:#e5ebf2;color:#8b9bad;box-shadow:none;cursor:not-allowed}
+@media(max-width:600px){#voidTransferModal{padding:12px}#voidTransferModal .transfer-void-dialog{max-height:calc(100dvh - 24px);border-radius:16px}#voidTransferModal .modal-head{padding:22px 18px;gap:12px}#voidTransferModal h2{font-size:21px}.void-heading-icon{flex-basis:38px;width:38px;height:38px;font-size:27px}.void-dialog-content{padding:20px 18px}#voidTransferModal .actions{padding:15px 18px}#voidTransferModal .actions .danger{flex:1}}
+@media(prefers-reduced-motion:reduce){.void-switch-track,.void-switch-track::after{transition:none}}
 
 @media(max-width:800px){#transferModal .transfer-dates{padding:16px 20px;gap:16px;grid-template-columns:1fr}}
 @media(max-width:450px){#transferModal .transfer-dates{padding:14px 16px;gap:12px}}

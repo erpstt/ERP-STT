@@ -1225,6 +1225,10 @@
     "viewJournal": "Ver asiento contable",
     "viewMode": "CONSULTAR TRF_BAN",
     "editMode": "EDITAR TRF_BAN",
-    "updateAndPost": "Actualizar y contabilizar"
+    "updateAndPost": "Actualizar y contabilizar",
+    "confirmSwitch": "Confirmo que deseo anular esta transferencia.",
+    "confirmSwitchHelp": "Activa el interruptor para habilitar la anulación.",
+    "confirmSwitchRequired": "Confirma la anulación con el interruptor.",
+    "reasonHelp": "Describe el motivo. Quedará registrado en el historial."
   }
 }

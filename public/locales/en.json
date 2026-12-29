@@ -1225,6 +1225,10 @@
     "viewJournal": "View journal entry",
     "viewMode": "VIEW TRF_BAN",
     "editMode": "EDIT TRF_BAN",
-    "updateAndPost": "Update and post"
+    "updateAndPost": "Update and post",
+    "confirmSwitch": "I confirm that I want to void this transfer.",
+    "confirmSwitchHelp": "Turn on the switch to enable cancellation.",
+    "confirmSwitchRequired": "Confirm cancellation using the switch.",
+    "reasonHelp": "Describe the reason. It will be recorded in the history."
   }
 }
