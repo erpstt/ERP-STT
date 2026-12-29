@@ -23,7 +23,7 @@ before(async()=>{
  await db.exec("insert into role_access_matrix values(1,'banking:bank-checks',true,true,true,true),(2,'banking:bank-checks',true,true,false,false),(3,'banking:bank-checks',true,false,false,false),(6,'banking:bank-checks',false,false,false,true)");
  await db.exec('alter table bank_check enable row level security;grant all on bank_check,bank_check_line to authenticated;create policy old_all on bank_check for all to authenticated using(true) with check(true);grant update(amount) on bank_check to authenticated');
  await db.exec('begin');await db.exec(await read('../supabase/migrations/20261031114542_secure_bank_checks.sql'));await db.exec('commit');
- await db.exec(await read('../supabase/migrations/20261229161125_bank_check_balance_at_payment_date.sql'));
+ await db.exec(await read('../supabase/migrations/20261229162103_bank_check_balance_at_payment_date.sql'));
  await db.exec("insert into bank_transaction(bank_account_id,tran_date,amount,tran_type) select bank_account_id,'2026-09-30',balance,'SALDO_INICIAL' from bank_account");
 });
 after(()=>db.close());
