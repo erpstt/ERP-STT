@@ -1230,5 +1230,9 @@
     "confirmSwitchHelp": "Activa el interruptor para habilitar la anulación.",
     "confirmSwitchRequired": "Confirma la anulación con el interruptor.",
     "reasonHelp": "Describe el motivo. Quedará registrado en el historial."
+  },
+  "bankingDepositActions": {
+    "protected": "Conciliado o protegido",
+    "protectedHelp": "Este depósito está conciliado o protegido; solo está disponible la consulta."
   }
 }

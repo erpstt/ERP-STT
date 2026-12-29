@@ -1230,5 +1230,9 @@
     "confirmSwitchHelp": "Turn on the switch to enable cancellation.",
     "confirmSwitchRequired": "Confirm cancellation using the switch.",
     "reasonHelp": "Describe the reason. It will be recorded in the history."
+  },
+  "bankingDepositActions": {
+    "protected": "Reconciled or protected",
+    "protectedHelp": "This deposit is reconciled or protected; only viewing is available."
   }
 }
