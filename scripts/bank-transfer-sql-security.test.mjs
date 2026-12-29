@@ -15,6 +15,8 @@ before(async()=>{
  await db.exec(await read('./fixtures/bank-transfer-lifecycle.sql'));
  await db.exec(await read('../supabase/migrations/20260903130000_fix_transfer_gl_balance.sql'));
  await db.exec(await read('../supabase/migrations/20261229164134_bank_transfer_view_edit_void.sql'));
+ await db.exec(await read('./fixtures/bank-transfer-legacy-availability.sql'));
+ await db.exec(await read('../supabase/migrations/20261229172624_enable_bank_transfer_action_permissions.sql'));
 });
 after(async()=>db.close());
 async function transaction(t){await db.exec('reset role;begin');t.after(async()=>db.exec('rollback;reset role'));}
@@ -33,6 +35,20 @@ async function denied(sql,code='42501',params=[]){
 const payload={transferDate:'2026-10-10',sourceAccountId:1,destinationAccountId:2,sourceAmount:100,destinationAmount:100};
 const create=async(p=payload)=>(await db.query('select create_bank_transfer($1) data',[p])).rows[0].data;
 const rpcs=['bank_transfer_options()',"create_bank_transfer('{}')","run_bank_transfer_report('{}')",'bank_transfer_journal(0)','bank_transfer_detail(0)',"update_bank_transfer(0,'{}',null)","void_bank_transfer(0,null,'test')"];
+
+test('opciones y acciones por fila habilitan edición y anulación con permisos reales, conservando consulta y cierres',async t=>{
+ await transaction(t);await assume();const r=await create();
+ const state=async()=>{
+  const o=(await db.query('select bank_transfer_options() d')).rows[0].d;
+  const report=(await db.query('select run_bank_transfer_report($1) d',[{dateFrom:'2026-10-01',dateTo:'2026-10-31'}])).rows[0].d;
+  const a=report.rows.find(row=>row.transfer_id===r.transferId)._actions;
+  return{edit:o.access.canEdit&&a.canEdit,void:o.access.canDelete&&a.canVoid};
+ };
+ assert.deepEqual(await state(),{edit:true,void:true});
+ await assume(1,3);assert.deepEqual(await state(),{edit:false,void:false});
+ await db.exec('reset role;update fiscal_periods set gl_closed=true where fiscal_period_id=10');await assume();
+ assert.deepEqual(await state(),{edit:false,void:false});
+});
 
 test('anon y service_role no ejecutan RPC; calculos privados no son API para usuarios',async t=>{
  await transaction(t);
