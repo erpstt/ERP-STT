@@ -9,7 +9,7 @@ assertIsolatedTestArgs();
 
 const version='20261104-support-write-validation';
 const bankEntryVersion='20261105-banking-functional';
-const checkEntryVersion='20261228-bank-check-reference';
+const checkEntryVersion='20261229-check-date-balance';
 const supplierEntryVersion='20261105-purchasing-functional-review';
 const supplierInvoiceEntryVersion='20261127-cost-center-code';
 const journalEntryVersion='20261216-cost-accounts';
@@ -65,7 +65,7 @@ function fixture(screen){
  const forbidden=()=>{io++;assert.fail('An attachment entry handler attempted external IO');};
  const storage={getItem(key){assert.ok(['nexo_token','nexo_company','nexo_role','nexo_device_token'].includes(key));return({'nexo_token':'synthetic-token','nexo_company':'1','nexo_role':'1','nexo_device_token':'synthetic-device'})[key];}};
  const context=vm.createContext({URL,safeHttpUrl,FileReader,$:node,supportItems:items,supports:items,viewMode:false,invoiceSaving:false,invoiceUploading:0,noteSaving:false,noteUploading:0,syncInvoiceControls(){},syncNoteControls(){},
-  saving:false,uploading:false,savedResult:null,detailReady:true,id:null,depositId:null,
+  saving:false,balanceReady:true,uploading:false,savedResult:null,detailReady:true,id:null,depositId:null,
   data:{options:{access:{canCreate:true,canEdit:true}},depositOptions:{access:{canCreate:true,canEdit:true}}},retrySupports:node('retrySupports'),
   document:{querySelector(selector){assert.equal(selector,'main');return{querySelectorAll(selector){assert.equal(selector,'input,select,textarea,button');return[...nodes.values()];}};}},
   window:{NexoSessionRenewal:{current:()=>({generation:'synthetic-generation'})}},

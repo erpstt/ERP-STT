@@ -23,6 +23,8 @@ before(async()=>{
  await db.exec("insert into role_access_matrix values(1,'banking:bank-checks',true,true,true,true),(2,'banking:bank-checks',true,true,false,false),(3,'banking:bank-checks',true,false,false,false),(6,'banking:bank-checks',false,false,false,true)");
  await db.exec('alter table bank_check enable row level security;grant all on bank_check,bank_check_line to authenticated;create policy old_all on bank_check for all to authenticated using(true) with check(true);grant update(amount) on bank_check to authenticated');
  await db.exec('begin');await db.exec(await read('../supabase/migrations/20261031114542_secure_bank_checks.sql'));await db.exec('commit');
+ await db.exec(await read('../supabase/migrations/20261229161125_bank_check_balance_at_payment_date.sql'));
+ await db.exec("insert into bank_transaction(bank_account_id,tran_date,amount,tran_type) select bank_account_id,'2026-09-30',balance,'SALDO_INICIAL' from bank_account");
 });
 after(()=>db.close());
 async function tx(t){await db.exec('reset role;begin');t.after(()=>db.exec('rollback;reset role'));}
@@ -64,11 +66,11 @@ test('cheque y transferencia legitimos contabilizan y eliminan restaurando saldo
 test('edicion cambia banco y tipo, conserva saldos y sincroniza tipo/beneficiario del movimiento',async t=>{
  await tx(t);await assume();const r=await save();await save({...payload,bank_account_id:2,payment_type:'TRANSFERENCIA',beneficiary:'Changed synthetic beneficiary',lines:[{amount:120,account_id:103}]},r.checkId);
  await db.exec('reset role');assert.deepEqual((await db.query('select balance::float8 b from bank_account where bank_account_id in(1,2) order by bank_account_id')).rows,[{b:1000},{b:880}]);
- assert.deepEqual((await db.query('select tran_type,beneficiary from bank_transaction')).rows[0],{tran_type:'TRANSFERENCIA',beneficiary:'Changed synthetic beneficiary'});
+ assert.deepEqual((await db.query("select tran_type,beneficiary from bank_transaction where tran_type<>'SALDO_INICIAL'")).rows[0],{tran_type:'TRANSFERENCIA',beneficiary:'Changed synthetic beneficiary'});
  await assume();await db.query('select delete_bank_check_transfer($1)',[r.checkId]);await db.exec('reset role');assert.deepEqual((await db.query('select balance::float8 b from bank_account where bank_account_id in(1,2) order by bank_account_id')).rows,[{b:1000},{b:1000}]);
 });
 test('saldo reintegrado al banco original no financia un banco nuevo; mismo banco si recibe reintegro',async t=>{
- await tx(t);await assume();const r=await save();await db.exec('reset role;update bank_account set balance=50 where bank_account_id=2');await assume();
+ await tx(t);await assume();const r=await save();await db.exec('reset role;update bank_account set balance=50 where bank_account_id=2;update bank_transaction set amount=50 where bank_account_id=2');await assume();
  await denied('select save_bank_check_transfer($1,$2)',[{...payload,bank_account_id:2,lines:[{amount:100,account_id:103}]},r.checkId],'55000');
  await save({...payload,lines:[{amount:950,account_id:103}]},r.checkId);await db.exec('reset role');assert.equal((await db.query('select balance::float8 b from bank_account where bank_account_id=1')).rows[0].b,50);
 });
@@ -112,4 +114,31 @@ test('clientes no escriben directamente ni truncan tablas por ACL de tabla o col
 test('caller de solicitudes conserva su permiso propio y ruta privada sin exigir permisos del catalogo',async t=>{
  await tx(t);await assume(1,7);await denied('select save_bank_check_transfer($1,null)',[payload]);await db.exec('set role service_role');
  const r=(await db.query('select pr_execute_without_budget($1) d',[payload])).rows[0].d;assert.ok(r.checkId);
+});
+
+test('saldo a la fecha incluye el día completo y excluye depósitos y egresos posteriores',async t=>{
+ await tx(t);await db.exec("insert into bank_transaction(bank_account_id,tran_date,amount) values(1,'2026-10-10',500),(1,'2026-10-11',-1200),(2,'2026-10-11',5000);update bank_account set balance=300 where bank_account_id=1");await assume();
+ const options=(await db.query("select bank_check_options_at_date('2026-10-10') d")).rows[0].d;
+ assert.equal(options.balanceDate,'2026-10-10');assert.equal(Number(options.accounts.find(a=>a.id===1).balance),1500);
+ assert.equal(Number(options.accounts.find(a=>a.id===2).balance),1000);
+ await denied('select save_bank_check_transfer($1,null)',[{...payload,bank_account_id:2,lines:[{amount:1001,account_id:103}]}],'55000');
+ const saved=await save({...payload,lines:[{amount:1400,account_id:103}]});assert.ok(saved.checkId);
+ await denied('select save_bank_check_transfer($1,null)',[{...payload,lines:[{amount:101,account_id:103}]}],'55000');
+ await db.exec('reset role');assert.equal(Number((await db.query('select balance from bank_account where bank_account_id=1')).rows[0].balance),-1100);
+});
+
+test('editar a una fecha anterior excluye el movimiento original sin sumar un reintegro futuro',async t=>{
+ await tx(t);await db.exec("insert into bank_transaction(bank_account_id,tran_date,amount) values(1,'2026-10-10',500);update bank_account set balance=1500 where bank_account_id=1");await assume();
+ const saved=await save({...payload,lines:[{amount:1400,account_id:103}]});
+ await denied('select save_bank_check_transfer($1,$2)',[{...payload,payment_date:'2026-10-09',lines:[{amount:1100,account_id:103}]},saved.checkId],'55000');
+ await save({...payload,payment_date:'2026-10-09',lines:[{amount:950,account_id:103}]},saved.checkId);
+ await save({...payload,lines:[{amount:1500,account_id:103}]},saved.checkId);
+ await db.exec('reset role');assert.equal(Number((await db.query('select balance from bank_account where bank_account_id=1')).rows[0].balance),0);
+});
+
+test('consulta fechada conserva permisos y el helper privado no se expone',async t=>{
+ await tx(t);for(const role of ['anon','service_role']){await db.exec('set role '+role);await denied("select bank_check_options_at_date('2026-10-10')");await db.exec('reset role');}
+ await assume(1,3);assert.equal((await db.query("select bank_check_options_at_date('2026-10-10') d")).rows[0].d.accounts.length,3);
+ await denied("select bank_check_private.balance_at_date(1,'2026-10-10',null)");
+ await denied('select bank_check_options_at_date(null)',[],'22023');
 });

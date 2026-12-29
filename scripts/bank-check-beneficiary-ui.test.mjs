@@ -21,7 +21,7 @@ const catalogs={
  '/api/entities/customers':[{customer_id:10,company_name:'Cliente sintético',subsidiary_ids:[1]}],
  '/api/entities/suppliers':[{supplier_id:20,company_name:'Proveedor de la línea',subsidiary_ids:[1]}], '/api/entities/employees':[]
 };
-async function fixture(t,{width=1536,type='CHEQUE',edit=false,beneficiary='Receptor histórico <texto> & compañía',saveGate=null,catalogGate=null,beforeReady=null}={}){
+async function fixture(t,{width=1536,type='CHEQUE',edit=false,beneficiary='Receptor histórico <texto> & compañía',saveGate=null,catalogGate=null,beforeReady=null,balanceForDate=null}={}){
  const{page,baseURL}=await bankBrowserFixture(t,{viewport:{width,height:1000},timeout:10000}),calls=[],errors=[],unexpected=[];
  page.on('pageerror',error=>errors.push(error.message));
  await page.addInitScript(()=>{localStorage.setItem('nexo_token','synthetic-beneficiary-token');localStorage.setItem('nexo_device_token','synthetic-beneficiary-device');localStorage.setItem('nexo_company','1');localStorage.setItem('nexo_role','2');window.NexoSessionRenewal={current:()=>({generation:'synthetic-beneficiary-generation'})};});
@@ -30,13 +30,14 @@ async function fixture(t,{width=1536,type='CHEQUE',edit=false,beneficiary='Recep
   if(url.pathname==='/bank-check-entry.html'){await route.fulfill({contentType:'text/html; charset=utf-8',body:served()});return;}
   if(!url.pathname.startsWith('/api/')){await route.fallback();return;}
   if(url.pathname.startsWith('/api/audit/')){await route.fulfill({json:{events:[]}});return;}
-  const call={path:url.pathname,method:request.method(),payload:request.postData()?request.postDataJSON():null};calls.push(call);
+  const call={path:url.pathname,date:url.searchParams.get('date'),method:request.method(),payload:request.postData()?request.postDataJSON():null};calls.push(call);
   let result;
   if(catalogs[url.pathname])result=catalogs[url.pathname];
   else if(url.pathname==='/api/banking/checks/options'){if(catalogGate)await catalogGate.promise;result={subsidiary:{id:1,name:'Empresa sintética',currencyId:1},location:{id:1,name:'Oficina sintética'},accounts:[{id:5,bankId:1,bankName:'Banco sintético',number:'000005',currencyId:1,currencyCode:'CRC',ledgerAccountId:100,balance:1000}],access:{canView:true,canCreate:true,canEdit:true,canDelete:true}};}
   else if(url.pathname==='/api/banking/checks/1'&&call.method==='GET')result={header:{check_id:1,check_number:'CHQ-SYN-1',bank_account_id:5,currency_id:1,exchange_rate:1,amount:12.345678,payment_type:type,payment_date:'2026-11-06',fiscal_period_id:1,location_id:1,bank_reference:'SYN-REFERENCE',beneficiary,memo:'Documento sintético'},lines:[{account_id:600,amount:12.345678,note:'Línea sintética',entity_type:'Proveedor',supplier_id:20}]};
   else if(['/api/banking/checks','/api/banking/checks/1'].includes(url.pathname)&&['POST','PUT'].includes(call.method)){if(saveGate)await saveGate.promise;result={checkId:1,journalId:77,transactionNumber:'CHQ-SYN-SAVED',total:12.345678};}
   else{unexpected.push(call.method+' '+call.path);await route.fulfill({status:501,json:{error:{message:'Unmocked request blocked'}}});return;}
+  if(url.pathname==='/api/banking/checks/options'&&balanceForDate){const response=await balanceForDate(call.date);if(response?.fail){await route.fulfill({status:500,json:{message:'No fue posible consultar el saldo.'}});return;}result.balanceDate=call.date;result.accounts[0].balance=response;}
   await route.fulfill({json:result});
  });
  await page.goto(baseURL);await page.setContent('<!doctype html><html><head><style>html,body{margin:0;width:100%;height:100%}iframe{display:block;width:100%;height:100vh;border:0}</style></head><body><iframe src="'+baseURL+'/bank-check-entry.html'+(edit?'?id=1':'')+'"></iframe></body></html>',{waitUntil:'domcontentloaded'});
@@ -98,4 +99,22 @@ test('restaurar el formulario resincroniza el tipo sin perder referencia, nota n
  await frame.waitForFunction(()=>!document.getElementById('reference').disabled);assert.equal(await frame.locator('#referenceCaption').textContent(),'Número de cheque');assert.equal(await frame.locator('#reference').inputValue(),'CHQ-RESTORED');
  await frame.locator('#type').selectOption('');assert.equal(await frame.locator('#reference').isDisabled(),true);assert.equal(await frame.locator('#referenceCaption').textContent(),'Referencia / número');
  await frame.locator('#type').selectOption('TRANSFERENCIA');assert.equal(await frame.locator('#reference').isEnabled(),true);assert.equal(await frame.locator('#reference').inputValue(),'CHQ-RESTORED');assert.equal(await frame.locator('#referenceCaption').textContent(),'Referencia bancaria');assert.equal(await frame.locator('#memo').inputValue(),'Borrador restaurado');assert.equal(await frame.locator('#beneficiary').inputValue(),'Beneficiario restaurado');assert.equal(writes(calls).length,0);
+});
+
+test('fecha del cheque recalcula el saldo y bloquea guardar con respuestas pendientes, fallidas u obsoletas',{timeout:30000},async t=>{
+ const gate=deferred();const{frame,calls}=await fixture(t,{balanceForDate:async date=>date==='2026-11-29'?(await gate.promise,10):date==='2026-11-28'?{fail:true}:date==='2026-11-30'?4297.24:2784.85});
+ await fillCreate(frame,'CHEQUE');await frame.locator('[data-k=amount]').click();await frame.locator('[data-k=amount]').fill('3000');await frame.locator('[data-k=amount]').blur();await frame.locator('#date').fill('2026-11-30');await frame.locator('#date').dispatchEvent('change');
+ await frame.locator('#save').waitFor({state:'visible'});await frame.locator('#balance').filter({hasText:/4\D297,24/}).waitFor();
+ await frame.locator('#date').fill('2026-11-29');await frame.locator('#date').dispatchEvent('change');assert.equal(await frame.locator('#save').isDisabled(),true);
+ await frame.locator('#date').fill('2026-11-30');await frame.locator('#date').dispatchEvent('change');await frame.locator('#balance').filter({hasText:/4\D297,24/}).waitFor();gate.release();await frame.locator('#balance').filter({hasText:/4\D297,24/}).waitFor();
+ await frame.locator('#date').fill('2026-11-28');await frame.locator('#date').dispatchEvent('change');await frame.locator('#error').filter({hasText:'No fue posible consultar'}).waitFor();assert.equal(await frame.locator('#save').isDisabled(),true);assert.equal(writes(calls).length,0);
+ await frame.locator('#date').fill('2026-11-30');await frame.locator('#date').dispatchEvent('change');await frame.locator('#date').blur();await frame.locator('#balance').filter({hasText:/4\D297,24/}).waitFor();await frame.locator('#save').click();assert.equal(await frame.locator('#error').textContent(),'');await frame.locator('#successModal').waitFor({state:'visible'});assert.equal(writes(calls)[0].payload.payment_date,'2026-11-30');
+});
+
+test('edición reintegra el cheque sólo cuando su fecha original pertenece al corte',{timeout:30000},async t=>{
+ const{frame,calls}=await fixture(t,{edit:true,balanceForDate:async()=>100});
+ await frame.locator('#balance').filter({hasText:'112,35'}).waitFor();
+ await frame.locator('#date').fill('2026-11-05');await frame.locator('#date').dispatchEvent('change');await frame.locator('#balance').filter({hasText:'100,00'}).waitFor();
+ await frame.locator('[data-k=amount]').click();await frame.locator('[data-k=amount]').fill('105');await frame.locator('[data-k=amount]').blur();await frame.locator('#save').click();assert.match(await frame.locator('#error').textContent(),/El importe supera el saldo disponible a la fecha/);assert.equal(writes(calls).length,0);
+ await frame.locator('#date').fill('2026-11-07');await frame.locator('#date').dispatchEvent('change');await frame.locator('#balance').filter({hasText:'112,35'}).waitFor();await frame.locator('#save').click();await frame.locator('#successModal').waitFor({state:'visible'});assert.equal(writes(calls)[0].method,'PUT');
 });

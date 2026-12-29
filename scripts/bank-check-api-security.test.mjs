@@ -8,7 +8,7 @@ import {primeRoleAccessCache,invalidateRoleAccessCaches} from '../dist/modules/s
 const resource='banking:bank-checks';
 const payload={bank_account_id:1,payment_type:'CHEQUE',payment_date:'2026-10-10',bank_reference:'SYNTHETIC',currency_id:1,exchange_rate:1,fiscal_period_id:10,lines:[{amount:100,account_id:103}]};
 const filters={dateFrom:'2026-10-01',dateTo:'2026-10-31'};
-const cases=[['GET','/checks/options','view','bank_check_options',undefined,{}],['GET','/checks/periods','view','bank_check_periods',undefined,{}],['POST','/checks/report','view','bank_check_report',filters,{p_filters:filters}],['GET','/checks/17','view','bank_check_detail',undefined,{p_check_id:17}],['POST','/checks','create','save_bank_check_transfer',payload,{p_payload:payload,p_check_id:null}],['PUT','/checks/17','edit','save_bank_check_transfer',payload,{p_payload:payload,p_check_id:17}],['DELETE','/checks/17','delete','delete_bank_check_transfer',undefined,{p_check_id:17}]];
+const cases=[['GET','/checks/options?date=2026-11-30','view','bank_check_options_at_date',undefined,{p_date:'2026-11-30'}],['GET','/checks/options','view','bank_check_options',undefined,{}],['GET','/checks/periods','view','bank_check_periods',undefined,{}],['POST','/checks/report','view','bank_check_report',filters,{p_filters:filters}],['GET','/checks/17','view','bank_check_detail',undefined,{p_check_id:17}],['POST','/checks','create','save_bank_check_transfer',payload,{p_payload:payload,p_check_id:null}],['PUT','/checks/17','edit','save_bank_check_transfer',payload,{p_payload:payload,p_check_id:17}],['DELETE','/checks/17','delete','delete_bank_check_transfer',undefined,{p_check_id:17}]];
 
 test('autorizacion interna de las siete operaciones precede a cualquier consulta',async t=>{
  t.after(()=>invalidateRoleAccessCaches());const auth='Bearer check-direct-denied';await primeRoleAccessCache(auth,{isAdmin:false,grants:[]});
@@ -16,6 +16,7 @@ test('autorizacion interna de las siete operaciones precede a cualquier consulta
  const blind='Bearer check-direct-write-without-view';await primeRoleAccessCache(blind,{isAdmin:false,grants:[{resourceKey:resource,canView:false,canCreate:true,canEdit:true,canDelete:true}]});
  for(const action of [()=>bankCheckOptions(blind),()=>bankCheckPeriods(blind),()=>bankCheckReport(blind,filters),()=>bankCheckDetail(blind,17),()=>saveBankCheck(blind,payload),()=>saveBankCheck(blind,payload,17),()=>deleteBankCheck(blind,17)])await assert.rejects(action(),e=>e.status===403);
  await assert.rejects(bankCheckOptions(''),e=>e.status===401);
+ for(const date of ['2026-02-30','2026-11-31','2026-1-1','infinity',''])assert.throws(()=>bankCheckOptions(auth,date),e=>e.status===400);
  for(const id of [0,-1,1.5,NaN,Number.MAX_SAFE_INTEGER+1])assert.throws(()=>bankCheckDetail(auth,id),e=>e.status===400);
 });
 test('siete rutas exigen view/create/edit/delete y conservan identidad, parametros y denegaciones SQL', {timeout:25000},async t=>{

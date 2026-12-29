@@ -4,7 +4,7 @@ import {test} from 'node:test';
 import vm from 'node:vm';
 import {assertIsolatedTestArgs} from './lib/migration-preview.mjs';
 assertIsolatedTestArgs();
-const version='20261105-banking-functional',checkEntryVersion='20261228-bank-check-reference',sharedVersion='20261103-route-id-guard';
+const version='20261105-banking-functional',checkEntryVersion='20261229-check-date-balance',sharedVersion='20261103-route-id-guard';
 const validator=(await readFile(new URL('../public/route-id.js',import.meta.url),'utf8')).replace(/^export /gm,'');
 const safety=(await readFile(new URL('../public/html-safety.js',import.meta.url),'utf8')).replace(/^export /gm,'');
 const bankUi=(await readFile(new URL('../public/bank-ui.js',import.meta.url),'utf8')).replace(/^export /gm,'');
@@ -84,7 +84,7 @@ async function execute(name,search='',{denyDetail=false,denyWrite=false}={}){
   FileReader:class{readAsDataURL(file){fileReads.push(file);this.result='data:'+(file.type||'application/octet-stream')+';base64,QQ==';this.onload();}},
   async loadModule(path){const mapping={['./bank-check-entry-main.js?v='+checkEntryVersion]:'bank-check-entry-main',['./bank-deposit-edit.js?v='+version]:'bank-deposit-edit',['./bank-deposit-layout.js?v='+version]:'bank-deposit-layout'};assert.ok(mapping[path],'Unknown dynamic module');imports.push(path);return evaluate(mapping[path]);},
   async fetch(path,init={}){
-   path=String(path);const method=init.method??'GET';assert.ok(fixed.has(path)||path==='/api/banking/checks/'+id||path==='/api/banking/deposits/'+id||['/api/banking/checks','/api/banking/deposit-entry','/api/accounting/journal-supports'].includes(path),'Unexpected synthetic API '+path);
+   path=String(path);if(path.startsWith('/api/banking/checks/options?date='))path='/api/banking/checks/options';const method=init.method??'GET';assert.ok(fixed.has(path)||path==='/api/banking/checks/'+id||path==='/api/banking/deposits/'+id||['/api/banking/checks','/api/banking/deposit-entry','/api/accounting/journal-supports'].includes(path),'Unexpected synthetic API '+path);
    const call={path,method,headers:{...init.headers},body:init.body?JSON.parse(init.body):null};calls.push(call);assert.equal(call.headers.Authorization,'Bearer synthetic-bank-token');assert.equal(call.headers['X-Device-Token'],'synthetic-bank-device');
    if(denyDetail&&method==='GET'&&[('/api/banking/checks/'+id),('/api/banking/deposits/'+id)].includes(path))return Response.json({error:{message:'Synthetic access denied'}},{status:403});
    if(method!=='GET')return Response.json(denyWrite?{error:{message:'Synthetic write denied'}}:{journalId:8,transactionNumber:'SYN-BANK',total:25},{status:denyWrite?403:200});

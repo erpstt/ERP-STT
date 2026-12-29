@@ -545,7 +545,7 @@ const server = createServer((request, response) => {
     if(request.method==='POST'&&request.url==='/api/banking/transfers'){return json(response,201,await createBankTransfer(request.headers.authorization!,await body(request) as Record<string,unknown>));}
     if(request.method==='POST'&&request.url==='/api/banking/deposit-entry'){return json(response,201,await saveBankDeposit(request.headers.authorization!,await body(request) as Record<string,unknown>));}
     if(request.method==='GET'&&request.url==='/api/banking/deposits/options'){return json(response,200,await bankDepositOptions(request.headers.authorization!));}
-    if(request.method==='GET'&&request.url==='/api/banking/checks/options'){return json(response,200,await bankCheckOptions(request.headers.authorization!));}
+    if(request.method==='GET'&&request.url?.split('?')[0]==='/api/banking/checks/options'){return json(response,200,await bankCheckOptions(request.headers.authorization!,new URL(request.url,'http://localhost').searchParams.get('date')??undefined));}
     if(request.method==='GET'&&request.url==='/api/banking/fees/options'){return json(response,200,await bankFeeOptions(request.headers.authorization!));}
     if(request.method==='POST'&&request.url==='/api/banking/fees'){return json(response,201,await saveBankFee(request.headers.authorization!,await body(request) as Record<string,unknown>));}
     if(request.method==='POST'&&request.url==='/api/banking/fees/import'){return json(response,201,await importBankFees(request.headers.authorization!,await body(request) as Record<string,unknown>));}
