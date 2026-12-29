@@ -19,6 +19,8 @@ before(async()=>{
  await db.exec('begin');await db.exec(await read('../supabase/migrations/20261031024434_secure_bank_deposits.sql'));await db.exec('commit');
  await db.exec('begin');await db.exec(await read('../supabase/migrations/20261103190154_bank_deposit_period_references.sql'));await db.exec('commit');
  await db.exec('begin');await db.exec(await read('../supabase/migrations/20261103192814_bank_deposit_shared_locations.sql'));await db.exec('commit');
+ await db.exec('alter table cost_centers add column code text');
+ await db.exec(await read('../supabase/migrations/20261229210705_bank_deposit_report_cost_centers.sql'));
  await db.exec(await read('./fixtures/bank-account-security.sql'));
  await db.exec('begin');await db.exec(await read('../supabase/migrations/20261031031441_secure_bank_account_writes.sql'));await db.exec('commit');
 });
@@ -207,4 +209,13 @@ test('clasificacion de origen inconsistente exige revision sin impedir la consul
  await assume(1,2);await denied('select update_bank_deposit($1,$2)',[result.depositId,payload]);
  await assume(1,6);await denied('select delete_bank_deposit($1)',[result.depositId]);
  await db.exec('reset role');assert.equal((await db.query('select balance::float8 balance from bank_account where bank_account_id=1')).rows[0].balance,1100);
+});
+
+test('reporte muestra centros distintos de líneas sin duplicar depósitos ni totales y conserva históricos',async t=>{
+ await tx(t);await assume();const r=await save();await db.exec('reset role');
+ await db.exec("update cost_centers set code='CC-40',is_inactive=true where cost_center_id=40;insert into cost_centers(cost_center_id,name,code,subsidiary_id) values(41,'Second synthetic center','CC-41',1),(42,'Foreign center','CC-42',2)");
+ await db.query('update bank_deposit_line set cost_center_id=40 where deposit_id=$1',[r.depositId]);
+ await db.query('insert into bank_deposit_line(deposit_id,line_number,amount,account_id,payment_method_id,cost_center_id) values($1,2,10,103,1,40),($1,3,10,103,1,41),($1,4,10,103,1,42)',[r.depositId]);await assume();
+ const report=(await db.query('select bank_deposit_report($1) data',[{dateFrom:'2026-10-01',dateTo:'2026-10-31'}])).rows[0].data;
+ assert.equal(report.rows.length,1);assert.equal(report.total,100);assert.deepEqual(report.rows[0].costCenters.map(c=>c.code),['CC-40','CC-41']);
 });

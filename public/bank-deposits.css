@@ -4,3 +4,5 @@
 .deposit-actions-cell .row-actions{align-items:center;white-space:nowrap;flex-wrap:nowrap}
 .deposit-actions-cell .row-actions button:disabled{color:#8292a5;background:#f2f5f9;border-color:#dfe6ed;cursor:not-allowed;opacity:1}
 .deposit-action-note{display:block;margin-top:7px;color:#7a6770;font-size:10px;font-weight:500;white-space:nowrap}
+
+.deposit-cost-centers{min-width:170px;max-width:320px;font-size:12px;line-height:1.6;overflow-wrap:anywhere}
