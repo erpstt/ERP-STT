@@ -1210,5 +1210,21 @@
     "text13": "Visualizar registro",
     "text14": "Editar registro",
     "text15": "Excluir registro"
+  },
+  "bankingTransferActions": {
+    "actions": "Ações",
+    "status": "Estado",
+    "approved": "Aprovada",
+    "voided": "Anulada",
+    "void": "Anular",
+    "voidTransfer": "Anular transferência",
+    "confirmVoid": "Confirmar anulação",
+    "voidMode": "ANULAR TRANSFERÊNCIA",
+    "voidExplanation": "Os movimentos bancários e o lançamento contábil serão estornados, preservando o histórico da transferência.",
+    "voidReason": "Motivo da anulação",
+    "viewJournal": "Ver lançamento contábil",
+    "viewMode": "CONSULTAR TRF_BAN",
+    "editMode": "EDITAR TRF_BAN",
+    "updateAndPost": "Atualizar e contabilizar"
   }
 }

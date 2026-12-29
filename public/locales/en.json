@@ -1210,5 +1210,21 @@
     "text13": "View record",
     "text14": "Edit record",
     "text15": "Delete record"
+  },
+  "bankingTransferActions": {
+    "actions": "Actions",
+    "status": "Status",
+    "approved": "Approved",
+    "voided": "Voided",
+    "void": "Void",
+    "voidTransfer": "Void transfer",
+    "confirmVoid": "Confirm cancellation",
+    "voidMode": "VOID TRANSFER",
+    "voidExplanation": "The bank movements and journal entry will be reversed, preserving the transfer history.",
+    "voidReason": "Reason for cancellation",
+    "viewJournal": "View journal entry",
+    "viewMode": "VIEW TRF_BAN",
+    "editMode": "EDIT TRF_BAN",
+    "updateAndPost": "Update and post"
   }
 }

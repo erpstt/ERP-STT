@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {spawn} from 'node:child_process';
 import {test} from 'node:test';
-import {bankTransferOptions,createBankTransfer,runBankTransferReport,bankTransferJournal} from '../dist/modules/banking-catalogs/bank-transfer.service.js';
+import {bankTransferOptions,createBankTransfer,runBankTransferReport,bankTransferJournal,bankTransferDetail,updateBankTransfer,voidBankTransfer} from '../dist/modules/banking-catalogs/bank-transfer.service.js';
 import {primeRoleAccessCache,invalidateRoleAccessCaches} from '../dist/modules/security-catalogs/role-access-matrix.module.js';
 
 const resource='banking:bank-transfers';
@@ -12,26 +12,29 @@ const endpoints=[
  ['GET','/options','view','bank_transfer_options',{},undefined],
  ['POST','','create','create_bank_transfer',{p_payload:transfer},transfer],
  ['POST','/report','view','run_bank_transfer_report',{p_filters:filters},filters],
+ ['GET','/17','view','bank_transfer_detail',{p_transfer_id:17},undefined],
+ ['PUT','/17','edit','update_bank_transfer',{p_transfer_id:17,p_payload:{...transfer,revision:'fixture'},p_revision:'fixture'},{...transfer,revision:'fixture'}],
+ ['POST','/17/void','delete','void_bank_transfer',{p_transfer_id:17,p_revision:'fixture',p_reason:'Synthetic'},{revision:'fixture',reason:'Synthetic'}],
  ['GET','/17/journal','view','bank_transfer_journal',{p_transfer_id:17},undefined]
 ];
 
 test('las llamadas internas exigen permisos antes de consultar datos y validan identificadores',async t=>{
  t.after(()=>invalidateRoleAccessCaches());const auth='Bearer transfer-direct-denied';
  await primeRoleAccessCache(auth,{isAdmin:false,grants:[]});
- for(const action of [()=>bankTransferOptions(auth),()=>createBankTransfer(auth,transfer),()=>runBankTransferReport(auth,filters),()=>bankTransferJournal(auth,17)])
+ for(const action of [()=>bankTransferOptions(auth),()=>createBankTransfer(auth,transfer),()=>runBankTransferReport(auth,filters),()=>bankTransferJournal(auth,17),()=>bankTransferDetail(auth,17),()=>updateBankTransfer(auth,17,transfer),()=>voidBankTransfer(auth,17,{})])
   await assert.rejects(action(),e=>e.status===403);
  const blind='Bearer transfer-direct-write-without-view';await primeRoleAccessCache(blind,{isAdmin:false,grants:[{resourceKey:resource,canView:false,canCreate:true,canEdit:true,canDelete:true}]});
- for(const action of [()=>bankTransferOptions(blind),()=>createBankTransfer(blind,transfer),()=>runBankTransferReport(blind,filters),()=>bankTransferJournal(blind,17)])await assert.rejects(action(),e=>e.status===403);
+ for(const action of [()=>bankTransferOptions(blind),()=>createBankTransfer(blind,transfer),()=>runBankTransferReport(blind,filters),()=>bankTransferJournal(blind,17),()=>bankTransferDetail(blind,17),()=>updateBankTransfer(blind,17,transfer),()=>voidBankTransfer(blind,17,{})])await assert.rejects(action(),e=>e.status===403);
  await assert.rejects(bankTransferOptions(''),e=>e.status===401);
  for(const id of [0,-1,1.5,NaN,Number.MAX_SAFE_INTEGER+1])assert.throws(()=>bankTransferJournal(auth,id),e=>e.status===400);
 });
 
 test('las cuatro rutas respetan lectura/creacion y el JWT; los rechazos no invocan operaciones bancarias', {timeout:25000},async t=>{
- const calls=[];const roles={denied:null,reader:'view',creator:'create',editor:'edit',blindWriter:'write-without-view',admin:'admin'};
+ const calls=[];const roles={denied:null,reader:'view',creator:'create',editor:'edit',deleter:'delete',blindWriter:'write-without-view',admin:'admin'};
  const stub=createServer(async(request,response)=>{
   response.setHeader('Content-Type','application/json');const role=request.headers.authorization?.replace('Bearer transfer-http-','');
   if(request.url==='/rest/v1/rpc/assert_request_access'){
-   response.end(JSON.stringify({allowed:true,roleAccess:{isAdmin:role==='admin',grants:[{resourceKey:resource,canView:Boolean(roles[role])&&role!=='blindWriter',canCreate:role==='blindWriter'||roles[role]==='create',canEdit:role==='blindWriter'||roles[role]==='edit',canDelete:role==='blindWriter'}]}}));return;
+   response.end(JSON.stringify({allowed:true,roleAccess:{isAdmin:role==='admin',grants:[{resourceKey:resource,canView:Boolean(roles[role])&&role!=='blindWriter',canCreate:role==='blindWriter'||roles[role]==='create',canEdit:role==='blindWriter'||roles[role]==='edit',canDelete:role==='blindWriter'||roles[role]==='delete'}]}}));return;
   }
   const chunks=[];for await(const chunk of request)chunks.push(chunk);
   calls.push({path:request.url,authorization:request.headers.authorization,key:request.headers.apikey,payload:JSON.parse(Buffer.concat(chunks).toString()||'{}')});
@@ -58,5 +61,5 @@ test('las cuatro rutas respetan lectura/creacion y el JWT; los rechazos no invoc
   const before=calls.length;const anonymous=await fetch(base+path,{method,...(body?{headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})});
   assert.equal(anonymous.status,401);assert.equal(calls.length,before);
  }
- assert.equal(checked,24);
+ assert.equal(checked,endpoints.length*Object.keys(roles).length);
 });
