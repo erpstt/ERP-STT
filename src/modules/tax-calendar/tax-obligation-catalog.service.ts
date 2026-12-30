@@ -39,7 +39,15 @@ export async function taxObligationCatalogAction(
   const operation: Action = action === 'delete' ? 'delete' : action === 'save' ? hasId ? 'edit' : 'create' : action === 'save-template' ? 'edit' : 'view';
   const resource = action === 'calendar-options' ? 'tax:tax-calendar' : 'tax:tax-obligations';
   const permissions = await access(authorization, resource, operation, action === 'options');
-  const result = await rpc('tax_obligation_catalog_manage', { p_action: action, p_payload: payload }, authorization);
+  let result: unknown;
+  try {
+    result = await rpc('tax_obligation_catalog_manage', { p_action: action, p_payload: payload }, authorization);
+  } catch (cause) {
+    if (action === 'save' && cause instanceof Error && cause.message === 'duplicate key value violates unique constraint "tax_obligation_types_country_id_code_key"') {
+      failure('Ya existe una obligación con ese código en el país seleccionado. Busque el código en el catálogo y seleccione «Editar» para actualizar la obligación existente.', 409);
+    }
+    throw cause;
+  }
   if (action !== 'options' || !record(result)) return result;
   const operational = record(result.permissions) ? result.permissions : {};
   return { ...result, permissions: { ...operational,

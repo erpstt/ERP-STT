@@ -35,6 +35,18 @@ function upstream(grants, reply = () => Response.json({ success: true }), { admi
 }
 const status = expected => error => error instanceof Error && error.status === expected;
 
+test('duplicate country/code on create or edit returns an actionable conflict while keeping SQL details private', async () => {
+  const duplicate='duplicate key value violates unique constraint "tax_obligation_types_country_id_code_key"';
+  for(const payload of [{countryId:1,code:'S01'},{id,countryId:1,code:'S01'}]){
+    access.invalidateRoleAccessCaches();
+    const observed=upstream([grant(taxResource,['view','create','edit'])],()=>Response.json({code:'23505',message:duplicate},{status:409}));
+    await assert.rejects(()=>tax(auth,'save',payload),error=>error.status===409&&error.message.includes('Ya existe una obligación')&&error.message.includes('Editar')&&!error.message.includes('tax_obligation_types'));
+    assert.equal(observed.business.length,1);
+  }
+  access.invalidateRoleAccessCaches();upstream([grant(taxResource,['view','create'])],()=>Response.json({code:'23505',message:'PRIVATE_UNRELATED_CONSTRAINT'},{status:409}));
+  await assert.rejects(()=>tax(auth,'save',{countryId:1,code:'NEW'}),error=>error.status===undefined&&error.message==='PRIVATE_UNRELATED_CONSTRAINT');
+});
+
 test('unknown actions and malformed payloads are rejected before permission lookup or business I/O', async () => {
   let calls = 0; globalThis.fetch = async () => { calls++; throw Error('No I/O allowed'); };
   for (const action of ['', 'save-template/extra', 'claim', 'calendar-options/extra']) {

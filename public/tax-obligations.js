@@ -95,6 +95,11 @@ async function saveObligation(){
   requireAction(state.editing?'edit':'create');
   const payload={...(state.editing?{id:state.editing.id}:{}),countryId:Number($('obligationCountry').value),code:$('obligationCode').value.trim().toUpperCase(),name:$('obligationName').value.trim(),frequency:$('obligationFrequency').value,description:$('obligationDescription').value.trim()||null,isActive:$('obligationActive').checked};
   if(!payload.countryId||!payload.code||!payload.name)throw Error('Complete el país, el código y el nombre de la obligación.');
+  const duplicate=state.obligations.find(item=>Number(item.countryId)===payload.countryId&&String(item.code).trim().toUpperCase()===payload.code&&String(item.id)!==String(payload.id||''));
+  if(duplicate){
+    const country=state.options.countries.find(item=>Number(item.id)===payload.countryId)?.name||'el país seleccionado';
+    throw Error(`El código ${payload.code} ya existe para ${country}: ${duplicate.name}. Seleccione «Editar» en el catálogo para actualizar la obligación existente.${duplicate.isActive===false?' Actualmente está inactiva; puede reactivarla desde su edición.':''}`);
+  }
   await api('save',payload);$('obligationDialog').close();state.editing=null;
   if(String(payload.countryId)!==String(selectedCountryId())){$('countryFilter').value=String(payload.countryId);sessionStorage.setItem('nexo_tax_country',String(payload.countryId));}
   await loadConfiguration();

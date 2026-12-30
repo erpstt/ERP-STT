@@ -72,7 +72,7 @@ async function fixture(kind,actions,{denied=false}={}){
 }
 
 test('both dedicated HTML scripts carry the exact own cache version',async()=>{
- for(const [file,version]of[['tax-obligations','20261104-tax-schedule-access'],['scheduled-reports','20261130-scheduled-excel-aging']]){
+ for(const [file,version]of[['tax-obligations','20261230-duplicate-code'],['scheduled-reports','20261130-scheduled-excel-aging']]){
   const html=await readFile(new URL('../public/'+file+'.html',import.meta.url),'utf8'),expected='/'+file+'.js?v='+version;
   const scripts=[...html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"[^>]*>/gi)].map(match=>match[1]).filter(src=>new URL(src,'http://127.0.0.1').pathname==='/'+file+'.js');
   assert.deepEqual(scripts,[expected]);const url=new URL(scripts[0],'http://127.0.0.1');assert.equal(url.pathname,'/'+file+'.js');assert.deepEqual([...url.searchParams],[['v',version]]);assert.equal(url.hash,'');
@@ -93,7 +93,7 @@ test('tax reader keeps viewing and preview, hides every mutation and forged acti
 test('tax create-only submits a genuine create without an id and cannot edit/delete/template-save',async()=>{
  const f=await fixture('tax',['view','create']);assert.equal(f.get('newObligation').hidden,false);f.get('newObligation').onclick();
  assert.equal(f.get('obligationForm').querySelector('[type="submit"]').hidden,false);
- Object.entries({obligationCountry:'1',obligationCode:'DEMO',obligationName:'Synthetic created obligation',obligationFrequency:'monthly',obligationDescription:'Synthetic'}).forEach(([id,value])=>f.get(id).value=value);
+ Object.entries({obligationCountry:'1',obligationCode:'DEMO_NEW',obligationName:'Synthetic created obligation',obligationFrequency:'monthly',obligationDescription:'Synthetic'}).forEach(([id,value])=>f.get(id).value=value);
  f.get('obligationForm').onsubmit({preventDefault(){}});await settle();
  const saved=f.calls.find(call=>call.action==='save');assert.ok(saved);assert.equal(Object.hasOwn(saved.payload,'id'),false);assert.equal(saved.payload.countryId,1);
  f.hooks.openObligation(uuid);assert.equal(f.get('obligationForm').querySelector('[type="submit"]').hidden,true);assert.equal(f.get('saveTemplate').hidden,true);assert.equal(f.get('requestObligationDelete').hidden,true);
@@ -105,6 +105,20 @@ test('tax edit-only keeps editing and template-upsert while create/delete stay d
  f.get('obligationForm').onsubmit({preventDefault(){}});await settle();assert.equal(f.calls.find(call=>call.action==='save')?.payload.id,uuid);
  f.get('templateSubject').value='Synthetic subject';f.get('templateBody').value='Synthetic template body';f.get('templateForm').onsubmit({preventDefault(){}});await settle();assert.ok(f.calls.some(call=>call.action==='save-template'));
  const before=f.calls.length;await assert.rejects(()=>f.hooks.api('save',{}));await assert.rejects(()=>f.hooks.api('delete',{id:uuid}));assert.equal(f.calls.length,before);
+});
+
+test('duplicate code explains how to edit, preserves the draft and makes no save request',async()=>{
+ const f=await fixture('tax',['view','create','edit']);f.hooks.state.options.countries[0].name='Jamaica';f.hooks.openObligation();
+ Object.entries({obligationCountry:'1',obligationCode:' demo ',obligationName:"Employer's Monthly Statutory Remittance",obligationFrequency:'monthly',obligationDescription:'User draft to preserve'}).forEach(([id,value])=>f.get(id).value=value);
+ const before=f.calls.length;f.get('obligationForm').onsubmit({preventDefault(){}});await settle();
+ assert.equal(f.calls.length,before);assert.match(f.get('obligationError').textContent,/DEMO ya existe para Jamaica/);assert.match(f.get('obligationError').textContent,/Editar/);assert.equal(f.get('obligationDescription').value,'User draft to preserve');assert.equal(f.get('obligationDialog').open,true);
+ f.hooks.openObligation(uuid);f.get('obligationName').value='Updated existing obligation';await f.hooks.saveObligation();assert.equal(f.calls.find(call=>call.action==='save').payload.id,uuid);
+});
+
+test('same code in a different country can be created',async()=>{
+ const f=await fixture('tax',['view','create']);f.hooks.state.options.countries.push({id:2,name:'Jamaica'});f.hooks.openObligation();
+ Object.entries({obligationCountry:'2',obligationCode:'DEMO',obligationName:'Different country obligation',obligationFrequency:'monthly',obligationDescription:'Synthetic'}).forEach(([id,value])=>f.get(id).value=value);
+ await f.hooks.saveObligation();const save=f.calls.find(call=>call.action==='save');assert.ok(save);assert.equal(save.payload.countryId,2);assert.equal(save.payload.code,'DEMO');assert.equal(Object.hasOwn(save.payload,'id'),false);
 });
 
 test('tax delete-only can remove an existing item without gaining edit/create/template rights',async()=>{
