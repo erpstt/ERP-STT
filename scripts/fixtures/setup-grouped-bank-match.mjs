@@ -1,7 +1,7 @@
 import {readFile}from'node:fs/promises';
 import {setupBulkClassicBankUnmatch}from'./setup-bulk-classic-bank-unmatch.mjs';
 export {assumeSecurityUser,assumeSqlRole,deniedSql}from'./setup-bulk-classic-bank-unmatch.mjs';
-export const groupedBankMatchMigration='20261231151832_grouped_bank_reconciliation_matches.sql';
+export const groupedBankMatchMigration='20261231153746_grouped_bank_reconciliation_matches.sql';
 export async function setupGroupedBankMatch(){
  const fixture=await setupBulkClassicBankUnmatch();
  try{
