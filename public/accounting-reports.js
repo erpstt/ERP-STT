@@ -5,7 +5,7 @@ import {bankContext,watchBankContext,lockBankForm} from './bank-ui.js?v=20261105
 import {csvCell,reportWorkbook,reportNumber} from './spreadsheet-safety.js?v=20261125-income-statement';
 import {escapeHtml as htmlText,safeNavigationUrl,safeAttachmentUrl,canPreviewAttachmentBlob,securePreviewPopup,configureImage} from './html-safety.js?v=20261102-a03-media';
 
-import {createAccruedPayrollPayablesReport} from './accounting-accrued-payroll-payables.js?v=20261111-export-review';
+import {createAccruedPayrollPayablesReport} from './accounting-accrued-payroll-payables.js?v=20261231-two-decimals';
 import {createSupplierAdvancesReport} from './accounting-supplier-advances.js?v=20261111-export-review';
 import { renderIncomeStatementMatrix } from './accounting-income-statement-matrix.js?v=20261104-financial-presentation-usd';
 import { pendingReversalLimit } from './pending-reversal-limit.js?v=20261019';

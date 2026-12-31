@@ -5,7 +5,7 @@ import {createLatestRequest,mapWithConcurrency,sameRequestParameters} from './fr
 import {bankContext,watchBankContext} from './bank-ui.js?v=20261105-banking-functional';
 
 const title='Gasto Acumulado por Pagar',route='/api/reports/accounting/accrued-payroll-payables';
-const $=id=>document.getElementById(id),html=escapeHtml,decimal=new Intl.NumberFormat('es-CR',{minimumFractionDigits:2,maximumFractionDigits:6});
+const $=id=>document.getElementById(id),html=escapeHtml,decimal=new Intl.NumberFormat('es-CR',{minimumFractionDigits:2,maximumFractionDigits:2});
 const key={account:row=>String(row.accountId),currency:row=>`${row.accountId}|${row.currencyId??'UNKNOWN'}`,department:row=>`${row.accountId}|${row.currencyId??'UNKNOWN'}|${row.departmentId??'UNASSIGNED'}`,leaf:row=>`${row.accountId}|${row.currencyId??'UNKNOWN'}|${row.departmentId??'UNASSIGNED'}|${row.costCenterId??'UNASSIGNED'}`};
 const metrics=[['opening','Saldo inicial'],['payroll','Nóminas (créditos netos)'],['payment','Pagos (débitos netos)'],['other','Otros (créditos − débitos)'],['closing','Saldo al cierre']];
 function numeric(value){if(value===null||value===undefined)return null;if(typeof value!=='number'&&(typeof value!=='string'||!/^[-]?\d+(?:\.\d+)?$/.test(value)))throw Error('El reporte contiene un importe no válido. Vuelva a generarlo.');const number=Number(value);if(!Number.isFinite(number))throw Error('El reporte contiene un importe no válido. Vuelva a generarlo.');return number;}
