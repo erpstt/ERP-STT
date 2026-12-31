@@ -47,6 +47,15 @@ La corrección histórica se solicita por partida y queda auditada sin modificar
 el encabezado ni regenerar el GL. Los cobros y aperturas que ya tenían ubicación
 no necesitan corrección.
 
+## Comisiones de transferencias de Ecuador
+
+Las comisiones de transferencias de la cuenta 631002 de **TOTAL TALENT ECUADOR
+TOTAECUA S.A.** también son elegibles para la corrección administrativa individual.
+Se mantienen la comprobación de transferencia aprobada, el rol de administrador,
+la ubicación habilitada, la revisión y los controles financieros del motor.
+Esta ampliación no modifica las reglas de herencia de otras subsidiarias ni
+asigna ubicaciones a partidas que ya las tienen.
+
 ## Completar ubicaciones de S.T.T. HOLDINGS LIMITED
 
 El alcance de este mantenimiento y de la herencia automática se limita

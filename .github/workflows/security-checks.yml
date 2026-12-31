@@ -366,6 +366,7 @@ jobs:
             scripts/bank-transfer-location-correction-sql.test.mjs \
             scripts/fx-journal-location-correction-sql.test.mjs \
             scripts/subsidiary-location-completion-sql.test.mjs \
+            scripts/ecuador-commission-location-sql.test.mjs \
             scripts/banking-action-availability-sql.test.mjs \
             scripts/banking-csv-api.test.mjs \
             scripts/banking-csv-http.test.mjs \
