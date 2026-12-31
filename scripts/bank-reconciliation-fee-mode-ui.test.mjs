@@ -122,7 +122,7 @@ test('los interruptores Si/No quedan en linea y compactos con el tema de producc
     row:rect(header.closest('tr')),headingText:textRect(heading,'Conciliar'),caption:textRect(label,'Comisiones'),state:rect(label.querySelector('.bank-fee-switch-state')),track:rect(track),
     headerCenters:[...header.closest('tr').children].map(cell=>textRect(cell).centerY),
     headerLabel:{...rect(label),direction:labelStyle.flexDirection,wrap:labelStyle.flexWrap},
-    rowLabel:{...rect(rowLabel),direction:rowStyle.flexDirection,wrap:rowStyle.flexWrap,borderWidth:rowStyle.borderTopWidth,background:rowStyle.backgroundColor},rowTrack:rect(rowLabel.querySelector('.bank-fee-switch-track')),rowRadio:rect(rowLabel.parentElement.querySelector('input[type="radio"]'))
+    rowLabel:{...rect(rowLabel),direction:rowStyle.flexDirection,wrap:rowStyle.flexWrap,borderWidth:rowStyle.borderTopWidth,background:rowStyle.backgroundColor},rowTrack:rect(rowLabel.querySelector('.bank-fee-switch-track')),rowRadio:rect(rowLabel.parentElement.querySelector('input[name="bankMatch"]'))
    };
   });
   assert.ok(geometry.row.height<=46,`El encabezado debe ocupar una sola linea compacta: ${JSON.stringify(geometry)}`);

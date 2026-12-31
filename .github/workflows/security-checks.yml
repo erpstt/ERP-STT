@@ -332,6 +332,8 @@ jobs:
             scripts/bank-bulk-unmatch-api.test.mjs \
             scripts/bank-bulk-unmatch-ui.test.mjs \
             scripts/bank-classic-unmatch-ui.test.mjs \
+            scripts/grouped-bank-match-ui.test.mjs \
+            scripts/grouped-bank-match-api.test.mjs \
             scripts/bank-reconciliation-close-history-ui.test.mjs \
             scripts/bank-close-confirmation-switch-ui.test.mjs \
             scripts/bank-reconciliation-fee-mode-ui.test.mjs \
@@ -374,6 +376,7 @@ jobs:
             scripts/reconciliation-sql-security.test.mjs \
             scripts/classic-bank-unmatch-sql.test.mjs \
             scripts/bulk-classic-bank-unmatch-sql.test.mjs \
+            scripts/grouped-bank-match-sql.test.mjs \
             scripts/up-approvers-public-errors.test.mjs \
             scripts/user-provisioning-public-errors.test.mjs \
             scripts/test-vat-declaration-report-http.mjs \

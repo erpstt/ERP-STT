@@ -14,6 +14,8 @@ export async function reconciliationRpc<T=unknown>(auth:string,name:string,input
   if(r.status===401)throw Object.assign(new Error('La sesión no es válida.'),{status:401});
   if(r.status===403||value?.code==='42501')throw Object.assign(new Error('No tiene permiso para operar esta conciliación o extracto.'),{status:403});
   if(value?.code==='PBU01')throw Object.assign(new Error('El punteo cambió o ya no está disponible para deshacer. Actualice los movimientos y revise nuevamente.'),{status:409});
+  if(value?.code==='PBM01')throw Object.assign(new Error('Los movimientos cambiaron o ya no están disponibles. Actualice la conciliación y revise la selección.'),{status:409});
+  if(value?.code==='PBM02')throw Object.assign(new Error('Los totales seleccionados del ERP y del extracto deben coincidir para conciliar.'),{status:422});
   const emptyMonthErrors:Record<string,string>={
    PBN01:'No se pudo confirmar un saldo único del mes anterior. Registre o revise el extracto del período y la continuidad de sus saldos.',
    PBN02:'Hay movimientos en el período. Importe y concilie el extracto de ese mes antes de finalizar.',

@@ -49,7 +49,7 @@ async function fixture({rows=defaultRows(),statement=defaultStatement()}={}){
   if(erpRow){erpRow.reconciliation_status='CONCILIADO';erpRow.reconciliation_cutoff=cutoff;}if(statementRow){statementRow.reconciliation_status='CONCILIADO';statementRow.reconciliation_cutoff=cutoff;}
  };
  await page.route('**/api/reports/accounting/bank-reconciliation/match',route=>{
-  const payload=route.request().postDataJSON();state.manual.push(payload);complete(payload.p_bank_tran_id,payload.p_statement_line_id,payload.p_cutoff);return route.fulfill({json:{result:1}});
+  const payload=route.request().postDataJSON();state.manual.push(payload);complete(payload.p_bank_tran_ids[0],payload.p_statement_line_ids[0],payload.p_cutoff);return route.fulfill({json:{result:{success:true,bankAccountId:payload.p_bank_account_id,cutoff:payload.p_cutoff}}});
  });
  await page.route('**/api/reports/accounting/bank-reconciliation/auto',route=>{
   const payload=route.request().postDataJSON();state.automatic.push(payload);complete(11,20,payload.p_cutoff);return route.fulfill({json:{result:1}});
@@ -96,7 +96,7 @@ test('separa pendientes y conciliados y conserva la casilla de comisión en su m
   await expect(page.locator('[data-bank-fee-line],.bank-fee-panel')).toHaveCount(0);
   await expect(page.locator('input[name="erpMatch"][value="11"]')).toBeChecked();
   await expect(page.locator('input[name="bankMatch"][value="20"]')).toBeChecked();
-  await expect(page.getByRole('button',{name:'Conciliar los dos movimientos seleccionados',exact:true})).toBeEnabled();
+  await expect(page.getByRole('button',{name:'Conciliar movimientos seleccionados',exact:true})).toBeEnabled();
   await page.locator('#bankReconciledTab').click();await assertReadOnlyCompleted(page);
   await expect(page.locator('#tbody')).toContainText('ERP conciliado anterior');
   await expect(page.locator('#tbody')).toContainText('Banco conciliado posterior');
@@ -117,8 +117,8 @@ test('las conciliaciones manuales, automáticas y las comisiones salen de pendie
    await expect(page.locator('#tbody')).toContainText('Comisión pendiente correcta');
    if(mode==='manual'){
     await page.locator('input[name="erpMatch"][value="11"]').check();await page.locator('input[name="bankMatch"][value="20"]').check();
-    await page.getByRole('button',{name:'Conciliar los dos movimientos seleccionados',exact:true}).click();
-    await expect.poll(()=>state.manual.length).toBe(1);assert.equal(state.manual[0].p_bank_tran_id,11);assert.equal(state.manual[0].p_statement_line_id,20);
+    await page.getByRole('button',{name:'Conciliar movimientos seleccionados',exact:true}).click();
+    await expect.poll(()=>state.manual.length).toBe(1);assert.deepEqual(state.manual[0].p_bank_tran_ids,[11]);assert.deepEqual(state.manual[0].p_statement_line_ids,[20]);
    }else if(mode==='automatic'){
     await page.locator('#autoMatch').click();await expect.poll(()=>state.automatic.length).toBe(1);
     await expect(page.locator('#bankAutoMatchResultDialog')).toBeVisible();await expect(page.locator('#bankAutoMatchResultMessage')).toHaveText('Se concilió 1 movimiento automáticamente.');await page.locator('#acknowledgeBankAutoMatchResult').click();
@@ -182,10 +182,10 @@ test('conserva la selección ERP al cambiar de página para conciliarla con otra
   await expect(page.locator('input[name="erpMatch"]')).toHaveCount(0);
   await page.locator('input[name="bankMatch"][value="60"]').check();
   await expect(page.locator('.bank-match-hint')).toContainText('ERP-11');
-  const submit=page.getByRole('button',{name:'Conciliar los dos movimientos seleccionados',exact:true});
+  const submit=page.getByRole('button',{name:'Conciliar movimientos seleccionados',exact:true});
   await expect(submit).toBeEnabled();await submit.click();
   await expect.poll(()=>state.manual.length).toBe(1);
-  assert.deepEqual(state.manual[0],{p_bank_tran_id:11,p_statement_line_id:60,p_cutoff:'2026-10-31'});
+  assert.deepEqual(state.manual[0],{p_bank_account_id:7,p_bank_tran_ids:[11],p_statement_line_ids:[60],p_cutoff:'2026-10-31'});
   await expect(page.locator('#tbody')).not.toContainText('Banco pendiente 60');
   await expect(page.locator('input[name="erpMatch"]:checked,input[name="bankMatch"]:checked')).toHaveCount(0);
   await page.locator('#bankReconciledTab').click();await assertReadOnlyCompleted(page);

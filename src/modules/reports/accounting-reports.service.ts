@@ -106,6 +106,17 @@ export async function bankReconciliationAction(authorization:string,action:strin
  const names:Record<string,string>={import:'import_bank_statement',auto:'auto_match_bank_reconciliation',match:'match_bank_transaction',unmatch:'unmatch_bank_reconciliation','unmatch-all-preview':'preview_bank_reconciliation_unmatch_all','unmatch-all':'unmatch_all_bank_reconciliation',reopen:'reopen_bank_reconciliation',close:'close_bank_reconciliation','close-report':'bank_reconciliation_close_report'};
  if(!names[action])throw new Error('Acción bancaria no válida.');
  let payload={...input};
+ if(action==='match'&&input&&typeof input==='object'&&('p_bank_tran_ids'in input||'p_statement_line_ids'in input)){
+  const fields=['p_bank_account_id','p_cutoff','p_bank_tran_ids','p_statement_line_ids'];
+  const ids=(value:unknown)=>Array.isArray(value)&&value.length>=1&&value.length<=100&&new Set(value).size===value.length&&value.every(id=>Number.isSafeInteger(id)&&id>0);
+  const cutoff=input.p_cutoff;
+  if(Array.isArray(input)||Object.keys(input).some(key=>!fields.includes(key))||!Number.isSafeInteger(input.p_bank_account_id)||Number(input.p_bank_account_id)<=0
+   ||!ids(input.p_bank_tran_ids)||!ids(input.p_statement_line_ids)||typeof cutoff!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(cutoff)||Number(cutoff.slice(0,4))===0
+   ||!Number.isFinite(Date.parse(cutoff+'T00:00:00.000Z'))||new Date(cutoff+'T00:00:00.000Z').toISOString().slice(0,10)!==cutoff)
+   throw Object.assign(new Error('Seleccione una cuenta, fecha y entre 1 y 100 movimientos distintos de cada lado.'),{status:400});
+  names.match='match_bank_movements';
+  payload={p_bank_account_id:input.p_bank_account_id,p_cutoff:cutoff,p_bank_tran_ids:input.p_bank_tran_ids,p_statement_line_ids:input.p_statement_line_ids};
+ }
  if(action==='reopen'){
   const keys=['p_bank_account_id','p_cutoff','p_reconciliation_id','p_reason'];
   if(Object.keys(input).some(key=>!keys.includes(key))||!Number.isSafeInteger(input.p_bank_account_id)||Number(input.p_bank_account_id)<=0||!Number.isSafeInteger(input.p_reconciliation_id)||Number(input.p_reconciliation_id)<=0||typeof input.p_reason!=='string'||input.p_reason.trim().length<10||input.p_reason.trim().length>1000||typeof input.p_cutoff!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(input.p_cutoff))throw Object.assign(new Error('Revise la cuenta, fecha y motivo de reapertura.'),{status:400});
