@@ -47,6 +47,29 @@ La corrección histórica se solicita por partida y queda auditada sin modificar
 el encabezado ni regenerar el GL. Los cobros y aperturas que ya tenían ubicación
 no necesitan corrección.
 
+## Completar ubicaciones de S.T.T. HOLDINGS LIMITED
+
+El alcance de este mantenimiento y de la herencia automática se limita
+expresamente a S.T.T. HOLDINGS LIMITED, resuelta de forma única por su nombre.
+Las demás subsidiarias conservan su comportamiento. La corrección masiva exige
+una única ubicación vinculada y un administrador solicitante activo con acceso.
+Revisa el origen de cada asiento, la revisión exacta de todo el lote y su apertura
+relacionada. Solo completa ubicaciones nulas de partidas contabilizadas y líneas
+de apertura publicadas. Incluye las líneas de contrapartida, las revaluaciones,
+sus reversiones y las anulaciones que permanecen en el historial.
+
+Los controles comparan antes y después encabezados, partidas, transacciones,
+Mayor, períodos, bancos, pagos, aplicaciones, solicitudes, propuestas de activos,
+revaluaciones, aperturas y pendientes. Un cambio financiero o un fallo de
+auditoría revierte el lote entero. Cada partida conserva un historial inmutable
+con el identificador del lote y su actor real; las aperturas conservan también
+la auditoría nativa. No se reabren períodos ni se regeneran impactos contables.
+
+En esta subsidiaria, las nuevas partidas heredan primero una ubicación válida
+del encabezado y, en su ausencia, la única ubicación vinculada a la empresa.
+Las nuevas líneas de apertura utilizan esa misma ubicación única. Se respeta
+una selección explícita y nunca se elige arbitrariamente entre varias ubicaciones.
+
 ## Revaluaciones y reversiones automáticas
 
 El mantenimiento de ubicaciones faltantes en las cuentas 422002 y 632002 utiliza
