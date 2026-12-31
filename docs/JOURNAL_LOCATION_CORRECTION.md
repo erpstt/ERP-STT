@@ -47,6 +47,24 @@ La corrección histórica se solicita por partida y queda auditada sin modificar
 el encabezado ni regenerar el GL. Los cobros y aperturas que ya tenían ubicación
 no necesitan corrección.
 
+## Revaluaciones y reversiones automáticas
+
+El mantenimiento de ubicaciones faltantes en las cuentas 422002 y 632002 utiliza
+un motor privado adicional, sin acceso para clientes, usuarios autenticados ni
+`service_role`. Comprueba el administrador solicitante, la subsidiaria, la
+ubicación habilitada y la revisión exacta de la partida. El asiento debe estar
+vinculado al proceso real de revaluación y ser su asiento original, reversión o
+anulación; sus cuentas deben coincidir con las del proceso. Solo completa una
+ubicación nula. No permite cambiar cuentas de balance ni una ubicación existente.
+
+El motor conserva la identidad real del ejecutor, registra el solicitante y usa
+el historial inmutable existente. Compara también el proceso de revaluación
+completo antes y después. La protección original de revaluaciones reconoce
+únicamente la transición de ubicación autorizada por el contexto privado; las
+ediciones ordinarias siguen protegidas y no se activa una sesión de
+contabilización para efectuar la corrección. No se actualizan el encabezado,
+el snapshot de revaluación, los importes, las tasas, los períodos ni el Mayor.
+
 Validación: motor SQL con identidad, auditoría y protecciones reales sobre datos
 sintéticos; API y rutas HTTP aisladas; navegador con revisión, confirmación,
 concurrencia de clics y cambio de empresa; regresiones del visor, PDF y rutas.
