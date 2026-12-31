@@ -11,7 +11,7 @@ const validator=(await readFile(new URL('../public/route-id.js',import.meta.url)
 const htmlSafety=(await readFile(new URL('../public/html-safety.js',import.meta.url),'utf8')).replace(/^export /gm,'');
 const screens=[
  {name:'supplier-invoice-view',content:'content',output:'title',value:'Factura de proveedor SYN-INVOICE'},
- {name:'journal-view',content:'document',output:'number',value:'ASI_REV_PEN-SYN',viewVersion:'20261204-void-zero-values'},
+ {name:'journal-view',content:'document',output:'number',value:'ASI_REV_PEN-SYN',viewVersion:'20261231-location-correction'},
  {name:'supplier-note-view',content:'content',output:'title',value:'Nota de crédito SYN-NOTE'}
 ];
 for(const screen of screens)[screen.source,screen.html]=await Promise.all(['js','html'].map(extension=>readFile(new URL('../public/'+screen.name+'.'+extension,import.meta.url),'utf8')));
@@ -80,11 +80,12 @@ async function execute(screen,search,{handoff=null,store,canView=true}={}){
  const params=new URLSearchParams(search),id=params.get('id')??handoff??'42',kind=params.get('kind')==='DEBIT'?'DEBIT':'CREDIT';
  const location={search,assign:path=>navigation.push(path)},window={print:()=>prints.push(true)};
  const dependencies=[...screen.source.matchAll(/^import[^\r\n]*from\s*'([^']+)';/gm)].map(match=>match[1]);
- assert.ok(dependencies.every(path=>/^\.\/(route-id|html-safety|frontend-performance|bank-ui)\.js\?v=/.test(path)||screen.name==='journal-view'&&path===journalPdfDependency));
+ assert.ok(dependencies.every(path=>/^\.\/(route-id|html-safety|frontend-performance|bank-ui)\.js\?v=/.test(path)||screen.name==='journal-view'&&(path===journalPdfDependency||path==='./journal-location-correction.js?v=20261231-location-correction')));
  const code=screen.source.replace(/^import[^\r\n]*\r?\n/gm,'');
  const context=vm.createContext({document,location,window,URL,URLSearchParams,Intl,Date,Map,WeakMap,
   // The route guard suite observes the imported PDF action without running an exporter.
   downloadPagePdf:(...args)=>{assert.equal(screen.name,'journal-view');assert.deepEqual(args,[]);pdfActions.push(true);},
+  installJournalLocationCorrection:()=>{throw Error('Correction capability was not granted in this route fixture');},
   createIndexedLookup,bankContext:()=>"synthetic-context",watchBankContext:()=>{},
   localStorage:storage('local'),sessionStorage:storage('session'),
   setTimeout(callback,delay){timers.push({callback,delay});return timers.length;},

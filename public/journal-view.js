@@ -1,6 +1,7 @@
 import {downloadPagePdf} from './document-pdf-download.js?v=20261111-export-review';
 import {escapeHtml,safeAttachmentUrl,configureAttachmentLink} from './html-safety.js?v=20261101-a03-1';
 import {readRouteId} from './route-id.js?v=20261103-route-id-guard';
+import {installJournalLocationCorrection} from './journal-location-correction.js?v=20261231-location-correction';
 const routeId=readRouteId(location.search);
 if(routeId===null){
  document.getElementById('error').textContent='El identificador del asiento no es válido. Abra el asiento desde la lista de asientos.';
@@ -31,6 +32,6 @@ if(annulled||journal.reversed_from_journal_id&&journal.journal_type==='Reversió
 $('generated').textContent=new Date().toLocaleString('es-CR');
 $('footerSubsidiary').textContent=name(find(data.subsidiaries,'subsidiary_id',journal.subsidiary_id))||'Subsidiaria no identificada';
 $('edit').onclick=()=>location.href=`/journal-entry.html?id=${encodeURIComponent(id)}`;
-$('document').hidden=false;$('pdf').disabled=false;$('edit').hidden=annulled||!data.access?.canEdit;$('edit').disabled=annulled||!data.access?.canEdit;$('pdf').onclick=()=>downloadPagePdf();if(new URLSearchParams(location.search).get('print')==='1')setTimeout(()=>downloadPagePdf(),350)}catch(error){$('error').textContent=error.message;
+$('document').hidden=false;$('pdf').disabled=false;$('edit').hidden=annulled||!data.access?.canEdit;$('edit').disabled=annulled||!data.access?.canEdit;$('pdf').onclick=()=>downloadPagePdf();if(!annulled&&data.access?.canCorrectLocation===true)void installJournalLocationCorrection(id);if(new URLSearchParams(location.search).get('print')==='1')setTimeout(()=>downloadPagePdf(),350)}catch(error){$('error').textContent=error.message;
 $('document').hidden=true}
 }

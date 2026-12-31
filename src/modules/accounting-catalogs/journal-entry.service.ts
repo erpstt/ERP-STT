@@ -1,5 +1,5 @@
 import { fetchSupabase, getSupabaseConfig } from '../../core/database/supabase.client.js';
-import { assertRoleAccess } from '../security-catalogs/role-access-matrix.module.js';
+import { assertRoleAccess,myRoleAccess } from '../security-catalogs/role-access-matrix.module.js';
 export async function assertJournalAccess(authorization:string,action:'view'|'create'|'edit'){
  if(!/^Bearer\s+\S+$/i.test(authorization))throw Object.assign(new Error('Debe iniciar sesión.'),{status:401});
  await assertRoleAccess(authorization,'accounting:journals',action);
@@ -59,4 +59,4 @@ export async function voidJournalFromCatalog(authorization:string,journalId:numb
  return{journalId:Number(await readJournalRpc(authorization,'void_journal_from_catalog',{p_journal_id:journalId,p_reason:reason,p_date:date}))};
 }
 
-export async function journalViewDetail(authorization:string,journalId:number){await assertJournalAccess(authorization,'view');formJournalId(journalId);try{return await readJournalRpc(authorization,'journal_view_detail',{p_journal_id:journalId});}catch(error){if([401,403].includes(Number((error as {status?:number}).status)))throw error;throw Object.assign(new Error('No fue posible cargar el asiento solicitado. Intente nuevamente.'),{status:503});}}
+export async function journalViewDetail(authorization:string,journalId:number){await assertJournalAccess(authorization,'view');formJournalId(journalId);try{const result=await readJournalRpc(authorization,'journal_view_detail',{p_journal_id:journalId})as Record<string,unknown>;const role=await myRoleAccess(authorization);const journals=Array.isArray(result?.journals)?result.journals as Record<string,unknown>[]:[];return{...result,access:{...(result?.access as Record<string,unknown>||{}),canCorrectLocation:role.isAdmin===true&&journals.some(row=>Number(row.journal_id)===journalId&&row.status==='CONTABILIZADO')}};}catch(error){if([401,403].includes(Number((error as {status?:number}).status)))throw error;throw Object.assign(new Error('No fue posible cargar el asiento solicitado. Intente nuevamente.'),{status:503});}}
