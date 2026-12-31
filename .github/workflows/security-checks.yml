@@ -362,6 +362,8 @@ jobs:
             scripts/bank-transfer-api-security.test.mjs \
             scripts/bank-transfer-sql-security.test.mjs \
             scripts/bank-transfer-actions-ui.test.mjs \
+            scripts/bank-transfer-location-sql.test.mjs \
+            scripts/bank-transfer-location-correction-sql.test.mjs \
             scripts/banking-action-availability-sql.test.mjs \
             scripts/banking-csv-api.test.mjs \
             scripts/banking-csv-http.test.mjs \

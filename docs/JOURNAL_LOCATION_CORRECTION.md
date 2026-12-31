@@ -25,9 +25,27 @@ acceso directo al contexto ni al motor privado. El mantenimiento por el dueño
 de la base de datos conserva su identidad `SYSTEM_JOB` y registra separadamente
 al administrador que solicitó la corrección; no suplanta su sesión.
 
-Alcance inicial: partidas de costo o gasto en pagos por cheque/transferencia de
-solicitudes aplicadas. No habilita modificaciones de importes, fechas, cuentas,
-departamentos ni otros tipos de documentos protegidos.
+Alcance: partidas de costo o gasto en pagos por cheque/transferencia de solicitudes
+aplicadas y partidas de la cuenta 632001 en transferencias bancarias aprobadas.
+En estas últimas se comprueba también la identidad de la transacción y de las dos
+cuentas bancarias dentro de la misma subsidiaria; el encabezado de transferencia
+y ambas cuentas se incluyen en los controles financieros. Las claves foráneas del
+historial permanecen vigentes. No habilita modificaciones de importes, fechas,
+cuentas, departamentos ni otros tipos de documentos protegidos.
+
+## Ubicación en nuevas transferencias
+
+El formulario incluye una ubicación obligatoria, limitada a las vinculadas a la
+subsidiaria activa mediante `location_subsidiaries`. Con una sola ubicación se
+selecciona automáticamente. Con varias se exige una selección explícita; sin
+ubicaciones habilitadas no se contabiliza la transferencia. El servidor repite
+la validación y conserva la ubicación en el encabezado y todas las partidas,
+incluidas comisiones y diferencias cambiarias. Edición y reversión la conservan.
+Las fórmulas, importes, tasas y movimientos bancarios no cambian.
+
+La corrección histórica se solicita por partida y queda auditada sin modificar
+el encabezado ni regenerar el GL. Los cobros y aperturas que ya tenían ubicación
+no necesitan corrección.
 
 Validación: motor SQL con identidad, auditoría y protecciones reales sobre datos
 sintéticos; API y rutas HTTP aisladas; navegador con revisión, confirmación,

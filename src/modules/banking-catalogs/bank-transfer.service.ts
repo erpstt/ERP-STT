@@ -1,5 +1,6 @@
 import { fetchSupabase, getSupabaseConfig } from '../../core/database/supabase.client.js';
 import { assertRoleAccess } from '../security-catalogs/role-access-matrix.module.js';
+const transferLocationMessage='Seleccione una ubicación habilitada para la transferencia.';
 const transferStateMessages=new Set([
  'La transferencia cambió. Cierre la ventana y vuelva a abrirla.',
  'La transferencia está anulada.',
@@ -22,6 +23,7 @@ async function rpc<T>(authorization:string,action:'view'|'create'|'edit'|'delete
     if(response.status===401)throw Object.assign(new Error('La sesión no es válida.'),{status:401});
     if(response.status===403||code==='42501')throw Object.assign(new Error('No tiene permiso para realizar esta operación bancaria.'),{status:403});
     if(code==='55000'){const message=typeof payload==='object'&&payload&&'message'in payload?String(payload.message):'';throw Object.assign(new Error(transferStateMessages.has(message)?message:'La transferencia no puede realizarse en su estado actual.'),{status:409});}
+    if(code==='22023'&&typeof payload==='object'&&payload&&'message'in payload&&payload.message===transferLocationMessage)throw Object.assign(new Error(transferLocationMessage),{status:400});
     if(code==='22023'||code==='22P02')throw Object.assign(new Error('Revise los datos de la transferencia bancaria.'),{status:400});
     throw new Error('No fue posible procesar la transferencia.');
   }

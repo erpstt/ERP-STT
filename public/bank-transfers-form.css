@@ -8,7 +8,7 @@
 #transferModal .modal-head>[data-close]{display:grid;place-items:center;align-self:flex-start;flex:0 0 38px;width:38px;height:38px;padding:0;border:1px solid #7798c6;border-radius:10px;background:transparent;color:white;font-size:24px;cursor:pointer}
 #transferModal .modal-head>[data-close]:hover{background:#214c86}
 #transferForm{display:flex;flex-direction:column;min-height:0;overflow:hidden;background:#f4f7fb}
-#transferModal .transfer-dates{flex:0 0 auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;padding:18px 30px;border-bottom:1px solid #dbe5ef;background:#f4f7fb}
+#transferModal .transfer-dates{flex:0 0 auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;padding:18px 30px;border-bottom:1px solid #dbe5ef;background:#f4f7fb}
 #transferModal .form-grid{min-height:0;overflow:auto;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 24px;padding:24px 30px;scrollbar-gutter:stable}
 #transferModal label{min-width:0;font-size:12px;font-weight:650;color:#34516f;gap:8px}
 #transferModal :is(input,select,textarea){min-width:0;width:100%;min-height:46px;border:1px solid #c9d9e8;border-radius:9px;padding:11px 13px;background:white;color:#183d60;font-size:15px;line-height:1.4}
